@@ -1,0 +1,219 @@
+'use client';
+
+import React from 'react';
+import Link from 'next/link';
+import {
+  GraduationCap,
+  Bell,
+  ShieldCheck,
+  Plus,
+  ArrowRight,
+  ExternalLink,
+} from 'lucide-react';
+import { StatusBadge } from '@/src/components/shared/StatusBadge';
+import { formatDateShort, formatNumber } from '@/src/lib/formatters';
+import type { Notice, AuditLog } from '@/src/types/entities';
+
+const COLOR_CORAL = '#DF6153';
+const TINT_CORAL = '#F4DAD5';
+
+export interface DashboardPendingAction {
+  id: string;
+  avatar: string;
+  avatarBg: string;
+  avatarText: string;
+  title: string;
+  subtitle: string;
+  link: string;
+}
+
+interface AdminDashboardWidgetsProps {
+  pendingActions: DashboardPendingAction[];
+  onDismissAction: (id: string) => void;
+  notices: Notice[];
+  noticesLoading?: boolean;
+  auditLogs: AuditLog[];
+}
+
+export function AdminDashboardWidgets({
+  pendingActions,
+  onDismissAction,
+  notices,
+  noticesLoading = false,
+  auditLogs,
+  
+  
+}: AdminDashboardWidgetsProps) {
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      {/* Widget 1: Pending Actions */}
+      <div className="bg-surface border border-border rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between pb-3.5 border-b border-border">
+            <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+              <GraduationCap className="w-5 h-5 text-[#1F7A4D]" />
+              {'অপেক্ষমাণ কাজ ও অনুমোদন'}
+            </h3>
+            <span
+              className="px-2.5 py-0.5 rounded-full text-xs font-semibold tabular-nums"
+              style={{ backgroundColor: TINT_CORAL, color: COLOR_CORAL }}
+            >
+              {formatNumber(pendingActions.length, 'bn')} {'কাজ'}
+            </span>
+          </div>
+
+          <div className="divide-y divide-border/60">
+            {pendingActions.map((item) => (
+              <div
+                key={item.id}
+                className="py-3.5 flex items-center justify-between gap-3 hover:bg-surface-muted/30 transition-colors rounded-xl px-1"
+              >
+                <Link href={item.link} className="flex items-center gap-3 min-w-0 flex-1 group">
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center font-bold text-sm shrink-0"
+                    style={{ backgroundColor: item.avatarBg, color: item.avatarText }}
+                  >
+                    {item.avatar}
+                  </div>
+                  <div className="min-w-0 leading-tight">
+                    <p className="font-medium text-base text-foreground truncate group-hover:text-primary transition-colors">
+                      {item.title}
+                    </p>
+                    <p className="text-sm text-muted-foreground truncate mt-0.5">{item.subtitle}</p>
+                  </div>
+                </Link>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link
+                    href={item.link}
+                    title={'বিস্তারিত দেখুন'}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-[#1F7A4D] text-muted-foreground hover:text-white text-sm font-medium transition cursor-pointer"
+                  >
+                    <span>{'যান'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="pt-3.5 border-t border-border mt-3">
+          <Link
+            href="/admin/students/admissions"
+            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+          >
+            <span>{'সকল অপেক্ষমাণ আবেদন পর্যালোচনা'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Widget 2: Recent Notices */}
+      <div className="bg-surface border border-border rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between pb-3.5 border-b border-border">
+            <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+              <Bell className="w-5 h-5 text-[#1F7A4D]" />
+              {'সাম্প্রতিক নোটিশ'}
+            </h3>
+            <Link
+              href="/admin/notices"
+              className="text-sm font-semibold text-[#1F7A4D] hover:underline"
+            >
+              {'সব দেখুন'}
+            </Link>
+          </div>
+
+          <div className="divide-y divide-border/60">
+            {noticesLoading ? (
+              Array.from({ length: 5 }).map((_, idx) => (
+                <div key={idx} className="py-3 flex items-start justify-between gap-3 animate-pulse">
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-4 w-3/4 rounded bg-surface-muted" />
+                    <div className="h-3 w-24 rounded bg-surface-muted" />
+                  </div>
+                  <div className="h-5 w-16 rounded-full bg-surface-muted shrink-0" />
+                </div>
+              ))
+            ) : notices.length === 0 ? (
+              <div className="py-10 text-center text-sm text-muted-foreground">
+                {'এখনো কোনো নোটিশ প্রকাশ করা হয়নি।'}
+              </div>
+            ) : (
+              notices.slice(0, 5).map((n) => (
+                <div key={n.id} className="py-3 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-base font-medium text-foreground truncate">{n.title}</p>
+                    <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
+                      {formatDateShort(n.createdAt, ('bn'))}
+                    </p>
+                  </div>
+                  <StatusBadge enumName="NoticeStatus" value={n.status} />
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="pt-3.5 border-t border-border mt-3">
+          <Link
+            href="/admin/notices"
+            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+          >
+            <span>{'নতুন নোটিশ তৈরি করুন'}</span>
+            <Plus className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Widget 3: Recent Activity Log */}
+      <div className="bg-surface border border-border rounded-3xl p-6 shadow-xs flex flex-col justify-between">
+        <div>
+          <div className="flex items-center justify-between pb-3.5 border-b border-border">
+            <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#1F7A4D]" />
+              {'সাম্প্রতিক অডিট লগ'}
+            </h3>
+            <Link
+              href="/admin/audit-logs"
+              className="text-sm font-semibold text-[#1F7A4D] hover:underline"
+            >
+              {'সম্পূর্ণ লগ'}
+            </Link>
+          </div>
+
+          <div className="divide-y divide-border/60">
+            {auditLogs.length === 0 ? (
+              <div className="py-10 text-center text-sm text-muted-foreground">
+                {'এখনো কোনো অডিট লগ রেকর্ড হয়নি।'}
+              </div>
+            ) : (
+              auditLogs.slice(0, 4).map((log) => (
+                <div key={log.id} className="py-3 text-base">
+                  <p className="font-medium text-foreground truncate text-base">
+                    {log.action} · <span className="text-[#1F7A4D]">{log.module}</span>
+                  </p>
+                  <p className="text-muted-foreground line-clamp-1 text-sm mt-0.5">{log.details}</p>
+                  <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
+                    {formatDateShort(log.createdAt, ('bn'))}
+                  </p>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="pt-3.5 border-t border-border mt-3">
+          <Link
+            href="/admin/audit-logs"
+            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+          >
+            <span>{'অডিট ইতিহাস পরীক্ষা করুন'}</span>
+            <ExternalLink className="w-4 h-4" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,900 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { toast } from 'sonner';
+import {
+  Award,
+  Download,
+  Eye,
+  FileCheck2,
+  GraduationCap,
+  Plus,
+  Printer,
+  RotateCcw,
+  Search,
+  X,
+} from 'lucide-react';
+import { formatDateShort, formatNumber } from '@/src/lib/formatters';
+import { cn, exportToCsv, triggerCertificatePrint } from '@/src/lib/utils/cn';
+import { localToday } from '@/src/lib/schoolDay';
+import { DataTable } from '@/src/components/shared/DataTable';
+import { LoadingSkeleton } from '@/src/components/shared/Feedback';
+import { StatusBadge } from '@/src/components/shared/StatusBadge';
+import { PrintableTestimonialCertificate } from '@/src/components/print/PrintDocuments';
+import {
+  Button,
+  Card,
+  FormField,
+  Input,
+  Modal,
+  Select,
+} from '@/src/components/ui/primitives';
+import {
+  useGetStudentsQuery,
+  useGetTestimonialsQuery,
+  useIssueTestimonialMutation,
+} from '@/src/features/students/api/students.api';
+import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
+import { RelationshipType, StudentStatus, TestimonialType } from '@/src/types/enums';
+import type { Student, StudentTestimonial } from '@/src/types/entities';
+import { errorMessage, resolveSchoolProfile, studentInitials } from './studentShared';
+
+interface EnrichedTestimonial extends StudentTestimonial {
+  studentNameBn: string;
+  studentNameEn: string;
+  studentCode: string;
+  fatherName: string | null;
+  motherName: string | null;
+  classSummary: string;
+  purposeOrResult: string;
+  rawStudent: Student | null;
+}
+
+const PURPOSE_PRESETS = [
+  {
+    bn: 'উপবৃত্তি ও মেধাবৃত্তি আবেদনের জন্য',
+    en: 'For scholarship & stipend application',
+  },
+  {
+    bn: 'পাসপোর্ট / জন্ম নিবন্ধন দাপ্তরিক কার্যক্রমের জন্য',
+    en: 'For passport / birth registration verification',
+  },
+  {
+    bn: 'ব্যাংক হিসাব খোলার উদ্দেশ্যে',
+    en: 'For opening a student bank account',
+  },
+  {
+    bn: 'অভিভাবকের দাপ্তরিক প্রয়োজনের জন্য',
+    en: 'For guardian official documentation',
+  },
+];
+
+const LETTER_GRADES = ['A+', 'A', 'A-', 'B', 'C', 'D'];
+
+export function StudentTestimonials() {
+  const [issueTestimonial, { isLoading: issuing }] = useIssueTestimonialMutation();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState<'ALL' | TestimonialType>('ALL');
+  const [page, setPage] = useState(1);
+
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [printId, setPrintId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  const { data: liveYears = [] } = useGetAcademicYearsQuery();
+  const activeYear = liveYears.find((y) => y.isActive) ?? liveYears[0];
+  const activeYearName = activeYear?.name ?? String(new Date().getFullYear());
+
+  const {
+    data: testRes,
+    isLoading: loadingTestimonials,
+    isFetching: fetchingTestimonials,
+  } = useGetTestimonialsQuery({
+    page,
+    limit: 15,
+    search: debouncedSearch || undefined,
+    type: typeFilter !== 'ALL' ? typeFilter : undefined,
+  });
+
+  const { data: studentsRes } = useGetStudentsQuery(
+    { limit: 100 },
+    { skip: !issueOpen }
+  );
+
+  const [form, setForm] = useState({
+    type: TestimonialType.STUDY_CHARACTER as TestimonialType,
+    studentId: '',
+    refNumber: '',
+    issueDate: '',
+    purpose: '',
+    boardName: 'মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, ঢাকা',
+    passingYear: activeYearName,
+    boardRoll: '',
+    registrationNo: '',
+    gpa: '5.00',
+    letterGrade: 'A+',
+    groupName: '',
+    conductRemarks: 'উত্তম ও শৃঙ্খলাপরায়ণ',
+    remarks: '',
+  });
+
+  const studentOptions = useMemo(() => {
+    return (studentsRes?.items ?? []).map((raw: any) => {
+      const enr = raw.enrollments?.[0];
+      const cls = enr?.schoolClass;
+      const sec = enr?.section;
+      const grp = enr?.group;
+      const yr = enr?.academicYear;
+      const parents = raw.parents ?? [];
+      const father =
+        parents.find((p: any) => p.relationship === RelationshipType.FATHER)?.parent ??
+        parents.find((p: any) => p.isPrimary)?.parent ??
+        parents[0]?.parent ??
+        null;
+
+      return {
+        student: raw as Student,
+        classNameBn: cls ? cls.nameBn || cls.name : '—',
+        classNameEn: cls ? cls.name : '—',
+        classNumeric: cls?.numericValue ?? 0,
+        sectionName: sec?.name ?? null,
+        groupNameBn: grp ? grp.nameBn || grp.name : '',
+        groupNameEn: grp ? grp.name : '',
+        sessionName: yr?.name ?? activeYearName,
+        roll: enr?.roll ?? null,
+        fatherName: father ? (father.nameBn || father.name) : null,
+      };
+    });
+  }, [studentsRes?.items, activeYearName, 'bn']);
+
+  const rows = useMemo<EnrichedTestimonial[]>(() => {
+    return (testRes?.items ?? []).map((item: any) => {
+      const student = item.student ?? null;
+      const parents = student?.parents ?? [];
+      const father =
+        parents.find((p: any) => p.relationship === RelationshipType.FATHER)?.parent ??
+        parents.find((p: any) => p.isPrimary)?.parent ??
+        parents[0]?.parent ??
+        null;
+      const mother =
+        parents.find((p: any) => p.relationship === RelationshipType.MOTHER)?.parent ?? null;
+
+      const classSummary = [
+        item.className,
+        item.sectionName ? `${'শাখা'}: ${item.sectionName}` : null,
+        item.roll ? `${'রোল'}: ${formatNumber(item.roll, 'bn')}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · ');
+
+      const purposeOrResult =
+        item.type === TestimonialType.SSC_GRADUATE
+          ? [
+              item.passingYear ? `${'এসএসসি'} ${formatNumber(item.passingYear, 'bn')}` : null,
+              item.gpa ? `GPA ${item.gpa}` : null,
+              item.letterGrade ? `(${item.letterGrade})` : null,
+              item.boardRoll ? `${'রোল'}: ${item.boardRoll}` : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')
+          : item.purpose || 'অধ্যয়ন ও চারিত্রিক প্রত্যয়ন';
+
+      return {
+        ...item,
+        issueDate: String(item.issueDate ?? '').slice(0, 10),
+        studentNameBn: student?.nameBn || student?.nameEn || '—',
+        studentNameEn: student?.nameEn || '—',
+        studentCode: student?.studentId || '—',
+        fatherName: father ? (father.nameBn || father.name) : null,
+        motherName: mother ? (mother.nameBn || mother.name) : null,
+        classSummary: classSummary || '—',
+        purposeOrResult,
+        rawStudent: student,
+      };
+    });
+  }, [testRes?.items]);
+
+  const summary = testRes?.summary ?? {
+    totalIssued: 0,
+    issuedThisYear: 0,
+    studyCount: 0,
+    sscCount: 0,
+    activeStudentsCount: 0,
+  };
+  const schoolProfile = resolveSchoolProfile(testRes?.school);
+
+  const selectedStudentMeta = useMemo(
+    () => studentOptions.find((item) => item.student.id === form.studentId) ?? null,
+    [studentOptions, form.studentId]
+  );
+
+  const openIssueModal = (presetType: TestimonialType = TestimonialType.STUDY_CHARACTER) => {
+    const today = localToday();
+    const defaultCandidate =
+      presetType === TestimonialType.SSC_GRADUATE
+        ? studentOptions.find((item) => item.classNumeric >= 10) ?? studentOptions[0]
+        : studentOptions.find((item) => item.student.status === StudentStatus.ACTIVE) ?? studentOptions[0];
+
+    setForm({
+      type: presetType,
+      studentId: defaultCandidate?.student.id ?? '',
+      refNumber: testRes?.suggestedRefNumber || `BUTPHS/TEST/${activeYearName}/001`,
+      issueDate: today,
+      purpose:
+        presetType === TestimonialType.STUDY_CHARACTER
+          ? 'উপবৃত্তি ও মেধাবৃত্তি আবেদনের জন্য'
+          : '',
+      boardName: 'মাধ্যমিক ও উচ্চ মাধ্যমিক শিক্ষা বোর্ড, ঢাকা',
+      passingYear: activeYearName,
+      boardRoll: '',
+      registrationNo: defaultCandidate?.student.boardRegistrationNo ?? '',
+      gpa: '5.00',
+      letterGrade: 'A+',
+      groupName: defaultCandidate
+        ? defaultCandidate.groupNameBn
+        : '',
+      conductRemarks: 'উত্তম ও শৃঙ্খলাপরায়ণ',
+      remarks: '',
+    });
+    setIssueOpen(true);
+  };
+
+  const handleStudentChange = (studentId: string) => {
+    const meta = studentOptions.find((item) => item.student.id === studentId);
+    setForm((prev) => ({
+      ...prev,
+      studentId,
+      registrationNo: meta?.student.boardRegistrationNo ?? prev.registrationNo,
+      groupName: meta ? (meta.groupNameBn) : '',
+    }));
+  };
+
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!form.studentId) {
+      toast.error('একজন শিক্ষার্থী নির্বাচন করুন।');
+      return;
+    }
+    if (!form.refNumber.trim()) {
+      toast.error('স্মারক নম্বর দিন।');
+      return;
+    }
+    if (form.type === TestimonialType.SSC_GRADUATE && (!form.passingYear.trim() || !form.boardRoll.trim())) {
+      toast.error(
+        'এসএসসি প্রশংসাপত্রের জন্য পাসের সন ও বোর্ড রোল নম্বর আবশ্যক।'
+      );
+      return;
+    }
+
+    try {
+      const created = await issueTestimonial({
+        studentId: form.studentId,
+        type: form.type,
+        refNumber: form.refNumber.trim(),
+        issueDate: form.issueDate,
+        academicSession: selectedStudentMeta?.sessionName ?? activeYearName,
+        className: selectedStudentMeta
+          ? selectedStudentMeta.classNameBn
+          : '—',
+        sectionName: selectedStudentMeta?.sectionName ?? null,
+        roll: selectedStudentMeta?.roll ?? null,
+        groupName: form.groupName.trim() || null,
+        purpose: form.type === TestimonialType.STUDY_CHARACTER ? form.purpose.trim() || null : null,
+        boardName: form.type === TestimonialType.SSC_GRADUATE ? form.boardName.trim() || null : null,
+        passingYear: form.type === TestimonialType.SSC_GRADUATE ? form.passingYear.trim() || null : null,
+        boardRoll: form.type === TestimonialType.SSC_GRADUATE ? form.boardRoll.trim() || null : null,
+        registrationNo: form.registrationNo.trim() || null,
+        gpa: form.type === TestimonialType.SSC_GRADUATE ? form.gpa.trim() || null : null,
+        letterGrade: form.type === TestimonialType.SSC_GRADUATE ? form.letterGrade.trim() || null : null,
+        conductRemarks: form.conductRemarks.trim() || null,
+        remarks: form.remarks.trim() || null,
+      }).unwrap();
+
+      toast.success(
+        `${'প্রত্যয়নপত্র ইস্যু সম্পন্ন হয়েছে'} (${created.refNumber})`
+      );
+      setIssueOpen(false);
+      setPrintId(created.id);
+    } catch (err) {
+      toast.error(errorMessage(err, 'প্রত্যয়নপত্র ইস্যু করা যায়নি।'));
+    }
+  };
+
+  const handleExportCsv = () => {
+    exportToCsv(
+      rows.map((r) => ({
+        refNumber: r.refNumber,
+        type: r.type,
+        issueDate: r.issueDate,
+        studentId: r.studentCode,
+        nameBn: r.studentNameBn,
+        nameEn: r.studentNameEn,
+        classSummary: r.classSummary,
+        purposeOrResult: r.purposeOrResult,
+        conduct: r.conductRemarks ?? '',
+      })),
+      `testimonials-registry-${activeYearName}.csv`
+    );
+  };
+
+  const printedItem = rows.find((item) => item.id === printId) ?? null;
+  const hasFilters = Boolean(searchQuery.trim()) || typeFilter !== 'ALL';
+
+  if (loadingTestimonials && !testRes) return <LoadingSkeleton rows={6} />;
+
+  return (
+    <div className="space-y-5">
+      {/* 1. 4-Column Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'মোট ইস্যুকৃত প্রত্যয়নপত্র'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {formatNumber(summary.totalIssued, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {`${activeYearName} সেশনে ${formatNumber(summary.issuedThisYear, 'bn')}টি`}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'ক্রমিক স্মারক নং সহ দাপ্তরিক রেজিস্টার'}
+          </p>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'অধ্যয়ন ও চারিত্রিক প্রত্যয়ন'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {formatNumber(summary.studyCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'টি ইস্যুকৃত'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'উপবৃত্তি, পাসপোর্ট ও ব্যাংক হিসাবের জন্য'}
+          </p>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'এসএসসি প্রশংসাপত্র'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {formatNumber(summary.sscCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'টি বোর্ড প্রশংসাপত্র'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'বোর্ড রোল, রেজিস্ট্রেশন ও জিপিএ যুক্ত'}
+          </p>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'বর্তমান সক্রিয় শিক্ষার্থী'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+              {formatNumber(summary.activeStudentsCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'জন অধ্যয়নরত'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'প্রত্যয়নপত্র ইস্যুতে ভর্তি স্ট্যাটাস অপরিবর্তিত থাকে'}
+          </p>
+        </Card>
+      </div>
+
+      {/* 2. Unified Search, Filter & Action Toolbar */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="relative w-full lg:max-w-xs shrink-0">
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={'স্মারক নং, নাম বা আইডি খুঁজুন...'}
+              className="pl-9 pr-9 h-10 text-base w-full"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                aria-label={'মুছুন'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={typeFilter}
+              onChange={(e) => {
+                setTypeFilter(e.target.value as 'ALL' | TestimonialType);
+                setPage(1);
+              }}
+              className="h-10 text-base w-auto min-w-[190px]"
+            >
+              <option value="ALL">{'ধরন: সব প্রত্যয়নপত্র'}</option>
+              <option value={TestimonialType.STUDY_CHARACTER}>
+                {'অধ্যয়ন ও চারিত্রিক প্রত্যয়নপত্র'}
+              </option>
+              <option value={TestimonialType.SSC_GRADUATE}>
+                {'এসএসসি প্রশংসাপত্র'}
+              </option>
+            </Select>
+
+            {hasFilters && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setSearchQuery('');
+                  setDebouncedSearch('');
+                  setTypeFilter('ALL');
+                  setPage(1);
+                }}
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{'রিসেট'}</span>
+              </Button>
+            )}
+
+            <Button variant="outline" size="sm" onClick={handleExportCsv} disabled={rows.length === 0}>
+              <Download className="w-3.5 h-3.5" />
+              <span>{'CSV রপ্তানি'}</span>
+            </Button>
+
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => openIssueModal(TestimonialType.STUDY_CHARACTER)}
+            >
+              <Plus className="w-4 h-4" />
+              <span>{'নতুন প্রত্যয়নপত্র ইস্যু'}</span>
+            </Button>
+          </div>
+        </div>
+      </Card>
+
+      {/* 3. Testimonial Registry Table */}
+      <DataTable
+        data={rows}
+        hideToolbar
+        isLoading={fetchingTestimonials}
+        server={{
+          search: searchQuery,
+          onSearch: setSearchQuery,
+          meta: testRes?.meta,
+          onPage: setPage,
+        }}
+        emptyTitle={'এই ফিল্টারে কোনো ইস্যুকৃত প্রত্যয়নপত্র পাওয়া যায়নি।'}
+        columns={[
+          {
+            accessorKey: 'refNumber',
+            header: 'স্মারক ও তারিখ',
+            cell: ({ row }) => (
+              <div className="space-y-0.5 tabular-nums">
+                <span className="font-mono text-base font-semibold text-foreground block">
+                  {row.original.refNumber}
+                </span>
+                <span className="text-sm text-muted-foreground block">
+                  {formatDateShort(`${row.original.issueDate}T12:00:00`, 'bn')}
+                </span>
+              </div>
+            ),
+          },
+          {
+            accessorKey: 'studentNameBn',
+            header: 'শিক্ষার্থী',
+            cell: ({ row }) => (
+              <div className="flex items-center gap-2.5 min-w-[190px]">
+                <span className="w-8 h-8 rounded-[var(--radius)] bg-surface-muted border border-border text-sm font-semibold text-foreground inline-flex items-center justify-center shrink-0">
+                  {studentInitials(row.original.studentNameEn)}
+                </span>
+                <div className="min-w-0">
+                  <Link
+                    href={`/admin/students/${row.original.studentId}`}
+                    className="font-medium text-foreground hover:text-primary truncate block"
+                  >
+                    {row.original.studentNameBn}
+                  </Link>
+                  <span className="text-sm text-muted-foreground font-mono tabular-nums block">
+                    {row.original.studentCode}
+                  </span>
+                </div>
+              </div>
+            ),
+          },
+          {
+            accessorKey: 'type',
+            header: 'ধরন ও শ্রেণি',
+            cell: ({ row }) => (
+              <div className="space-y-1">
+                <StatusBadge enumName="TestimonialType" value={row.original.type} />
+                <span className="text-sm text-muted-foreground block tabular-nums">
+                  {row.original.classSummary}
+                </span>
+              </div>
+            ),
+          },
+          {
+            accessorKey: 'purposeOrResult',
+            header: 'উদ্দেশ্য / বোর্ড ফলাফল',
+            cell: ({ row }) => (
+              <div className="max-w-[260px]">
+                <p className="text-sm text-foreground line-clamp-2">{row.original.purposeOrResult}</p>
+                {row.original.conductRemarks && (
+                  <p className="text-sm text-muted-foreground mt-0.5 truncate">
+                    {'আচরণ:'} {row.original.conductRemarks}
+                  </p>
+                )}
+              </div>
+            ),
+          },
+          {
+            id: 'actions',
+            header: '',
+            cell: ({ row }) => (
+              <div className="flex items-center justify-end gap-1.5">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setPrintId(row.original.id)}
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{'দেখুন ও প্রিন্ট'}</span>
+                </Button>
+                <Link href={`/admin/students/${row.original.studentId}`}>
+                  <Button size="sm" variant="ghost" aria-label={'প্রোফাইল'}>
+                    <Eye className="w-3.5 h-3.5" />
+                  </Button>
+                </Link>
+              </div>
+            ),
+          },
+        ]}
+      />
+
+      {/* 4. Smart Issue Testimonial Modal */}
+      <Modal
+        open={issueOpen}
+        onClose={() => setIssueOpen(false)}
+        title={'নতুন প্রত্যয়নপত্র / প্রশংসাপত্র ইস্যু করুন'}
+        maxWidth="max-w-2xl"
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  type: TestimonialType.STUDY_CHARACTER,
+                  purpose:
+                    prev.purpose ||
+                    'উপবৃত্তি ও মেধাবৃত্তি আবেদনের জন্য',
+                }))
+              }
+              className={cn(
+                'p-3 rounded-[var(--radius)] border text-left transition-colors cursor-pointer flex items-start gap-2.5',
+                form.type === TestimonialType.STUDY_CHARACTER
+                  ? 'border-primary bg-primary/[0.06] text-foreground'
+                  : 'border-border bg-surface hover:bg-surface-muted/40 text-muted-foreground'
+              )}
+            >
+              <Award
+                className={cn(
+                  'w-4 h-4 mt-0.5 shrink-0',
+                  form.type === TestimonialType.STUDY_CHARACTER ? 'text-primary' : 'text-muted-foreground'
+                )}
+              />
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  {'অধ্যয়ন ও চারিত্রিক প্রত্যয়নপত্র'}
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {'বর্তমান শিক্ষার্থীদের বৃত্তি, পাসপোর্ট বা দাপ্তরিক প্রয়োজনে।'}
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
+                setForm((prev) => ({
+                  ...prev,
+                  type: TestimonialType.SSC_GRADUATE,
+                }))
+              }
+              className={cn(
+                'p-3 rounded-[var(--radius)] border text-left transition-colors cursor-pointer flex items-start gap-2.5',
+                form.type === TestimonialType.SSC_GRADUATE
+                  ? 'border-primary bg-primary/[0.06] text-foreground'
+                  : 'border-border bg-surface hover:bg-surface-muted/40 text-muted-foreground'
+              )}
+            >
+              <GraduationCap
+                className={cn(
+                  'w-4 h-4 mt-0.5 shrink-0',
+                  form.type === TestimonialType.SSC_GRADUATE ? 'text-primary' : 'text-muted-foreground'
+                )}
+              />
+              <div>
+                <p className="text-sm font-semibold text-foreground">
+                  {'এসএসসি প্রশংসাপত্র (Testimonial)'}
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {'বোর্ড পরীক্ষার রোল, রেজিস্ট্রেশন, সন ও জিপিএ যুক্ত প্রশংসাপত্র।'}
+                </p>
+              </div>
+            </button>
+          </div>
+
+          <FormField label={'শিক্ষার্থী নির্বাচন করুন'} required>
+            <Select value={form.studentId} onChange={(e) => handleStudentChange(e.target.value)}>
+              <option value="">{'শিক্ষার্থী বাছাই করুন...'}</option>
+              {studentOptions.map((item) => (
+                <option key={item.student.id} value={item.student.id}>
+                  {item.student.nameBn || item.student.nameEn} ·{' '}
+                  {item.classNameBn}
+                  {item.sectionName ? ` (${item.sectionName})` : ''}
+                  {item.roll ? ` · ${'রোল'} ${formatNumber(item.roll, 'bn')}` : ''} ·{' '}
+                  {item.student.studentId}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          {selectedStudentMeta && (
+            <div className="p-3 rounded-[var(--radius)] border border-border bg-surface-muted/40 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm tabular-nums">
+              <div>
+                <span className="text-muted-foreground block">{'শ্রেণি ও শাখা'}</span>
+                <span className="font-semibold text-foreground">
+                  {selectedStudentMeta.classNameBn}
+                  {selectedStudentMeta.sectionName ? ` · ${selectedStudentMeta.sectionName}` : ''}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block">{'রোল ও সেশন'}</span>
+                <span className="font-semibold text-foreground">
+                  {selectedStudentMeta.roll ? formatNumber(selectedStudentMeta.roll, 'bn') : '—'} ·{' '}
+                  {selectedStudentMeta.sessionName}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block">{'বিভাগ'}</span>
+                <span className="font-semibold text-foreground">
+                  {(selectedStudentMeta.groupNameBn) ||
+                    'সাধারণ'}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block">{'পিতার নাম'}</span>
+                <span className="font-semibold text-foreground truncate block">
+                  {selectedStudentMeta.fatherName || '—'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FormField label={'স্মারক নম্বর (Ref. No)'} required>
+              <Input
+                value={form.refNumber}
+                onChange={(e) => setForm((prev) => ({ ...prev, refNumber: e.target.value }))}
+                className="font-mono"
+                placeholder="BUTPHS/TEST/2026/001"
+              />
+            </FormField>
+
+            <FormField label={'ইস্যুর তারিখ'} required>
+              <Input
+                type="date"
+                value={form.issueDate}
+                onChange={(e) => setForm((prev) => ({ ...prev, issueDate: e.target.value }))}
+              />
+            </FormField>
+          </div>
+
+          {form.type === TestimonialType.STUDY_CHARACTER ? (
+            <div className="space-y-2">
+              <FormField label={'প্রত্যয়নপত্র গ্রহণের উদ্দেশ্য'}>
+                <Input
+                  value={form.purpose}
+                  onChange={(e) => setForm((prev) => ({ ...prev, purpose: e.target.value }))}
+                  placeholder={'যেমন: উপবৃত্তি আবেদনের জন্য'}
+                />
+              </FormField>
+              <div className="flex flex-wrap gap-1.5">
+                {PURPOSE_PRESETS.map((preset) => {
+                  const text = preset.bn;
+                  return (
+                    <button
+                      key={preset.en}
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, purpose: text }))}
+                      className="text-sm px-2.5 py-1 rounded border border-border bg-surface hover:bg-surface-muted text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                    >
+                      {text}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3.5 p-3.5 rounded-[var(--radius)] border border-border bg-surface-muted/30">
+              <p className="text-sm font-semibold text-foreground">
+                {'বোর্ড পরীক্ষার তথ্য (এসএসসি প্রশংসাপত্র)'}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <FormField label={'শিক্ষা বোর্ড'}>
+                  <Input placeholder="শিক্ষা বোর্ড লিখুন"
+                    value={form.boardName}
+                    onChange={(e) => setForm((prev) => ({ ...prev, boardName: e.target.value }))}
+                  />
+                </FormField>
+                <FormField label={'বিভাগ (Group)'}>
+                  <Input
+                    value={form.groupName}
+                    onChange={(e) => setForm((prev) => ({ ...prev, groupName: e.target.value }))}
+                    placeholder={'বিজ্ঞান / মানবিক / ব্যবসায় শিক্ষা'}
+                  />
+                </FormField>
+                <FormField label={'পাসের সন'} required>
+                  <Input
+                    value={form.passingYear}
+                    onChange={(e) => setForm((prev) => ({ ...prev, passingYear: e.target.value }))}
+                    className="font-mono"
+                    placeholder="2026"
+                  />
+                </FormField>
+                <FormField label={'বোর্ড রোল নম্বর'} required>
+                  <Input
+                    value={form.boardRoll}
+                    onChange={(e) => setForm((prev) => ({ ...prev, boardRoll: e.target.value }))}
+                    className="font-mono"
+                    placeholder="241509"
+                  />
+                </FormField>
+                <FormField label={'বোর্ড রেজিস্ট্রেশন নম্বর'}>
+                  <Input
+                    value={form.registrationNo}
+                    onChange={(e) => setForm((prev) => ({ ...prev, registrationNo: e.target.value }))}
+                    className="font-mono"
+                    placeholder="2110924810"
+                  />
+                </FormField>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <FormField label={'অর্জিত জিপিএ'}>
+                    <Input
+                      value={form.gpa}
+                      onChange={(e) => setForm((prev) => ({ ...prev, gpa: e.target.value }))}
+                      className="font-mono"
+                      placeholder="5.00"
+                    />
+                  </FormField>
+                  <FormField label={'গ্রেড'}>
+                    <Select
+                      value={form.letterGrade}
+                      onChange={(e) => setForm((prev) => ({ ...prev, letterGrade: e.target.value }))}
+                    >
+                      {LETTER_GRADES.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <FormField label={'স্বভাব ও চারিত্রিক মন্তব্য'}>
+              <Input placeholder="স্বভাব ও চারিত্রিক মন্তব্য লিখুন"
+                value={form.conductRemarks}
+                onChange={(e) => setForm((prev) => ({ ...prev, conductRemarks: e.target.value }))}
+              />
+            </FormField>
+            <FormField label={'দাপ্তরিক নোট (ঐচ্ছিক)'}>
+              <Input
+                value={form.remarks}
+                onChange={(e) => setForm((prev) => ({ ...prev, remarks: e.target.value }))}
+                placeholder={'রেজিস্টারের অভ্যন্তরীণ নোট'}
+              />
+            </FormField>
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+            <Button type="button" variant="outline" onClick={() => setIssueOpen(false)}>
+              {'বাতিল'}
+            </Button>
+            <Button type="submit" variant="primary" disabled={issuing || !form.studentId}>
+              <FileCheck2 className="w-4 h-4" />
+              <span>
+                {issuing
+                  ? 'ইস্যু হচ্ছে...'
+                  : 'প্রত্যয়নপত্র ইস্যু ও প্রিন্ট করুন'}
+              </span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* 5. Formal Monochrome A4 Print Preview Modal */}
+      <Modal
+        open={Boolean(printedItem && printedItem.rawStudent)}
+        onClose={() => setPrintId(null)}
+        title={
+          printedItem
+            ? `${'অফিসিয়াল প্রত্যয়নপত্র'} · ${printedItem.refNumber}`
+            : 'প্রত্যয়নপত্র'
+        }
+        maxWidth="max-w-4xl"
+      >
+        {printedItem && printedItem.rawStudent && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border no-print">
+              <Link
+                href={`/admin/students/${printedItem.studentId}`}
+                className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>{'শিক্ষার্থীর প্রোফাইল দেখুন'}</span>
+              </Link>
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() =>
+                  triggerCertificatePrint({
+                    kind: 'TESTIMONIAL',
+                    school: schoolProfile,
+                    testimonial: printedItem,
+                    student: printedItem.rawStudent!,
+                    fatherName: printedItem.fatherName,
+                    motherName: printedItem.motherName,
+                  })
+                }
+              >
+                <Printer className="w-4 h-4" />
+                <span>{'প্রিন্ট করুন'}</span>
+              </Button>
+            </div>
+            <PrintableTestimonialCertificate
+              school={schoolProfile}
+              testimonial={printedItem}
+              student={printedItem.rawStudent}
+              fatherName={printedItem.fatherName}
+              motherName={printedItem.motherName}
+            />
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

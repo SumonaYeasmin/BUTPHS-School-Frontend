@@ -1,0 +1,1302 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { toast } from 'sonner';
+import {
+  AlertTriangle,
+  Check,
+  CreditCard,
+  Download,
+  Eye,
+  Plus,
+  Printer,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  Settings2,
+  ShieldOff,
+  X,
+} from 'lucide-react';
+import { formatDateShort, formatNumber } from '@/src/lib/formatters';
+import { cn, exportToCsv, triggerPrint } from '@/src/lib/utils/cn';
+import { DataTable } from '@/src/components/shared/DataTable';
+import { LoadingSkeleton } from '@/src/components/shared/Feedback';
+import { StatusBadge } from '@/src/components/shared/StatusBadge';
+import { PrintableIdCardSheet } from '@/src/components/print/PrintDocuments';
+import {
+  Button,
+  Card,
+  FormField,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+} from '@/src/components/ui/primitives';
+import {
+  useGetRfidCardsQuery,
+  useGetUnassignedRfidStudentsQuery,
+  useIssueRfidCardMutation,
+  useReplaceRfidCardMutation,
+  useUpdateRfidCardStatusMutation,
+} from '@/src/features/students/api/students.api';
+import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
+import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
+import { CardStatus, Gender, StudentStatus } from '@/src/types/enums';
+import { errorMessage, resolveSchoolProfile, studentInitials } from './studentShared';
+
+interface EnrichedCard {
+  id: string;
+  studentId: string;
+  cardNumber: string;
+  status: CardStatus;
+  issuedAt: string;
+  remarks?: string | null;
+  studentNameBn: string;
+  studentNameEn: string;
+  studentCode: string;
+  studentStatus: StudentStatus;
+  studentGender: Gender;
+  bloodGroup?: string | null;
+  photo?: string | null;
+  classId: string;
+  classNumeric: number;
+  classLabel: string;
+  sectionLabel: string;
+  roll: number;
+  guardianPhone: string;
+  hasOtherActiveCard: boolean;
+}
+
+interface UnassignedStudentRow {
+  id: string;
+  studentCode: string;
+  nameBn: string;
+  nameEn: string;
+  gender: Gender;
+  classId: string;
+  classNumeric: number;
+  classLabel: string;
+  sectionLabel: string;
+  roll: number;
+  guardianPhone: string;
+  lastCard: { id: string; cardNumber: string; status: CardStatus } | null;
+}
+
+function formatSuggestedCardNumber(seq: number, classNumeric?: number): string {
+  const prefix = classNumeric ? `RFID-${String(classNumeric).padStart(2, '0')}-` : 'RFID-26-';
+  return `${prefix}${seq}`;
+}
+
+export function StudentRfidCards() {
+  const [issueCard, { isLoading: issuing }] = useIssueRfidCardMutation();
+  const [updateCardStatus, { isLoading: updating }] = useUpdateRfidCardStatusMutation();
+  const [replaceCard, { isLoading: replacing }] = useReplaceRfidCardMutation();
+
+  const [activeTab, setActiveTab] = useState<'registry' | 'unassigned'>('registry');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [classId, setClassId] = useState('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | CardStatus>('ALL');
+  const [registryPage, setRegistryPage] = useState(1);
+  const [unassignedPage, setUnassignedPage] = useState(1);
+  const [selectedCardIds, setSelectedCardIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+      setRegistryPage(1);
+      setUnassignedPage(1);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [searchQuery]);
+
+  // Modals state
+  const [issueOpen, setIssueOpen] = useState(false);
+  const [issueForm, setIssueForm] = useState({ studentId: '', cardNumber: '', remarks: '' });
+
+  const [statusTarget, setStatusTarget] = useState<EnrichedCard | null>(null);
+  const [nextStatus, setNextStatus] = useState<CardStatus>(CardStatus.ACTIVE);
+  const [statusRemarks, setStatusRemarks] = useState('');
+
+  const [replaceTarget, setReplaceTarget] = useState<EnrichedCard | null>(null);
+  const [replaceOldStatus, setReplaceOldStatus] = useState<
+    CardStatus.LOST | CardStatus.DAMAGED | CardStatus.BLOCKED
+  >(CardStatus.LOST);
+  const [replaceNewNumber, setReplaceNewNumber] = useState('');
+  const [replaceRemarks, setReplaceRemarks] = useState('');
+
+  const [printCardIds, setPrintCardIds] = useState<string[] | null>(null);
+
+  const { data: liveYears = [] } = useGetAcademicYearsQuery();
+  const { data: liveClasses = [] } = useGetSchoolClassesQuery({ isActive: true });
+
+  const {
+    data: cardsRes,
+    isLoading: loadingCards,
+    isFetching: fetchingCards,
+  } = useGetRfidCardsQuery({
+    page: registryPage,
+    limit: 15,
+    search: debouncedSearch || undefined,
+    classId: classId !== 'ALL' ? classId : undefined,
+    status: statusFilter !== 'ALL' ? statusFilter : undefined,
+  });
+
+  const {
+    data: unassignedRes,
+    isLoading: loadingUnassigned,
+    isFetching: fetchingUnassigned,
+  } = useGetUnassignedRfidStudentsQuery({
+    page: activeTab === 'unassigned' ? unassignedPage : 1,
+    limit: activeTab === 'unassigned' ? 15 : 100,
+    search: activeTab === 'unassigned' ? debouncedSearch || undefined : undefined,
+    classId: activeTab === 'unassigned' && classId !== 'ALL' ? classId : undefined,
+  });
+
+  const activeYear = liveYears.find((y) => y.isActive) ?? liveYears[0];
+  const sortedClasses = useMemo(
+    () => [...liveClasses].sort((a, b) => a.numericValue - b.numericValue),
+    [liveClasses]
+  );
+
+  const allCards = useMemo<EnrichedCard[]>(() => {
+    return (cardsRes?.items ?? []).map((raw: any) => {
+      const student = raw.student ?? {};
+      const enr = student.enrollments?.[0];
+      const cls = enr?.schoolClass;
+      const sec = enr?.section;
+      const parent = student.parents?.[0]?.parent;
+      return {
+        id: raw.id,
+        studentId: raw.studentId,
+        cardNumber: raw.cardNumber,
+        status: raw.status as CardStatus,
+        issuedAt: raw.issuedAt,
+        remarks: raw.remarks,
+        studentNameBn: student.nameBn || student.nameEn || '—',
+        studentNameEn: student.nameEn || '',
+        studentCode: student.studentId ?? '—',
+        studentStatus: (student.status as StudentStatus) ?? StudentStatus.ACTIVE,
+        studentGender: (student.gender as Gender) ?? Gender.MALE,
+        bloodGroup: student.bloodGroup,
+        photo: student.photo ?? null,
+        classId: enr?.classId ?? '',
+        classNumeric: cls?.numericValue ?? 99,
+        classLabel: cls ? (cls.nameBn || cls.name) : '—',
+        sectionLabel: sec?.name ?? '—',
+        roll: enr?.roll ?? 0,
+        guardianPhone: parent?.phone ?? '—',
+        hasOtherActiveCard: Boolean(raw.hasOtherActiveCard),
+      };
+    });
+  }, [cardsRes?.items, 'bn']);
+
+  const unassignedStudents = useMemo<UnassignedStudentRow[]>(() => {
+    return (unassignedRes?.items ?? []).map((s: any) => {
+      const enr = s.enrollments?.[0];
+      const cls = enr?.schoolClass;
+      const sec = enr?.section;
+      const parent = s.parents?.[0]?.parent;
+      const lastCard = s.rfidcards?.[0] ?? null;
+      return {
+        id: s.id,
+        studentCode: s.studentId,
+        nameBn: s.nameBn || s.nameEn,
+        nameEn: s.nameEn,
+        gender: (s.gender as Gender) ?? Gender.MALE,
+        classId: enr?.classId ?? '',
+        classNumeric: cls?.numericValue ?? 99,
+        classLabel: cls ? (cls.nameBn || cls.name) : '—',
+        sectionLabel: sec?.name ?? '—',
+        roll: enr?.roll ?? 0,
+        guardianPhone: parent?.phone ?? '—',
+        lastCard,
+      };
+    });
+  }, [unassignedRes?.items, 'bn']);
+
+  const summary = cardsRes?.summary ?? unassignedRes?.summary ?? {
+    totalActiveStudents: 0,
+    activeCardCount: 0,
+    lostOrDamagedCount: 0,
+    blockedCount: 0,
+    totalCardsCount: 0,
+    unassignedCount: 0,
+  };
+  const schoolProfile = resolveSchoolProfile(cardsRes?.school ?? unassignedRes?.school);
+  const suggestedSeq = cardsRes?.suggestedNextSeq ?? unassignedRes?.suggestedNextSeq ?? 8841;
+
+  const coveragePct = summary.totalActiveStudents
+    ? Math.round((summary.activeCardCount / summary.totalActiveStudents) * 100)
+    : 0;
+
+  const hasActiveFilters =
+    Boolean(searchQuery.trim()) ||
+    classId !== 'ALL' ||
+    (activeTab === 'registry' && statusFilter !== 'ALL');
+
+  const resetFilters = () => {
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setClassId('ALL');
+    setStatusFilter('ALL');
+    setRegistryPage(1);
+    setUnassignedPage(1);
+  };
+
+  const toggleSelectCard = (id: string) => {
+    setSelectedCardIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
+
+  const allFilteredActiveIds = useMemo(
+    () => allCards.filter((c) => c.status === CardStatus.ACTIVE).map((c) => c.id),
+    [allCards]
+  );
+
+  const toggleSelectAllFiltered = () => {
+    const allSelected =
+      allFilteredActiveIds.length > 0 &&
+      allFilteredActiveIds.every((id) => selectedCardIds.includes(id));
+    if (allSelected) {
+      setSelectedCardIds((prev) => prev.filter((id) => !allFilteredActiveIds.includes(id)));
+    } else {
+      setSelectedCardIds((prev) => Array.from(new Set([...prev, ...allFilteredActiveIds])));
+    }
+  };
+
+  const openIssueModal = (preselectStudentId?: string) => {
+    const meta = preselectStudentId
+      ? unassignedStudents.find((s) => s.id === preselectStudentId)
+      : null;
+    setIssueForm({
+      studentId: preselectStudentId ?? '',
+      cardNumber: formatSuggestedCardNumber(suggestedSeq, meta?.classNumeric),
+      remarks: '',
+    });
+    setIssueOpen(true);
+  };
+
+  const handleIssueSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!issueForm.studentId) {
+      toast.error('একজন শিক্ষার্থী নির্বাচন করুন।');
+      return;
+    }
+    if (!issueForm.cardNumber.trim()) {
+      toast.error('কার্ড নম্বর দিন।');
+      return;
+    }
+    try {
+      await issueCard({
+        studentId: issueForm.studentId,
+        cardNumber: issueForm.cardNumber.trim(),
+        remarks: issueForm.remarks.trim() || null,
+      }).unwrap();
+      toast.success(
+        `${'নতুন RFID কার্ড ইস্যু হয়েছে'} (${issueForm.cardNumber.trim()})`
+      );
+      setIssueOpen(false);
+    } catch (err) {
+      toast.error(errorMessage(err, 'কার্ড ইস্যু করা যায়নি।'));
+    }
+  };
+
+  const openStatusModal = (card: EnrichedCard) => {
+    setStatusTarget(card);
+    setNextStatus(card.status);
+    setStatusRemarks(card.remarks ?? '');
+  };
+
+  const handleStatusSave = async () => {
+    if (!statusTarget) return;
+    try {
+      await updateCardStatus({
+        id: statusTarget.id,
+        status: nextStatus,
+        remarks: statusRemarks.trim() || null,
+      }).unwrap();
+      toast.success('কার্ডের অবস্থা হালনাগাদ হয়েছে।');
+      setStatusTarget(null);
+    } catch (err) {
+      toast.error(errorMessage(err, 'অবস্থা হালনাগাদ হয়নি।'));
+    }
+  };
+
+  const openReplaceModal = (card: EnrichedCard) => {
+    setReplaceTarget(card);
+    setReplaceOldStatus(
+      card.status === CardStatus.DAMAGED
+        ? CardStatus.DAMAGED
+        : card.status === CardStatus.BLOCKED
+          ? CardStatus.BLOCKED
+          : CardStatus.LOST
+    );
+    setReplaceNewNumber(formatSuggestedCardNumber(suggestedSeq, card.classNumeric));
+    setReplaceRemarks('');
+  };
+
+  const handleReplaceSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!replaceTarget) return;
+    if (!replaceNewNumber.trim()) {
+      toast.error('নতুন কার্ড নম্বর দিন।');
+      return;
+    }
+    try {
+      await replaceCard({
+        oldCardId: replaceTarget.id,
+        oldCardStatus: replaceOldStatus,
+        newCardNumber: replaceNewNumber.trim(),
+        remarks: replaceRemarks.trim() || null,
+      }).unwrap();
+      toast.success(
+        `পুরনো কার্ড বন্ধ করে নতুন কার্ড (${replaceNewNumber.trim()}) সক্রিয় করা হয়েছে।`
+      );
+      setReplaceTarget(null);
+    } catch (err) {
+      toast.error(errorMessage(err, 'কার্ড রিপ্লেস করা যায়নি।'));
+    }
+  };
+
+  const printableCards = useMemo(() => {
+    if (!printCardIds || printCardIds.length === 0) return [];
+    const yearMatch = activeYear?.name?.match(/\d{4}/)?.[0];
+    const validUntil = activeYear?.endDate
+      ? String(activeYear.endDate).slice(0, 10)
+      : `${yearMatch ?? new Date().getFullYear()}-12-31`;
+    return allCards
+      .filter((c) => printCardIds.includes(c.id))
+      .map((c) => ({
+        code: `${c.studentCode} · ${c.cardNumber}`,
+        name: c.studentNameBn,
+        subline: `${c.classLabel} (${c.sectionLabel}) · ${'রোল'}: ${formatNumber(c.roll, 'bn')}`,
+        secondaryLine: `${'অভিভাবক:'} ${c.guardianPhone}`,
+        bloodGroup: c.bloodGroup,
+        phone: c.guardianPhone,
+        validUntil,
+        photo: c.photo,
+        studentIdCode: c.studentCode,
+        rfidNumber: c.cardNumber,
+        className: c.classLabel,
+        sectionName: c.sectionLabel,
+        roll: formatNumber(c.roll, 'bn'),
+        guardianPhone: c.guardianPhone,
+      }));
+  }, [printCardIds, allCards, activeYear]);
+
+  const handleExportCsv = () => {
+    if (activeTab === 'registry') {
+      exportToCsv(
+        allCards.map((c) => ({
+          cardNumber: c.cardNumber,
+          studentId: c.studentCode,
+          nameBn: c.studentNameBn,
+          nameEn: c.studentNameEn,
+          class: c.classLabel,
+          section: c.sectionLabel,
+          roll: c.roll,
+          status: c.status,
+          issuedAt: String(c.issuedAt).slice(0, 10),
+          remarks: c.remarks ?? '',
+        })),
+        'rfid-identity-cards.csv'
+      );
+    } else {
+      exportToCsv(
+        unassignedStudents.map((s) => ({
+          studentId: s.studentCode,
+          nameBn: s.nameBn,
+          nameEn: s.nameEn,
+          class: s.classLabel,
+          section: s.sectionLabel,
+          roll: s.roll,
+          guardianPhone: s.guardianPhone,
+          previousCard: s.lastCard ? `${s.lastCard.cardNumber} (${s.lastCard.status})` : 'None',
+        })),
+        'students-without-rfid-card.csv'
+      );
+    }
+  };
+
+  const statusOptions: Array<{ value: CardStatus; label: string; desc: string }> = [
+    {
+      value: CardStatus.ACTIVE,
+      label: 'সক্রিয় (Active)',
+      desc: 'গেট RFID রিডারে স্ক্যান করলে হাজিরা গণনা হবে।',
+    },
+    {
+      value: CardStatus.LOST,
+      label: 'হারিয়ে গেছে (Lost)',
+      desc: 'হারানো হিসেবে চিহ্নিত — গেটে স্ক্যান গ্রহণ করা হবে না।',
+    },
+    {
+      value: CardStatus.DAMAGED,
+      label: 'ক্ষতিগ্রস্ত (Damaged)',
+      desc: 'কার্ড ভেঙে গেছে বা চিপ রিড হচ্ছে না।',
+    },
+    {
+      value: CardStatus.BLOCKED,
+      label: 'বন্ধ (Blocked)',
+      desc: 'প্রশাসনিকভাবে নিষ্ক্রিয় — রিপ্লেসমেন্ট বা টিসি-র ক্ষেত্রে।',
+    },
+  ];
+
+  if (loadingCards && !cardsRes) return <LoadingSkeleton rows={6} />;
+
+  return (
+    <div className="space-y-5">
+      {/* 1. 4-Column KPI Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'সক্রিয় RFID কার্ড'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
+              {formatNumber(summary.activeCardCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              / {formatNumber(summary.totalActiveStudents, 'bn')}{' '}
+              {'সক্রিয় শিক্ষার্থী'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {`মোট ${formatNumber(coveragePct, 'bn')}% শিক্ষার্থীর হাতে সক্রিয় কার্ড`}
+          </p>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'কার্ডবিহীন সক্রিয় শিক্ষার্থী'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {formatNumber(summary.unassignedCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'জনের কার্ড বাকি'}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setActiveTab('unassigned')}
+            className="text-sm font-semibold text-primary hover:underline text-left w-fit cursor-pointer"
+          >
+            {'কার্ডবিহীন তালিকা দেখুন →'}
+          </button>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'হারানো ও ক্ষতিগ্রস্ত'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span
+              className={cn(
+                'text-2xl sm:text-3xl font-extrabold tracking-tight',
+                summary.lostOrDamagedCount > 0 ? 'text-warning' : 'text-foreground'
+              )}
+            >
+              {formatNumber(summary.lostOrDamagedCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'টি রিপ্লেসমেন্ট প্রয়োজন'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'১-ক্লিকে নতুন কার্ড দিয়ে রিপ্লেস করা যায়'}
+          </p>
+        </Card>
+
+        <Card className="p-5 flex flex-col justify-between gap-3">
+          <span className="text-base font-bold text-foreground">
+            {'বন্ধকৃত কার্ড (Blocked)'}
+          </span>
+          <div className="flex items-baseline gap-2 tabular-nums">
+            <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+              {formatNumber(summary.blockedCount, 'bn')}
+            </span>
+            <span className="text-sm font-semibold text-muted-foreground">
+              {'টি নিষ্ক্রিয় রেকর্ড'}
+            </span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            {'টিসি বা রিপ্লেসমেন্টে স্বয়ংক্রিয়ভাবে বন্ধ'}
+          </p>
+        </Card>
+      </div>
+
+      {/* 2. Workspace Tabs & Unified Filter Toolbar */}
+      <Card className="overflow-hidden">
+        <div
+          className="flex items-center gap-1 px-4 pt-3 border-b border-border overflow-x-auto"
+          role="tablist"
+          aria-label={'পরিচয়পত্র বিভাগ'}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'registry'}
+            onClick={() => setActiveTab('registry')}
+            className={cn(
+              'px-3.5 py-2.5 text-base font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums',
+              activeTab === 'registry'
+                ? 'border-primary text-primary font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {'ইস্যুকৃত কার্ড রেজিস্টার'}{' '}
+            <span className="text-sm opacity-75">({formatNumber(summary.totalCardsCount, 'bn')})</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'unassigned'}
+            onClick={() => setActiveTab('unassigned')}
+            className={cn(
+              'px-3.5 py-2.5 text-base font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums',
+              activeTab === 'unassigned'
+                ? 'border-primary text-primary font-semibold'
+                : 'border-transparent text-muted-foreground hover:text-foreground'
+            )}
+          >
+            {'কার্ডবিহীন শিক্ষার্থী'}{' '}
+            <span className="text-sm opacity-75">
+              ({formatNumber(summary.unassignedCount, 'bn')})
+            </span>
+          </button>
+        </div>
+
+        <div className="p-4 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="relative w-full lg:max-w-xs shrink-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={
+                  activeTab === 'registry'
+                    ? 'কার্ড নং, নাম বা আইডি খুঁজুন...'
+                    : 'নাম বা আইডি খুঁজুন...'
+                }
+                className="pl-9 pr-9 h-10 text-base w-full"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground cursor-pointer"
+                  aria-label={'মুছুন'}
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <Select
+                value={classId}
+                onChange={(e) => {
+                  setClassId(e.target.value);
+                  setRegistryPage(1);
+                  setUnassignedPage(1);
+                }}
+                className="w-auto min-w-[130px] h-10 text-base"
+                aria-label={'শ্রেণি'}
+              >
+                <option value="ALL">{'সকল শ্রেণি'}</option>
+                {sortedClasses.map((cls) => (
+                  <option key={cls.id} value={cls.id}>
+                    {cls.nameBn || cls.name}
+                  </option>
+                ))}
+              </Select>
+
+              {activeTab === 'registry' && (
+                <Select
+                  value={statusFilter}
+                  onChange={(e) => {
+                    setStatusFilter(e.target.value as 'ALL' | CardStatus);
+                    setRegistryPage(1);
+                  }}
+                  className="w-auto min-w-[130px] h-10 text-base"
+                  aria-label={'কার্ডের অবস্থা'}
+                >
+                  <option value="ALL">{'সকল অবস্থা'}</option>
+                  <option value={CardStatus.ACTIVE}>{'সক্রিয়'}</option>
+                  <option value={CardStatus.LOST}>{'হারিয়ে গেছে'}</option>
+                  <option value={CardStatus.DAMAGED}>{'ক্ষতিগ্রস্ত'}</option>
+                  <option value={CardStatus.BLOCKED}>{'বন্ধ'}</option>
+                </Select>
+              )}
+
+              {activeTab === 'registry' && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9"
+                  disabled={selectedCardIds.length === 0 && allFilteredActiveIds.length === 0}
+                  onClick={() =>
+                    setPrintCardIds(
+                      selectedCardIds.length > 0 ? selectedCardIds : allFilteredActiveIds
+                    )
+                  }
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>
+                    {selectedCardIds.length > 0
+                      ? `নির্বাচিত প্রিন্ট (${formatNumber(selectedCardIds.length, 'bn')})`
+                      : 'সক্রিয় কার্ড প্রিন্ট'}
+                  </span>
+                </Button>
+              )}
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-9"
+                onClick={handleExportCsv}
+                disabled={
+                  activeTab === 'registry'
+                    ? allCards.length === 0
+                    : unassignedStudents.length === 0
+                }
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{'এক্সপোর্ট CSV'}</span>
+              </Button>
+
+              <Button
+                variant="primary"
+                size="sm"
+                className="h-9"
+                onClick={() => openIssueModal()}
+                disabled={summary.unassignedCount === 0}
+              >
+                <Plus className="w-4 h-4" />
+                <span>{'নতুন কার্ড ইস্যু'}</span>
+              </Button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-sm text-muted-foreground">
+            <span className="tabular-nums">
+              {activeTab === 'registry'
+                ? `মোট ${formatNumber(cardsRes?.meta.total ?? 0, 'bn')}টি কার্ড · প্রতি শিক্ষার্থীর জন্য সর্বোচ্চ ১টি সক্রিয় কার্ড অনুমোদিত`
+                : `মোট ${formatNumber(unassignedRes?.meta.total ?? 0, 'bn')} জন সক্রিয় শিক্ষার্থীর এখনো কোনো সক্রিয় RFID কার্ড নেই`}
+            </span>
+
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1 text-primary hover:underline font-medium cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{'ফিল্টার রিসেট করুন'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </Card>
+
+      {/* 3. Tab Content Tables with Server-Side Pagination */}
+      {activeTab === 'registry' ? (
+        <DataTable
+          data={allCards}
+          hideToolbar
+          isLoading={fetchingCards}
+          server={{
+            search: searchQuery,
+            onSearch: setSearchQuery,
+            meta: cardsRes?.meta,
+            onPage: setRegistryPage,
+          }}
+          emptyTitle={
+            summary.totalCardsCount === 0
+              ? 'এখনো কোনো RFID কার্ড ইস্যু করা হয়নি'
+              : 'ফিল্টার অনুযায়ী কোনো কার্ড পাওয়া যায়নি'
+          }
+          emptyAction={
+            summary.totalCardsCount === 0 ? (
+              <Button variant="primary" size="sm" onClick={() => openIssueModal()}>
+                <Plus className="w-4 h-4" />
+                <span>{'প্রথম কার্ড ইস্যু করুন'}</span>
+              </Button>
+            ) : hasActiveFilters ? (
+              <Button variant="outline" size="sm" onClick={resetFilters}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{'ফিল্টার রিসেট করুন'}</span>
+              </Button>
+            ) : undefined
+          }
+          columns={[
+            {
+              id: 'select',
+              header: () => (
+                <input
+                  type="checkbox"
+                  checked={
+                    allFilteredActiveIds.length > 0 &&
+                    allFilteredActiveIds.every((id) => selectedCardIds.includes(id))
+                  }
+                  onChange={toggleSelectAllFiltered}
+                  aria-label={'সকল সক্রিয় কার্ড নির্বাচন'}
+                />
+              ),
+              enableSorting: false,
+              cell: ({ row }) => (
+                <input
+                  type="checkbox"
+                  checked={selectedCardIds.includes(row.original.id)}
+                  onChange={() => toggleSelectCard(row.original.id)}
+                  aria-label={row.original.cardNumber}
+                />
+              ),
+            },
+            {
+              accessorKey: 'cardNumber',
+              header: 'কার্ড নম্বর ও ইস্যু',
+              cell: ({ row }) => (
+                <div className="whitespace-nowrap tabular-nums">
+                  <span className="font-mono text-base font-semibold text-foreground block">
+                    {row.original.cardNumber}
+                  </span>
+                  <span className="text-sm text-muted-foreground">
+                    {formatDateShort(row.original.issuedAt, 'bn')}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              accessorKey: 'studentNameBn',
+              header: 'শিক্ষার্থী ও আইডি',
+              cell: ({ row }) => (
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <div
+                    className={cn(
+                      'w-8 h-8 rounded-[var(--radius)] flex items-center justify-center font-semibold text-sm shrink-0 border border-border',
+                      row.original.studentGender === Gender.FEMALE
+                        ? 'bg-secondary/10 text-secondary'
+                        : 'bg-primary/10 text-primary'
+                    )}
+                  >
+                    {studentInitials(row.original.studentNameEn)}
+                  </div>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/students/${row.original.studentId}`}
+                      className="font-semibold text-foreground hover:text-primary hover:underline block truncate leading-snug"
+                    >
+                      {row.original.studentNameBn}
+                    </Link>
+                    <span className="block text-sm font-mono text-muted-foreground truncate">
+                      {row.original.studentCode}
+                      {row.original.studentStatus !== StudentStatus.ACTIVE && (
+                        <span className="font-sans text-warning">
+                          {' '}
+                          · {'অসক্রিয় শিক্ষার্থী'}
+                        </span>
+                      )}
+                    </span>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              accessorKey: 'classNumeric',
+              header: 'শ্রেণি, শাখা ও রোল',
+              cell: ({ row }) => (
+                <div className="whitespace-nowrap tabular-nums">
+                  <span className="font-medium text-foreground">{row.original.classLabel}</span>
+                  <span className="text-muted-foreground">
+                    {' '}
+                    · {row.original.sectionLabel} · {'রোল'}{' '}
+                    {formatNumber(row.original.roll, 'bn')}
+                  </span>
+                </div>
+              ),
+            },
+            {
+              accessorKey: 'status',
+              header: 'অবস্থা ও মন্তব্য',
+              cell: ({ row }) => (
+                <div className="space-y-1 max-w-[240px]">
+                  <StatusBadge enumName="CardStatus" value={row.original.status} />
+                  {row.original.remarks && (
+                    <span className="block text-sm text-muted-foreground truncate">
+                      {row.original.remarks}
+                    </span>
+                  )}
+                </div>
+              ),
+            },
+            {
+              id: 'actions',
+              header: '',
+              enableSorting: false,
+              cell: ({ row }) => {
+                const canReplace =
+                  row.original.studentStatus === StudentStatus.ACTIVE &&
+                  !row.original.hasOtherActiveCard;
+                return (
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8 px-2.5 text-sm"
+                      onClick={() => openStatusModal(row.original)}
+                    >
+                      <Settings2 className="w-3.5 h-3.5" />
+                      <span>{'অবস্থা'}</span>
+                    </Button>
+
+                    {canReplace && (
+                      <Button
+                        size="sm"
+                        variant={
+                          row.original.status === CardStatus.LOST ||
+                          row.original.status === CardStatus.DAMAGED
+                            ? 'primary'
+                            : 'outline'
+                        }
+                        className="h-8 px-2.5 text-sm"
+                        onClick={() => openReplaceModal(row.original)}
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>{'রিপ্লেস'}</span>
+                      </Button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setPrintCardIds([row.original.id])}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors cursor-pointer"
+                      aria-label={'পরিচয়পত্র প্রিন্ট'}
+                      title={'পরিচয়পত্র প্রিন্ট'}
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                    </button>
+
+                    <Link
+                      href={`/admin/students/${row.original.studentId}`}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                      aria-label={'শিক্ষার্থীর প্রোফাইল'}
+                      title={'শিক্ষার্থীর প্রোফাইল'}
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                );
+              },
+            },
+          ]}
+        />
+      ) : (
+        <DataTable
+          data={unassignedStudents}
+          hideToolbar
+          isLoading={loadingUnassigned || fetchingUnassigned}
+          server={{
+            search: searchQuery,
+            onSearch: setSearchQuery,
+            meta: unassignedRes?.meta,
+            onPage: setUnassignedPage,
+          }}
+          emptyTitle={
+            summary.unassignedCount === 0
+              ? 'সকল সক্রিয় শিক্ষার্থীর হাতে ইতিমধ্যে RFID কার্ড রয়েছে'
+              : 'ফিল্টার অনুযায়ী কোনো শিক্ষার্থী পাওয়া যায়নি'
+          }
+          emptyAction={
+            hasActiveFilters ? (
+              <Button variant="outline" size="sm" onClick={resetFilters}>
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>{'ফিল্টার রিসেট করুন'}</span>
+              </Button>
+            ) : undefined
+          }
+          columns={[
+            {
+              accessorKey: 'roll',
+              header: 'রোল',
+              cell: ({ row }) => (
+                <span className="font-mono text-base font-semibold text-foreground tabular-nums">
+                  {String(row.original.roll).padStart(2, '0')}
+                </span>
+              ),
+            },
+            {
+              accessorKey: 'nameBn',
+              header: 'শিক্ষার্থী ও আইডি',
+              cell: ({ row }) => (
+                <div className="flex items-center gap-3 min-w-[200px]">
+                  <div
+                    className={cn(
+                      'w-8 h-8 rounded-[var(--radius)] flex items-center justify-center font-semibold text-sm shrink-0 border border-border',
+                      row.original.gender === Gender.FEMALE
+                        ? 'bg-secondary/10 text-secondary'
+                        : 'bg-primary/10 text-primary'
+                    )}
+                  >
+                    {studentInitials(row.original.nameEn)}
+                  </div>
+                  <div className="min-w-0">
+                    <Link
+                      href={`/admin/students/${row.original.id}`}
+                      className="font-semibold text-foreground hover:text-primary hover:underline block truncate leading-snug"
+                    >
+                      {row.original.nameBn}
+                    </Link>
+                    <span className="block text-sm font-mono text-muted-foreground truncate">
+                      {row.original.studentCode}
+                    </span>
+                  </div>
+                </div>
+              ),
+            },
+            {
+              accessorKey: 'classNumeric',
+              header: 'শ্রেণি ও শাখা',
+              cell: ({ row }) => (
+                <div className="whitespace-nowrap">
+                  <span className="font-medium text-foreground">{row.original.classLabel}</span>
+                  <span className="text-muted-foreground"> · {row.original.sectionLabel}</span>
+                </div>
+              ),
+            },
+            {
+              id: 'history',
+              header: 'পূর্ববর্তী কার্ড ইতিহাস',
+              enableSorting: false,
+              cell: ({ row }) =>
+                row.original.lastCard ? (
+                  <div className="flex items-center gap-2 whitespace-nowrap">
+                    <span className="font-mono text-sm text-foreground">
+                      {row.original.lastCard.cardNumber}
+                    </span>
+                    <StatusBadge enumName="CardStatus" value={row.original.lastCard.status} />
+                  </div>
+                ) : (
+                  <span className="text-sm text-muted-foreground">
+                    {'কখনো ইস্যু হয়নি'}
+                  </span>
+                ),
+            },
+            {
+              accessorKey: 'guardianPhone',
+              header: 'অভিভাবক মোবাইল',
+              cell: ({ row }) => (
+                <span className="font-mono text-sm text-muted-foreground tabular-nums">
+                  {row.original.guardianPhone}
+                </span>
+              ),
+            },
+            {
+              id: 'actions',
+              header: '',
+              enableSorting: false,
+              cell: ({ row }) => (
+                <div className="flex items-center justify-end gap-1.5">
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    className="h-8 px-3 text-sm"
+                    onClick={() => openIssueModal(row.original.id)}
+                  >
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>{'কার্ড ইস্যু করুন'}</span>
+                  </Button>
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
+
+      {/* 4. Issue New RFID Card Modal */}
+      <Modal
+        open={issueOpen}
+        onClose={() => setIssueOpen(false)}
+        title={'নতুন RFID পরিচয়পত্র ইস্যু করুন'}
+        description={'শুধুমাত্র সক্রিয় ও কার্ডবিহীন শিক্ষার্থীদের তালিকা দেখানো হচ্ছে। USB রিডার দিয়ে সরাসরি কার্ড স্ক্যান করেও নম্বর বসানো যাবে।'}
+      >
+        <form onSubmit={handleIssueSubmit} className="space-y-4">
+          <FormField label={'শিক্ষার্থী নির্বাচন'} required>
+            <Select
+              value={issueForm.studentId}
+              onChange={(e) => {
+                const sid = e.target.value;
+                const meta = unassignedStudents.find((s) => s.id === sid);
+                setIssueForm((prev) => ({
+                  ...prev,
+                  studentId: sid,
+                  cardNumber:
+                    prev.cardNumber || formatSuggestedCardNumber(suggestedSeq, meta?.classNumeric),
+                }));
+              }}
+            >
+              <option value="">{'শিক্ষার্থী বেছে নিন...'}</option>
+              {unassignedStudents.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.nameBn} · {s.classLabel} ({s.sectionLabel}, {'রোল'} {s.roll}) —{' '}
+                  {s.studentCode}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+
+          <FormField label={'RFID কার্ড নম্বর / UID'} required>
+            <div className="flex items-center gap-2">
+              <Input
+                value={issueForm.cardNumber}
+                onChange={(e) => setIssueForm({ ...issueForm, cardNumber: e.target.value })}
+                className="font-mono flex-1"
+                placeholder="RFID-10-8848"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-10 shrink-0"
+                onClick={() => {
+                  const meta = issueForm.studentId
+                    ? unassignedStudents.find((s) => s.id === issueForm.studentId)
+                    : null;
+                  setIssueForm((prev) => ({
+                    ...prev,
+                    cardNumber: formatSuggestedCardNumber(suggestedSeq, meta?.classNumeric),
+                  }));
+                }}
+              >
+                {'অটো নম্বর'}
+              </Button>
+            </div>
+          </FormField>
+
+          <FormField label={'প্রশাসনিক মন্তব্য'}>
+            <Input
+              value={issueForm.remarks}
+              onChange={(e) => setIssueForm({ ...issueForm, remarks: e.target.value })}
+              placeholder={'যেমন: ২০২৬ শিক্ষাবর্ষের নতুন স্মার্ট কার্ড'}
+            />
+          </FormField>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+            <Button type="button" variant="outline" onClick={() => setIssueOpen(false)}>
+              {'বাতিল'}
+            </Button>
+            <Button type="submit" variant="primary" disabled={issuing || !issueForm.studentId}>
+              <CreditCard className="w-4 h-4" />
+              <span>
+                {issuing ? 'ইস্যু হচ্ছে...' : 'কার্ড সক্রিয় করুন'}
+              </span>
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* 5. Update Card Status Modal */}
+      <Modal
+        open={Boolean(statusTarget)}
+        onClose={() => setStatusTarget(null)}
+        title={'কার্ডের অবস্থা পরিবর্তন করুন'}
+      >
+        {statusTarget && (
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-[var(--radius)] bg-surface-muted/60 border border-border flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-base font-semibold text-foreground">
+                  {statusTarget.cardNumber}
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {statusTarget.studentNameBn} · {statusTarget.classLabel} (
+                  {statusTarget.sectionLabel}) · {statusTarget.studentCode}
+                </p>
+              </div>
+              <StatusBadge enumName="CardStatus" value={statusTarget.status} />
+            </div>
+
+            {statusTarget.studentStatus !== StudentStatus.ACTIVE && (
+              <div className="flex items-start gap-2 p-3 rounded-[var(--radius)] border border-warning/40 bg-warning/5 text-sm text-warning">
+                <ShieldOff className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  {'এই শিক্ষার্থী বর্তমানে সক্রিয় নয় (স্থানান্তরিত বা প্রাক্তন)। তাই এই কার্ড পুনরায় সক্রিয় (ACTIVE) করা যাবে না।'}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <span className="text-sm font-bold text-foreground block">
+                {'নতুন অবস্থা নির্বাচন করুন'}
+              </span>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {statusOptions.map((opt) => {
+                  const disabled =
+                    opt.value === CardStatus.ACTIVE &&
+                    (statusTarget.studentStatus !== StudentStatus.ACTIVE ||
+                      statusTarget.hasOtherActiveCard);
+                  const selected = nextStatus === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => setNextStatus(opt.value)}
+                      className={cn(
+                        'p-3 rounded-[var(--radius)] border text-left transition-colors cursor-pointer',
+                        selected
+                          ? 'border-primary bg-primary/5'
+                          : 'border-border bg-surface hover:bg-surface-muted/50',
+                        disabled && 'opacity-45 cursor-not-allowed'
+                      )}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-semibold text-foreground">{opt.label}</span>
+                        {selected && <Check className="w-4 h-4 text-primary shrink-0" />}
+                      </div>
+                      <p className="text-sm text-muted-foreground mt-1 leading-snug">{opt.desc}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <FormField label={'কারণ / মন্তব্য'}>
+              <Textarea
+                value={statusRemarks}
+                onChange={(e) => setStatusRemarks(e.target.value)}
+                placeholder={'যেমন: শিক্ষার্থী কার্ড হারিয়েছে বলে অভিভাবক জানিয়েছে...'}
+              />
+            </FormField>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+              <Button variant="outline" onClick={() => setStatusTarget(null)}>
+                {'বাতিল'}
+              </Button>
+              <Button variant="primary" disabled={updating} onClick={handleStatusSave}>
+                {updating ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* 6. Atomic Card Replacement Modal */}
+      <Modal
+        open={Boolean(replaceTarget)}
+        onClose={() => setReplaceTarget(null)}
+        title={'কার্ড রিপ্লেস করুন (পুরনো বন্ধ + নতুন ইস্যু)'}
+        description={'এক ক্লিকে পুরনো কার্ডটি নিষ্ক্রিয় করে একই শিক্ষার্থীর নামে নতুন কার্ড চালু করুন।'}
+      >
+        {replaceTarget && (
+          <form onSubmit={handleReplaceSubmit} className="space-y-4">
+            <div className="p-3.5 rounded-[var(--radius)] bg-surface-muted/60 border border-border flex flex-wrap items-center justify-between gap-2 text-sm">
+              <div>
+                <p className="font-semibold text-foreground">{replaceTarget.studentNameBn}</p>
+                <p className="text-sm text-muted-foreground font-mono mt-0.5">
+                  {'পূর্বের কার্ড:'} {replaceTarget.cardNumber} ·{' '}
+                  {replaceTarget.classLabel} ({replaceTarget.sectionLabel})
+                </p>
+              </div>
+              <StatusBadge enumName="CardStatus" value={replaceTarget.status} />
+            </div>
+
+            <FormField label={'পূর্বের কার্ডের চূড়ান্ত অবস্থা'} required>
+              <Select
+                value={replaceOldStatus}
+                onChange={(e) =>
+                  setReplaceOldStatus(
+                    e.target.value as CardStatus.LOST | CardStatus.DAMAGED | CardStatus.BLOCKED
+                  )
+                }
+              >
+                <option value={CardStatus.LOST}>{'হারিয়ে গেছে (LOST)'}</option>
+                <option value={CardStatus.DAMAGED}>{'ক্ষতিগ্রস্ত (DAMAGED)'}</option>
+                <option value={CardStatus.BLOCKED}>{'বন্ধ (BLOCKED)'}</option>
+              </Select>
+            </FormField>
+
+            <FormField label={'নতুন RFID কার্ড নম্বর'} required>
+              <Input
+                value={replaceNewNumber}
+                onChange={(e) => setReplaceNewNumber(e.target.value)}
+                className="font-mono"
+                placeholder="RFID-10-8850"
+              />
+            </FormField>
+
+            <FormField label={'রিপ্লেসমেন্ট মন্তব্য'}>
+              <Input
+                value={replaceRemarks}
+                onChange={(e) => setReplaceRemarks(e.target.value)}
+                placeholder={'যেমন: পুরনো কার্ড হারানো যাওয়ায় নতুন কার্ড প্রদান'}
+              />
+            </FormField>
+
+            <div className="flex items-start gap-2 p-3 rounded-[var(--radius)] border border-border bg-surface-muted/40 text-sm text-muted-foreground">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning" />
+              <span>
+                {`পূর্বের কার্ড (${replaceTarget.cardNumber}) স্থায়ীভাবে নিষ্ক্রিয় হবে এবং নতুন কার্ড (${replaceNewNumber || '—'}) তাৎক্ষণিক গেট হাজিরায় সক্রিয় হবে।`}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+              <Button type="button" variant="outline" onClick={() => setReplaceTarget(null)}>
+                {'বাতিল'}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={replacing || !replaceNewNumber.trim()}
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>
+                  {replacing
+                    ? 'রিপ্লেস হচ্ছে...'
+                    : 'রিপ্লেসমেন্ট নিশ্চিত করুন'}
+                </span>
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+
+      {/* 7. Batch / Single Printable ID Card Sheet Modal */}
+      <Modal
+        open={Boolean(printCardIds && printableCards.length > 0)}
+        onClose={() => setPrintCardIds(null)}
+        title={`শিক্ষার্থী পরিচয়পত্র প্রিন্ট শিট (${formatNumber(printableCards.length, 'bn')}টি)`}
+        maxWidth="max-w-5xl"
+      >
+        {printableCards.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-border no-print">
+              <span className="text-sm text-muted-foreground">
+                {'A4 পেপারে প্রিন্ট করার উপযোগী গ্রিড লেআউট।'}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button variant="outline" size="sm" onClick={() => setPrintCardIds(null)}>
+                  {'বন্ধ করুন'}
+                </Button>
+                <Button variant="primary" size="sm" onClick={triggerPrint}>
+                  <Printer className="w-4 h-4" />
+                  <span>{'প্রিন্ট করুন'}</span>
+                </Button>
+              </div>
+            </div>
+            <PrintableIdCardSheet
+              school={schoolProfile}
+              holderType="STUDENT"
+              cards={printableCards}
+            />
+          </div>
+        )}
+      </Modal>
+    </div>
+  );
+}

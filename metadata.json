@@ -1,6 +1,6 @@
 {
-  "name": "Bijhari Upashi Tara Prasanna High School (BHS)",
-  "description": "Official public website and role-based school management portal for Bijhari Upashi Tara Prasanna High School (EIIN: 113585, Est. 1898), Upashi, Naria, Shariatpur, Bangladesh.",
+  "name": "বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় | Bijhari Upashi Tara Prasanna High School (BUTPHS)",
+  "description": "বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় (স্থাপিত ১৮৯৮, EIIN: 113585), উপসী, নড়িয়া, শরীয়তপুর — আধুনিক স্কুল ম্যানেজমেন্ট ও ডিজিটাল শিক্ষা প্ল্যাটফর্ম।",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

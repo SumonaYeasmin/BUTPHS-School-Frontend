@@ -1,61 +1,65 @@
-import React, { useEffect } from 'react';
-import { X } from 'lucide-react';
+'use client';
 
-interface ModalProps {
-  open: boolean;
-  onClose: () => void;
-  title: string;
-  subtitle?: string;
-  children: React.ReactNode;
-  maxWidthClass?: string;
-}
+import React from 'react';
+import { X } from 'lucide-react';
+import { cn } from '@/src/lib/utils/cn';
 
 export function Modal({
   open,
   onClose,
   title,
-  subtitle,
+  description,
+  maxWidth = 'max-w-2xl',
+  size,
   children,
-  maxWidthClass = 'max-w-lg',
-}: ModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
-
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  maxWidth?: string;
+  size?: 'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full';
+  children: React.ReactNode;
+}) {
   if (!open) return null;
-
+  const sizeMap: Record<'sm' | 'md' | 'lg' | 'xl' | '2xl' | 'full', string> = {
+    sm: 'max-w-md',
+    md: 'max-w-xl',
+    lg: 'max-w-3xl',
+    xl: 'max-w-5xl',
+    '2xl': 'max-w-6xl',
+    full: 'max-w-7xl',
+  };
+  const resolvedMaxWidth = size ? sizeMap[size] : maxWidth;
   return (
     <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-y-auto"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-heading"
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#1B2A6B]/40 backdrop-blur-[1px]"
     >
       <div
-        className={`w-full ${maxWidthClass} bg-white border border-slate-200 rounded-xl shadow-lg max-h-[90vh] flex flex-col overflow-hidden`}
+        className={cn(
+          'w-full bg-surface border border-border rounded-[var(--radius)] shadow-lg max-h-[90vh] flex flex-col',
+          resolvedMaxWidth
+        )}
       >
-        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200">
+        <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-border">
           <div>
-            <h2 id="modal-heading" className="text-lg font-medium text-[#1B2A6B] font-bn">
-              {title}
-            </h2>
-            {subtitle && <p className="text-xs text-slate-500 mt-0.5 font-bn">{subtitle}</p>}
+            <h3 className="text-lg font-semibold text-foreground">{title}</h3>
+            {description && (
+              <p className="text-sm text-muted-foreground mt-1">{description}</p>
+            )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="p-1.5 text-slate-500 hover:text-slate-900 rounded-md hover:bg-slate-100 transition-colors"
+            className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="p-5 overflow-y-auto">{children}</div>
+        <div className="p-5 overflow-y-auto flex-1">{children}</div>
       </div>
     </div>
   );

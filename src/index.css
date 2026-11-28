@@ -1,1 +1,421 @@
-@import "./app/globals.css";
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design Tokens — Calibrated Reference Theme System
+ * Exact Palette:
+ * - #1F7A4D: Forest Green (Primary)
+ * - #C9A961: Amber Gold (Secondary / Highlight)
+ * - #5E99D1: Sky / Steel Blue (Accent / Info)
+ * - #DF6153: Coral Crimson (Destructive / Alert)
+ * - #DCF2E6: Mint Light Tint
+ * - #F6EFE0: Amber Light Tint
+ * - #E1E6F5: Blue Light Tint
+ * - #F4DAD5: Coral Light Tint
+ */
+
+:root {
+  --primary: #1F7A4D;
+  --primary-foreground: #FFFFFF;
+  --secondary: #1B2A6B;
+  --secondary-foreground: #FFFFFF;
+  --accent: #C9A961;
+  --accent-foreground: #1E1504;
+  --info: #1B2A6B;
+  --info-foreground: #FFFFFF;
+  --destructive: #DF6153;
+  --destructive-foreground: #FFFFFF;
+  --success: #1F7A4D;
+  --success-foreground: #FFFFFF;
+  --warning: #C9A961;
+  --warning-foreground: #1E1504;
+
+  --tint-green: #DCF2E6;
+  --tint-amber: #F6EFE0;
+  --tint-blue: #E1E6F5;
+  --tint-coral: #F4DAD5;
+
+  --background: #F7F8FC;
+  --surface: #FFFFFF;
+  --surface-muted: #ECF0EC;
+  --foreground: #1A202C;
+  --muted-foreground: #3D5045;
+  --border: #E0E7E2;
+  --ring: #1F7A4D;
+  --radius: 1.25rem;
+}
+
+.dark {
+  --primary: #34A870;
+  --primary-foreground: #041B0E;
+  --secondary: #7EB5E8;
+  --secondary-foreground: #081B2B;
+  --accent: #F3BF59;
+  --accent-foreground: #241703;
+  --info: #7EB5E8;
+  --info-foreground: #081B2B;
+  --destructive: #E87A6F;
+  --destructive-foreground: #FFFFFF;
+  --success: #34A870;
+  --success-foreground: #041B0E;
+  --warning: #F3BF59;
+  --warning-foreground: #241703;
+
+  --tint-green: #113421;
+  --tint-amber: #39280B;
+  --tint-blue: #14283C;
+  --tint-coral: #3D1C18;
+
+  --background: #0B1410;
+  --surface: #121F18;
+  --surface-muted: #1A2C23;
+  --foreground: #F2F7F4;
+  --muted-foreground: #99ACA1;
+  --border: #23372C;
+  --ring: #34A870;
+}
+
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-forest: #1F7A4D;
+  --color-amber: #C9A961;
+  --color-sky: #5E99D1;
+  --color-coral: #DF6153;
+  --color-tint-green: var(--tint-green);
+  --color-tint-amber: var(--tint-amber);
+  --color-tint-blue: var(--tint-blue);
+  --color-tint-coral: var(--tint-coral);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-ring: var(--ring);
+  --radius-md: var(--radius);
+  --font-sans: 'Noto Sans Bengali', 'NotoSansBengali-Regular', 'Hind Siliguri', 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Noto Sans Bengali', 'Tiro Bangla', 'Hind Siliguri', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Calibrated Institutional Typography Scale — 12px Hard Floor, 14px Preferred Standard */
+  --text-xs: 0.75rem; /* 12px absolute hard floor */
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.875rem; /* 14px standard body & controls */
+  --text-sm--line-height: 1.55;
+  --text-base: 1rem; /* 16px section base */
+  --text-base--line-height: 1.65;
+  --text-lg: 1.125rem; /* 18px card headers */
+  --text-lg--line-height: 1.5;
+  --text-xl: 1.25rem; /* 20px */
+  --text-xl--line-height: 1.4;
+  --text-2xl: 1.5rem; /* 24px KPI metrics */
+  --text-2xl--line-height: 1.32;
+  --text-3xl: 1.875rem; /* 30px */
+  --text-3xl--line-height: 1.25;
+  --text-4xl: 2.25rem; /* 36px */
+  --text-4xl--line-height: 1.2;
+  --text-5xl: 3rem; /* 48px */
+  --text-5xl--line-height: 1.15;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-size: 16px;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-size: 1rem;
+    line-height: 1.65;
+  }
+
+  .dark body {
+    letter-spacing: 0.008em;
+  }
+
+  h1, h2, h3, h4 {
+    text-wrap: balance;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Deep Forest-Charcoal Frosted Glass Surfaces (subtle BUTPHS heritage depth, crisp white borders) */
+.glass-dark {
+  background: rgba(7, 34, 19, 0.62);
+  backdrop-filter: blur(18px) saturate(130%);
+  -webkit-backdrop-filter: blur(18px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 20px 50px -15px rgba(4, 18, 10, 0.55);
+}
+
+.glass-dark-subtle {
+  background: rgba(7, 34, 19, 0.5);
+  backdrop-filter: blur(14px) saturate(125%);
+  -webkit-backdrop-filter: blur(14px) saturate(125%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(10, 110, 49, 0.1);
+}
+
+.dark .glass-light {
+  background: rgba(17, 25, 21, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Institutional Notice Ticker Marquee */
+@keyframes notice-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-notice-marquee {
+  display: flex;
+  width: max-content;
+  animation: notice-marquee 38s linear infinite;
+}
+
+.animate-notice-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-notice-marquee {
+    animation: none !important;
+    flex-wrap: wrap;
+  }
+}
+
+/* Official A4 Print Styles (Bangla-safe, pixel-accurate Portrait & Landscape A4) */
+@page landscape {
+  size: A4 landscape;
+  margin: 8mm;
+}
+
+#certificate-print-mount {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  html,
+  body,
+  html.dark,
+  html.dark body {
+    --background: #FFFFFF;
+    --surface: #FFFFFF;
+    --surface-muted: #F4F4F5;
+    --foreground: #111111;
+    --muted-foreground: #52525B;
+    --border: #D4D4D8;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    font-size: 13.5px !important;
+    line-height: 1.42 !important;
+    font-family: var(--font-sans) !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  html.printing-certificate,
+  body.printing-certificate {
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #FFFFFF !important;
+  }
+
+  body.printing-certificate > *:not(#certificate-print-mount) {
+    display: none !important;
+  }
+
+  body.printing-certificate > #certificate-print-mount {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+  }
+
+  /* Landscape documents use slightly tighter root scale so wide subject columns fit 100% across A4 landscape */
+  html.printing-landscape,
+  html.printing-landscape body {
+    font-size: 12px !important;
+    line-height: 1.32 !important;
+  }
+
+  #certificate-print-mount[data-print-orientation="landscape"],
+  .a4-print-canvas.a4-landscape {
+    font-size: 11.5px !important;
+    line-height: 1.32 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-landscape {
+    page: landscape;
+  }
+
+  .print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    width: 100% !important;
+  }
+
+  /* Print ONLY the crisp inner double-border frame cleanly on A4 (exact single-page Portrait fit) */
+  .certificate-paper {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  /* Multi-page / Landscape A4 documents flow naturally without clipping or scrollbars */
+  .certificate-paper-flow {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
+  /* Never clip wide tables or add scrollbars on A4 paper */
+  #certificate-print-mount .overflow-x-auto,
+  .a4-print-canvas .overflow-x-auto,
+  .certificate-paper .overflow-x-auto,
+  .certificate-paper-flow .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  /* Repeat table headers cleanly across multi-page A4 registers & prevent split rows */
+  #certificate-print-mount thead,
+  .a4-print-canvas thead,
+  .certificate-paper thead,
+  .certificate-paper-flow thead {
+    display: table-header-group;
+  }
+
+  #certificate-print-mount tr,
+  .a4-print-canvas tr,
+  .certificate-paper tr,
+  .certificate-paper-flow tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-page-break {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .print-page-break:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+}
+
+/* react-photo-album masonry styles */
+.react-photo-album { display: flex; }
+.react-photo-album, .react-photo-album * { box-sizing: border-box; }
+.react-photo-album--track { align-items: flex-start; display: flex; }
+.react-photo-album--photo { padding: calc(var(--react-photo-album--padding) * 1px); position: relative; }
+.react-photo-album--image { width: 100%; height: auto; aspect-ratio: var(--react-photo-album--photo-width) / var(--react-photo-album--photo-height); display: block; }
+.react-photo-album--button { cursor: pointer; border: initial; background: initial; }
+.react-photo-album--masonry { justify-content: space-between; }
+.react-photo-album--masonry .react-photo-album--track { justify-content: flex-start; row-gap: calc(var(--react-photo-album--spacing) * 1px); width: calc((100% - var(--react-photo-album--spacing) * 1px * (var(--react-photo-album--columns) - 1)) / var(--react-photo-album--columns)); flex-direction: column; }
+.react-photo-album--masonry .react-photo-album--photo { width: 100%; }
+
+/* Theme-matched vertical scrollbar for the Forest Green Portal Sidebar */
+.portal-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(150, 208, 171, 0.35) transparent;
+}
+
+.portal-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.portal-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+  margin-block: 6px;
+}
+
+.portal-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(150, 208, 171, 0.28);
+  border-radius: 9999px;
+  transition: background-color 150ms ease;
+}
+
+.portal-sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(150, 208, 171, 0.45);
+}
+
+.portal-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(150, 208, 171, 0.7);
+}
