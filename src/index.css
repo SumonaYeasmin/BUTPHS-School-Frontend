@@ -419,3 +419,34 @@
 .portal-sidebar-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(150, 208, 171, 0.7);
 }
+
+
+/* BUTPHS Marquee & Notice Vertical Ticker */
+@keyframes bhs-marquee {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.bhs-ticker-track {
+  display: flex;
+  width: max-content;
+  animation: bhs-marquee 42s linear infinite;
+}
+.bhs-ticker-track:hover,
+.bhs-ticker-track:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes bhs-vertical-scroll {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-50%); }
+}
+.bhs-notice-vertical-track {
+  display: flex;
+  flex-direction: column;
+  animation: bhs-vertical-scroll 30s linear infinite;
+  will-change: transform;
+}
+.bhs-notice-vertical-track:hover,
+.bhs-notice-vertical-track:focus-within {
+  animation-play-state: paused;
+}

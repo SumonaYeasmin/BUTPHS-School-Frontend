@@ -1,111 +1,112 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import { MapPin, Phone, Mail, ExternalLink } from 'lucide-react';
-import { SchoolEmblem } from '@/src/components/shared/Feedback';
-import type { SchoolProfile } from '@/src/types/entities';
+import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { SCHOOL_INFO } from '@/src/config/school';
+import { useGetInstitutionProfileQuery } from '@/src/features/institution/api/institution.api';
 
-interface PublicFooterProps {
-  school?: SchoolProfile;
-}
+export function PublicFooter() {
+  const { data: profile } = useGetInstitutionProfileQuery();
 
-export function PublicFooter({ school, }: PublicFooterProps) {
+  const mottoBn = profile?.motto || SCHOOL_INFO.mottoBn;
+  const addressBn = profile?.address || SCHOOL_INFO.addressBn;
+  const contactPhone = profile?.phone || SCHOOL_INFO.contactPlaceholders.officePhone;
+  const contactEmail = profile?.email || SCHOOL_INFO.contactPlaceholders.email;
+
   return (
-    <footer className="bg-surface border-t-2 border-t-primary/25 mt-16 no-print">
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <SchoolEmblem size={48} />
-            <div>
-              <h2 className="text-base font-bold text-primary leading-snug">
-                {school?.name ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-              </h2>
-              <p className="text-sm text-muted-foreground tabular-nums">
-                {'স্থাপিত: ১৮৯৮ খ্রি. · EIIN: ১১৩৫৮৭ · BUTPHS'}
+    <footer className="site-footer no-print bg-[#1B2A6B] text-white mt-16 border-t-4 border-[#C9A961]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
+          {/* School Identity */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-3">
+              <img
+                src={SCHOOL_INFO.assets.logo}
+                alt="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় মনোগ্রাম"
+                className="w-12 h-12 object-contain bg-white rounded-lg p-1 shrink-0"
+              />
+              <div>
+                <p className="text-sm font-semibold font-bn leading-snug">{profile?.name || SCHOOL_INFO.nameBn}</p>
+                <p className="text-xs text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
+              </div>
+            </div>
+            <p className="text-xs text-white/80 leading-relaxed font-bn">
+              {mottoBn} · স্থাপিতঃ {SCHOOL_INFO.establishedBn}
+            </p>
+            <p className="text-xs text-[#E3C884] font-medium tabular-nums">
+              EIIN: {profile?.eiin || SCHOOL_INFO.eiin} · School Code: {profile?.schoolCode || SCHOOL_INFO.schoolCode}
+            </p>
+          </div>
+
+          {/* Academic Links */}
+          <div>
+            <h3 className="text-sm font-medium text-[#C9A961] mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
+            <ul className="space-y-2 text-xs text-white/85 font-bn">
+              <li><Link href="/academics/notices" className="hover:text-white transition-colors">প্রাতিষ্ঠানিক নোটিশ বোর্ড</Link></li>
+              <li><Link href="/academics/results" className="hover:text-white transition-colors">অনলাইন ফলাফল ও মার্কশিট</Link></li>
+              <li><Link href="/academics/class-routine" className="hover:text-white transition-colors">সাপ্তাহিক ক্লাস রুটিন</Link></li>
+              <li><Link href="/about/teachers" className="hover:text-white transition-colors">শিক্ষকমণ্ডলী ও প্রোফাইল</Link></li>
+              <li><Link href="/academics/calendar" className="hover:text-white transition-colors">একাডেমিক ক্যালেন্ডার</Link></li>
+            </ul>
+          </div>
+
+          {/* Admission & Portals */}
+          <div>
+            <h3 className="text-sm font-medium text-[#C9A961] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
+            <ul className="space-y-2 text-xs text-white/85 font-bn">
+              <li><Link href="/others/online-admission" className="hover:text-white transition-colors">অনলাইন ভর্তি আবেদন ২০২৭</Link></li>
+              <li><Link href="/others/fees" className="hover:text-white transition-colors">বেতন ও ফি কাঠামো</Link></li>
+              <li><Link href="/admin-login" className="hover:text-white transition-colors">প্রশাসনিক (অ্যাডমিন) পোর্টাল</Link></li>
+              <li><Link href="/teacher-login" className="hover:text-white transition-colors">শিক্ষক পোর্টাল লগইন</Link></li>
+              <li><Link href="/accountant-login" className="hover:text-white transition-colors">হিসাবরক্ষক পোর্টাল লগইন</Link></li>
+              <li><Link href="/parent-login" className="hover:text-white transition-colors">অভিভাবক পোর্টাল লগইন</Link></li>
+            </ul>
+          </div>
+
+          {/* Address & Office Hours */}
+          <div>
+            <h3 className="text-sm font-medium text-[#C9A961] mb-3 font-bn">যোগাযোগ ও অফিস সময়</h3>
+            <div className="space-y-2.5 text-xs text-white/85 leading-relaxed font-bn">
+              <p className="flex items-start gap-2">
+                <MapPin className="w-3.5 h-3.5 text-[#C9A961] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{addressBn}</span>
+              </p>
+              <p className="flex items-start gap-2">
+                <Clock className="w-3.5 h-3.5 text-[#C9A961] shrink-0 mt-0.5" aria-hidden="true" />
+                <span>{SCHOOL_INFO.officeHoursBn}</span>
+              </p>
+              <p className="flex items-center gap-2 tabular-nums">
+                <Phone className="w-3.5 h-3.5 text-[#C9A961] shrink-0" aria-hidden="true" />
+                <span>{contactPhone}</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <Mail className="w-3.5 h-3.5 text-[#C9A961] shrink-0" aria-hidden="true" />
+                <span>{contactEmail}</span>
               </p>
             </div>
           </div>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            “{school?.motto ?? 'শিক্ষাই আলো, জ্ঞানই শক্তি'}” —{' '}
-            {'শরীয়তপুর জেলার নড়িয়া উপজেলার উপসীের ঐতিহ্যবাহী মাধ্যমিক শিক্ষা প্রতিষ্ঠান (৬ষ্ঠ–১০ম শ্রেণি)।'}
-          </p>
         </div>
 
-        <div>
-          <h3 className="text-sm font-bold text-foreground mb-3">
-            {'গুরুত্বপূর্ণ লিংক'}
-          </h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li><Link href="/about" className="hover:text-primary">{'বিদ্যালয় পরিচিতি'}</Link></li>
-            <li><Link href="/admission" className="hover:text-primary">{'ভর্তি তথ্য ও আবেদন'}</Link></li>
-            <li><Link href="/results" className="hover:text-primary">{'অনলাইন ফলাফল'}</Link></li>
-            <li><Link href="/notices" className="hover:text-primary">{'নোটিশ বোর্ড'}</Link></li>
-            <li><Link href="/careers" className="hover:text-primary">{'নিয়োগ বিজ্ঞপ্তি'}</Link></li>
-            <li><Link href="/faq" className="hover:text-primary">{'সাধারণ জিজ্ঞাসা (FAQ)'}</Link></li>
-          </ul>
-        </div>
-
-        <div>
-          <h3 className="text-sm font-bold text-foreground mb-3">
-            {'একাডেমিক ও পোর্টাল'}
-          </h3>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li><Link href="/academics/classes" className="hover:text-primary">{'শ্রেণি ও বিষয়সমূহ'}</Link></li>
-            <li><Link href="/academics/routines" className="hover:text-primary">{'ক্লাস রুটিন'}</Link></li>
-            <li><Link href="/academics/academic-calendar" className="hover:text-primary">{'একাডেমিক ক্যালেন্ডার'}</Link></li>
-            <li><Link href="/academics/library" className="hover:text-primary">{'গ্রন্থাগার'}</Link></li>
-            <li><Link href="/login" className="hover:text-primary">{'অ্যাডমিন / শিক্ষক / অভিভাবক লগইন'}</Link></li>
-          </ul>
-        </div>
-
-        <div className="space-y-2.5 text-sm text-muted-foreground">
-          <h3 className="text-sm font-bold text-foreground mb-3">
-            {'যোগাযোগ'}
-          </h3>
-          <p className="flex items-start gap-2 text-sm leading-relaxed">
-            <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-            <span>{school?.address ?? 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর।'}</span>
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-white/75">
+          <p className="font-bn text-center md:text-left">
+            © {new Date().getFullYear()} {SCHOOL_INFO.nameBn} ({SCHOOL_INFO.nameEn}). সর্বস্বত্ব সংরক্ষিত।
           </p>
-          <p className="flex items-center gap-2 text-sm tabular-nums">
-            <Phone className="w-4 h-4 text-primary shrink-0" />
-            <span>{school?.phone ?? '+880 1711-200201'}</span>
-          </p>
-          <p className="flex items-center gap-2 text-sm">
-            <Mail className="w-4 h-4 text-primary shrink-0" />
-            <span>{school?.email ?? 'info@butphs.edu.bd'}</span>
-          </p>
-        </div>
-      </div>
-
-      <div className="border-t border-border">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-muted-foreground">
-          <p>
-            © {'২০২৬'} {school?.name ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}।{' '}
-            {'সর্বস্বত্ব সংরক্ষিত।'}
-          </p>
-
-          {/* Software Developer & Maintenance Credit */}
-          <p className="inline-flex items-center gap-1.5 text-sm">
-            <span>{'কারিগরি সহায়তা ও পরিচালনায়:'}</span>
-            <a
-              href="https://www.qyltavex.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="font-semibold text-primary hover:underline hover:text-primary/90 transition-colors inline-flex items-center gap-1"
-            >
-              <span>Qyltavex Solutions BD</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
-          </p>
-
-          <div className="flex items-center gap-4">
-            <Link href="/privacy-policy" className="hover:text-primary">
-              {'গোপনীয়তা নীতি'}
-            </Link>
-            <Link href="/terms-and-conditions" className="hover:text-primary">
-              {'শর্তাবলি'}
-            </Link>
+          <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-1.5">
+            <span className="tabular-nums text-white/70">
+              EIIN: {SCHOOL_INFO.eiin} · School Code: {SCHOOL_INFO.schoolCode}
+            </span>
+            <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>
+            <p className="font-bn text-white/80">
+              ডিজাইন ও উন্নয়নে:{' '}
+              <a
+                href="https://www.qyltavex.com/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-[#E8CF8E] hover:text-white underline-offset-4 hover:underline transition-colors font-sans"
+              >
+                Qyltavex Solutions Bd
+              </a>
+            </p>
           </div>
         </div>
       </div>
