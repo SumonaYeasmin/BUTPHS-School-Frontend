@@ -31,11 +31,11 @@ export function AdminDashboardHero({
   classesCount,
 }: AdminDashboardHeroProps) {
   return (
-    <div className="relative rounded-3xl p-6 lg:p-8 bg-gradient-to-r from-[#175234] via-[#1F7A4D] to-[#123E27] text-white overflow-hidden shadow-lg border border-[#236b47]/40">
+    <div className="relative rounded-3xl p-6 lg:p-8 bg-gradient-to-r from-[#1B2A6B] via-[#17255C] to-[#111C4A] text-white overflow-hidden shadow-lg border border-[#C9A961]/30">
       {/* Background decorative concentric watermark rings */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/2 left-[48%] -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-gradient-to-tr from-[#2D8B59]/25 via-white/[0.04] to-transparent blur-2xl" />
-        <div className="absolute top-[-20px] left-[52%] w-48 h-48 rounded-full border border-white/[0.08] bg-white/[0.02]" />
+        <div className="absolute top-1/2 left-[48%] -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-gradient-to-tr from-[#1F7A4D]/25 via-white/[0.04] to-transparent blur-2xl" />
+        <div className="absolute top-[-20px] left-[52%] w-48 h-48 rounded-full border border-[#C9A961]/[0.14] bg-white/[0.02]" />
         <div className="absolute bottom-[-30px] left-[42%] w-56 h-56 rounded-full border border-white/[0.06] bg-white/[0.02]" />
 
         <div className="absolute right-0 top-0 bottom-0 w-1/2 opacity-20 overflow-hidden">
@@ -54,7 +54,7 @@ export function AdminDashboardHero({
       <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div className="space-y-4 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 border border-white/15 backdrop-blur-md text-sm font-medium text-white/95">
-            <span className="w-2 h-2 rounded-full bg-[#96D0AB]" />
+            <span className="w-2 h-2 rounded-full bg-[#C9A961]" />
             <span>
               {`সক্রিয় শিক্ষাবর্ষ: ${activeYearName ?? '—'} · ${schoolName ?? 'প্রশাসনিক পোর্টাল'}${eiin && eiin !== '—' ? ` (EIIN: ${eiin})` : ''}`}
             </span>
