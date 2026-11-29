@@ -20,11 +20,11 @@ import { AdminDashboardAttendanceInsights } from './AdminDashboardAttendanceInsi
 import { AdminDashboardFinanceOverview } from './AdminDashboardFinanceOverview';
 import { AdminDashboardWidgets, type DashboardPendingAction } from './AdminDashboardWidgets';
 
-const COLOR_PRIMARY = '#1F7A4D';
-const COLOR_BLUE = '#1B2A6B';
-const TINT_GREEN = '#DCF2E6';
-const TINT_BLUE = '#E1E6F5';
-const TINT_CORAL = '#F4DAD5';
+const COLOR_PRIMARY = '#102A78';
+const COLOR_BLUE = '#0074D9';
+const TINT_PRIMARY = '#E5ECFB';
+const TINT_BLUE = '#E0F1FE';
+const TINT_CORAL = '#FDE8E8';
 
 export function AdminDashboardPage() {
   const [timeRange, setTimeRange] = useState<'day' | 'week' | 'month'>('week');
@@ -54,7 +54,7 @@ export function AdminDashboardPage() {
     {
       id: 'act-adm',
       avatar: 'OA',
-      avatarBg: TINT_GREEN,
+      avatarBg: TINT_PRIMARY,
       avatarText: COLOR_PRIMARY,
       title: 'অপেক্ষমাণ অনলাইন ভর্তি আবেদন',
       subtitle: `${formatNumber(counts.pendingAdmissions, 'bn')}টি আবেদন যাচাই বাকি`,

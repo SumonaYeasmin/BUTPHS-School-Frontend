@@ -37,6 +37,12 @@ export function AdmissionDownloadFormPage() {
   if (isLoading || !db) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
 
   const adm = db.admissionContent;
+  const isButphsProfile = db.schoolProfile?.eiin === '113585';
+  const schoolNameBn = isButphsProfile ? adm.schoolNameBn : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolNameEn = isButphsProfile ? adm.schoolNameEn : 'Bijhari Upashi Tara Prasanna High School';
+  const schoolAddress = isButphsProfile ? adm.schoolAddress : 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
+  const eiin = isButphsProfile ? adm.eiin : '113585';
+  const schoolCode = isButphsProfile ? adm.schoolCode : '6102';
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
       <div className="flex items-center justify-between no-print">
@@ -50,14 +56,14 @@ export function AdmissionDownloadFormPage() {
       </div>
 
       <Card className="print-sheet p-8 space-y-5">
-        <div className="flex items-center justify-center gap-4 border-b-2 border-[#1F7A4D] pb-4 text-center">
+        <div className="flex items-center justify-center gap-4 border-b-2 border-primary pb-4 text-center">
           <SchoolEmblem size={66} />
           <div>
-            <h2 className="text-xl font-bold text-[#1F7A4D]">{adm.schoolNameBn}</h2>
-            <p className="text-sm font-bold text-[#1B2A6B]">{adm.schoolNameEn}</p>
-            <p className="text-sm text-muted-foreground">{adm.schoolAddress}</p>
+            <h2 className="text-xl font-bold text-primary">{schoolNameBn}</h2>
+            <p className="text-sm font-bold text-secondary">{schoolNameEn}</p>
+            <p className="text-sm text-muted-foreground">{schoolAddress}</p>
             <p className="text-sm tabular-nums">
-              EIIN: {adm.eiin} · বিদ্যালয় কোড: {adm.schoolCode} · জেলা কোড: {adm.districtCode} · থানা কোড: {adm.thanaCode}
+              EIIN: {eiin} · বিদ্যালয় কোড: {schoolCode} · জেলা কোড: {adm.districtCode} · থানা কোড: {adm.thanaCode}
             </p>
           </div>
         </div>

@@ -94,8 +94,8 @@ export function AdminDashboardFinanceOverview({
               <YAxis tick={{ fontSize: 12 }} />
               <Tooltip />
               <Legend />
-              <Bar dataKey="আয়" fill="#059669" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="ব্যয়" fill="#dc2626" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="আয়" fill="#0074D9" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="ব্যয়" fill="#D62828" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>

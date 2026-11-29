@@ -15,8 +15,8 @@ import {
 import { formatNumber } from '@/src/lib/formatters';
 import { cn } from '@/src/lib/utils/cn';
 
-const COLOR_PRIMARY = '#1F7A4D';
-const TINT_GREEN = '#DCF2E6';
+const COLOR_PRIMARY = '#0074D9';
+const TINT_BLUE = '#E0F1FE';
 
 interface AdminDashboardAttendanceGenderChartsProps {
   attTrendData: { date: string; present: number; late: number; absent: number }[];
@@ -64,7 +64,7 @@ export function AdminDashboardAttendanceGenderCharts({
           </div>
 
           {/* Time Toggle Control */}
-          <div className="inline-flex p-1 bg-[#F7F8FC] border border-[#E0E7E2] rounded-xl self-start sm:self-auto">
+          <div className="inline-flex p-1 bg-surface-muted border border-border rounded-xl self-start sm:self-auto">
             {(['day', 'week', 'month'] as const).map((r) => (
               <button
                 key={r}
@@ -90,7 +90,7 @@ export function AdminDashboardAttendanceGenderCharts({
           </span>
           <span
             className="px-3 py-0.5 rounded-full text-xs font-semibold tabular-nums"
-            style={{ backgroundColor: TINT_GREEN, color: COLOR_PRIMARY }}
+            style={{ backgroundColor: TINT_BLUE, color: COLOR_PRIMARY }}
           >
             {`${formatNumber(presentToday, 'bn')} জন উপস্থিত`}
           </span>
@@ -127,7 +127,7 @@ export function AdminDashboardAttendanceGenderCharts({
                         <p className="font-bold text-foreground">
                           {`তারিখ: ${data.date}`}
                         </p>
-                        <p className="font-semibold text-[#1F7A4D]">
+                        <p className="font-semibold text-secondary">
                           {`উপস্থিত: ${data.present} জন`}
                         </p>
                         <p className="text-muted-foreground text-sm">
@@ -163,7 +163,7 @@ export function AdminDashboardAttendanceGenderCharts({
               {`শিক্ষাবর্ষ ${activeYearName ?? '2026'}`}
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full text-sm font-medium text-muted-foreground bg-[#F7F8FC] border border-[#E0E7E2] tabular-nums">
+          <span className="px-3 py-1 rounded-full text-sm font-medium text-muted-foreground bg-surface-muted border border-border tabular-nums">
             {formatNumber(totalStudentsCount, 'bn')} {'মোট'}
           </span>
         </div>
@@ -223,11 +223,11 @@ export function AdminDashboardAttendanceGenderCharts({
         <div className="pt-3 border-t border-border flex items-center justify-between text-base text-muted-foreground">
           <span className="font-normal">{'ছাত্র ও ছাত্রী অনুপাত:'}</span>
           <div className="flex items-center gap-2 font-semibold">
-            <span className="text-[#1F7A4D]">
+            <span className="text-primary">
               {'ছাত্র'}: {formatNumber(Math.round((maleCount / (totalStudentsCount || 1)) * 100), 'bn')}%
             </span>
             <span className="text-muted-foreground/60">·</span>
-            <span className="text-[#1B2A6B]">
+            <span className="text-secondary">
               {'ছাত্রী'}: {formatNumber(Math.round((femaleCount / (totalStudentsCount || 1)) * 100), 'bn')}%
             </span>
           </div>

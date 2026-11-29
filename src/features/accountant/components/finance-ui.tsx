@@ -103,6 +103,14 @@ export function MoneyReceiptModal({
   const cls = transaction.enrollment?.schoolClass;
   const sec = transaction.enrollment?.section;
 
+  const isButphsProfile = schoolProfile?.eiin === '113585';
+  const schoolTitle = isButphsProfile
+    ? schoolProfile?.nameBn || schoolProfile?.name || 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'
+    : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolAddress = isButphsProfile
+    ? schoolProfile?.address || 'বিঝারী, নড়িয়া, শরীয়তপুর'
+    : 'বিঝারী, নড়িয়া, শরীয়তপুর';
+
   return (
     <Modal
       open={Boolean(transaction)}
@@ -134,14 +142,14 @@ export function MoneyReceiptModal({
           className="bg-white text-slate-900 border border-slate-300 rounded-lg p-6 space-y-5 print:border-0 print:p-0"
         >
           {/* Header */}
-          <div className="text-center border-b-2 border-slate-800 pb-3">
-            <h2 className="text-xl font-bold text-slate-900">
-              {schoolProfile?.nameBn || schoolProfile?.name || 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+          <div className="text-center border-b-2 border-[#102A78] pb-3">
+            <h2 className="text-xl font-bold text-[#102A78]">
+              {schoolTitle}
             </h2>
-            {schoolProfile?.address && (
-              <p className="text-sm text-slate-600 mt-0.5">{schoolProfile.address}</p>
+            {schoolAddress && (
+              <p className="text-sm text-slate-600 mt-0.5">{schoolAddress}</p>
             )}
-            <div className="inline-block mt-2 px-4 py-1 bg-slate-900 text-white text-sm font-semibold rounded">
+            <div className="inline-block mt-2 px-4 py-1 bg-[#102A78] text-white border-b-2 border-[#C4A449] text-sm font-semibold rounded">
               {'টাকা জমার রসিদ (MONEY RECEIPT)'}
             </div>
           </div>
@@ -231,7 +239,7 @@ export function MoneyReceiptModal({
                   <td className="border border-slate-300 px-3 py-2 text-right tabular-nums">
                     {formatTaka(transaction.totalDiscount)}
                   </td>
-                  <td className="border border-slate-300 px-3 py-2 text-right text-emerald-700 tabular-nums">
+                  <td className="border border-slate-300 px-3 py-2 text-right text-[#102A78] tabular-nums">
                     {formatTaka(transaction.totalPaid)}
                   </td>
                 </tr>

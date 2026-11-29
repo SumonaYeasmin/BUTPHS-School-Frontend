@@ -44,6 +44,7 @@ import {
 } from '../api/auth.api';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
+import { DemoLoginCards, type DemoAccount } from './DemoLoginCards';
 
 export function LoginPage() {
   const dispatch = useAppDispatch();
@@ -55,6 +56,7 @@ export function LoginPage() {
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [activeDemoRole, setActiveDemoRole] = useState<DemoAccount['key'] | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
@@ -175,6 +177,22 @@ export function LoginPage() {
     }
   };
 
+  const handleDemoLogin = async (
+    email: string,
+    password: string,
+    roleKey: DemoAccount['key']
+  ) => {
+    setActiveDemoRole(roleKey);
+    try {
+      const res = await loginApi({ email: email.trim(), password }).unwrap();
+      completePortalSession(res);
+    } catch (err: any) {
+      toast.error(err?.data?.message || err?.message || 'ডেমো লগইন ব্যর্থ হয়েছে।');
+    } finally {
+      setActiveDemoRole(null);
+    }
+  };
+
   const resetToIdentify = () => {
     setStep('IDENTIFY');
     setPasswordInput('');
@@ -183,14 +201,14 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel (BUTPHS Navy & Gold) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
+      {/* Left Institutional Brand Panel (BUTPHS Royal Navy, Cerulean & Heritage Gold) */}
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-gradient-to-br from-[#102A78] via-[#0B1E59] to-[#081642] text-white">
         <div
-          className="pointer-events-none absolute -right-24 -bottom-24 w-80 h-80 rounded-full border border-[#C9A961]/25"
+          className="pointer-events-none absolute -right-24 -bottom-24 w-80 h-80 rounded-full border border-[#C4A449]/30"
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-[#1F7A4D]/35"
+          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-[#0074D9]/45"
           aria-hidden="true"
         />
 
@@ -198,29 +216,29 @@ export function LoginPage() {
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-[#E3C884] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
             </Link>
-            <span className="text-sm font-medium text-[#E3C884] tabular-nums whitespace-nowrap">
+            <span className="text-sm font-medium text-[#E2C15A] tabular-nums whitespace-nowrap">
               {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
             </span>
           </div>
 
           <div className="space-y-6 my-auto py-8">
-            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-1 ring-white/30">
+            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-2 ring-[#C4A449]/50">
               <SchoolEmblem size={76} className="ring-0" />
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-white/85">
+              <p className="text-sm font-semibold text-[#38A3FF]">
                 {'ডিজিটাল ক্যাম্পাস ম্যানেজমেন্ট পোর্টাল'}
               </p>
               <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
                 {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
               </h1>
-              <p className="text-base font-medium text-white/85">
+              <p className="text-base font-medium text-[#E2C15A]">
                 {'Bijhari Upashi Tara Prasanna High School · “শিক্ষাই আলো, জ্ঞানই শক্তি”'}
               </p>
             </div>
@@ -232,7 +250,7 @@ export function LoginPage() {
 
           <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-4 tabular-nums">
             <div>
-              <p className="text-lg font-bold text-white">{'৪৮+ বছর'}</p>
+              <p className="text-lg font-bold text-[#E2C15A]">{'১২৮+ বছর'}</p>
               <p className="text-sm text-white/75 mt-0.5">{'শিক্ষার ঐতিহ্য'}</p>
             </div>
             <div className="border-l border-white/15 pl-4">
@@ -380,7 +398,7 @@ export function LoginPage() {
 
               {step === 'SET_PASSWORD' && (
                 <form onSubmit={setupForm.handleSubmit(handleSetupPasswordSubmit)} className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-sm text-emerald-800 dark:text-emerald-200">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-secondary/30 bg-tint-blue px-3.5 py-2.5 text-sm text-primary">
                     <div>
                       <p className="font-semibold">
                         {'প্রথমবার লগইন যাচাইকরণ'}
@@ -475,6 +493,12 @@ export function LoginPage() {
                 </form>
               )}
             </Card>
+
+            <DemoLoginCards
+              onSelectAccount={handleDemoLogin}
+              isLoading={isLoggingIn}
+              activeRole={activeDemoRole}
+            />
 
             <p className="text-center text-sm text-muted-foreground">
               {'অ্যাকাউন্ট সহায়তার জন্য '}
@@ -605,7 +629,7 @@ export function AccountantLoginPage() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
         <img
           src="/images/hero_campus_heritage_1795136893336.jpg"
           alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
@@ -614,7 +638,7 @@ export function AccountantLoginPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#142254]/95 via-[#1B2A6B]/76 to-[#142254]/68"
+          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
         />
 
         <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
@@ -877,7 +901,7 @@ export function AdminGateLoginPage() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
       {/* Left Institutional Brand Panel (Aligned with Portal Theme) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
         <img
           src="/images/hero_campus_heritage_1795136893336.jpg"
           alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
@@ -886,7 +910,7 @@ export function AdminGateLoginPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#142254]/95 via-[#1B2A6B]/76 to-[#142254]/68"
+          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
         />
 
         <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
@@ -926,7 +950,7 @@ export function AdminGateLoginPage() {
           </div>
 
           <div className="pt-5 border-t border-white/15 flex items-center gap-3 text-sm text-white/75">
-            <ShieldCheck className="w-4 h-4 text-emerald-300 shrink-0" />
+            <ShieldCheck className="w-4 h-4 text-[#E2C15A] shrink-0" />
             <span>
               {'বহু-স্তরীয় নিরাপত্তা ও অডিট লগ দ্বারা সুরক্ষিত'}
             </span>

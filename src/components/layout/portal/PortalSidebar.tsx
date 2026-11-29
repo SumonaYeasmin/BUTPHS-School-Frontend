@@ -33,21 +33,21 @@ export function PortalSidebar({
   return (
     <aside
       className={cn(
-        'hidden lg:flex flex-col bg-gradient-to-b from-[#1B2A6B] via-[#17255C] to-[#111C4A] text-white shrink-0 my-3 ml-3 lg:ml-4 rounded-3xl shadow-xl border border-white/10 h-[calc(100vh-1.5rem)] no-print z-40 transition-all duration-200 overflow-hidden relative',
+        'hidden lg:flex flex-col bg-gradient-to-b from-[#102A78] via-[#0B1E59] to-[#081642] text-white shrink-0 my-3 ml-3 lg:ml-4 rounded-3xl shadow-xl border border-[#C4A449]/25 h-[calc(100vh-1.5rem)] no-print z-40 transition-all duration-200 overflow-hidden relative',
         sidebarCollapsed ? 'w-20' : 'w-64'
       )}
     >
-      {/* Decorative Translucent Bubble Overlays (BUTPHS Navy/Gold/Emerald Theme) */}
+      {/* Decorative Translucent Bubble Overlays (BUTPHS Royal Navy, Laurel Cerulean & Heritage Gold) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-[#2B4096]/40 via-[#1B2A6B]/20 to-transparent blur-2xl" />
-        <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full border border-[#C9A961]/[0.18] bg-white/[0.04] backdrop-blur-[1px]" />
+        <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-[#0074D9]/35 via-[#102A78]/20 to-transparent blur-2xl" />
+        <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full border border-[#C4A449]/[0.24] bg-white/[0.04] backdrop-blur-[1px]" />
         <div className="absolute top-2 -right-2 w-28 h-28 rounded-full border border-white/[0.08]" />
 
-        <div className="absolute top-[35%] -left-20 w-60 h-60 rounded-full bg-gradient-to-tr from-[#1F7A4D]/35 via-[#1B2A6B]/15 to-transparent blur-xl" />
+        <div className="absolute top-[35%] -left-20 w-60 h-60 rounded-full bg-gradient-to-tr from-[#0074D9]/30 via-[#102A78]/15 to-transparent blur-xl" />
         <div className="absolute top-[38%] -left-14 w-48 h-48 rounded-full border border-white/[0.08] bg-white/[0.03]" />
         <div className="absolute top-[42%] -left-4 w-32 h-32 rounded-full border border-white/[0.06]" />
 
-        <div className="absolute bottom-28 -right-16 w-56 h-56 rounded-full bg-gradient-to-tl from-[#C9A961]/25 via-[#1B2A6B]/15 to-transparent blur-2xl" />
+        <div className="absolute bottom-28 -right-16 w-56 h-56 rounded-full bg-gradient-to-tl from-[#C4A449]/25 via-[#102A78]/15 to-transparent blur-2xl" />
         <div className="absolute bottom-32 -right-10 w-44 h-44 rounded-full border border-white/[0.12] bg-white/[0.04]" />
 
         <svg
@@ -57,7 +57,7 @@ export function PortalSidebar({
           xmlns="http://www.w3.org/2000/svg"
         >
           <circle cx="220" cy="110" r="140" stroke="white" strokeWidth="1" strokeDasharray="4 4" />
-          <circle cx="220" cy="110" r="95" stroke="#C9A961" strokeWidth="1.2" />
+          <circle cx="220" cy="110" r="95" stroke="#C4A449" strokeWidth="1.2" />
           <circle cx="20" cy="420" r="120" stroke="white" strokeWidth="1" strokeDasharray="3 3" />
           <circle cx="20" cy="420" r="80" stroke="white" strokeWidth="1" />
           <circle cx="210" cy="650" r="130" stroke="white" strokeWidth="1" strokeDasharray="4 4" />
@@ -119,18 +119,18 @@ export function PortalSidebar({
                       className={cn(
                         'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-base font-medium transition-all duration-150',
                         selfActive
-                          ? 'bg-white text-[#1B2A6B] font-bold shadow-xs'
+                          ? 'bg-white text-[#102A78] font-bold shadow-xs'
                           : 'text-white/95 hover:text-white hover:bg-white/10',
                         sidebarCollapsed ? 'justify-center px-2' : ''
                       )}
                       title={sidebarCollapsed ? item.labelBn : undefined}
                     >
-                      <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#1F7A4D]' : 'text-white/90')} />
+                      <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#0074D9]' : 'text-white/90')} />
                       {!sidebarCollapsed && (
                         <span className="truncate flex-1">{item.labelBn}</span>
                       )}
                       {item.badge && !sidebarCollapsed && (
-                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#DF6153] text-white leading-none shrink-0">
+                        <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#D62828] text-white leading-none shrink-0">
                           {item.badge}
                         </span>
                       )}
@@ -171,7 +171,7 @@ export function PortalSidebar({
                               className={cn(
                                 'block px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors',
                                 childActive
-                                  ? 'bg-white text-[#1B2A6B] font-bold shadow-xs'
+                                  ? 'bg-white text-[#102A78] font-bold shadow-xs'
                                   : 'text-white/90 hover:text-white hover:bg-white/10'
                               )}
                             >

@@ -12,8 +12,8 @@ import {
 } from 'recharts';
 import { Select } from '@/src/components/ui/primitives';
 
-const COLOR_PRIMARY = '#1F7A4D';
-const COLOR_BLUE = '#1B2A6B';
+const COLOR_PRIMARY = '#102A78';
+const COLOR_BLUE = '#0074D9';
 
 interface AdminDashboardAcademicChartsProps {
   activeYearName?: string;
@@ -124,7 +124,7 @@ export function AdminDashboardAcademicCharts({
         {passRateData.length > 0 && (
           <div className="pt-3 border-t border-border flex items-center justify-between text-base text-muted-foreground">
             <span>{'নির্বাচিত পরীক্ষার সামগ্রিক পাসের হার:'}</span>
-            <strong className="text-[#1F7A4D] font-bold text-base tabular-nums">
+            <strong className="text-secondary font-bold text-base tabular-nums">
               {passRateData[0].passRate}%
             </strong>
           </div>

@@ -189,7 +189,7 @@ export function PortalHeader({
             aria-haspopup="menu"
             className="flex items-center gap-2.5 pl-1.5 pr-2.5 py-1 rounded-full bg-surface border border-border/80 hover:bg-surface-muted transition shadow-xs cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-[#1F7A4D] text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
+            <div className="w-8 h-8 rounded-full bg-[#102A78] ring-2 ring-[#C4A449]/60 text-white font-bold text-xs flex items-center justify-center shadow-xs shrink-0">
               {user?.name ? user.name.slice(0, 2).toUpperCase() : 'AD'}
             </div>
             <div className="hidden xl:block text-left">

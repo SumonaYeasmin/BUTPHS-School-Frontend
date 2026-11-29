@@ -323,67 +323,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
   },
 ];
 
-export const CLASS_LIST = ['Class 6', 'Class 7', 'Class 8', 'Class 9', 'Class 10'];
-export const SECTION_LIST = ['A (পদ্মা)', 'B (মেঘনা)', 'C (যমুনা)'];
+export const CLASS_LIST = ['৬ষ্ঠ শ্রেণি', '৭ম শ্রেণি', '৮ম শ্রেণি', '৯ম শ্রেণি', '১০ম শ্রেণি'];
+export const SECTION_LIST = ['ক (পদ্মা)', 'খ (মেঘনা)', 'গ (যমুনা)'];
 export const SUBJECT_LIST = [
-  { code: '101', name: 'Bangla (বাংলা)' },
-  { code: '107', name: 'English (ইংরেজি)' },
-  { code: '109', name: 'Mathematics (গণিত)' },
-  { code: '127', name: 'General Science (বিজ্ঞান)' },
-  { code: '154', name: 'ICT (তথ্য ও যোগাযোগ প্রযুক্তি)' },
-  { code: '150', name: 'Bangladesh & Global Studies' },
-];
-
-export const ADMIN_NAV_ITEMS = [
-  { id: 'overview', label: 'Dashboard', labelBn: 'ড্যাশবোর্ড', href: '/admin', groupBn: 'দৈনন্দিন পরিচালনা' },
-  { id: 'admissions', label: 'New Admission', labelBn: 'নতুন ভর্তি ও জিজ্ঞাসা', href: '/admin/admissions', groupBn: 'দৈনন্দিন পরিচালনা' },
-  { id: 'rfid', label: 'RFID Card', labelBn: 'RFID কার্ড ও গেট', href: '/admin/rfid', groupBn: 'দৈনন্দিন পরিচালনা' },
-  { id: 'attendance', label: 'Attendance', labelBn: 'দৈনিক হাজিরা', href: '/admin/attendance', groupBn: 'দৈনন্দিন পরিচালনা' },
-  { id: 'notices', label: 'Notices Management', labelBn: 'নোটিশ ব্যবস্থাপনা', href: '/admin/notices', groupBn: 'দৈনন্দিন পরিচালনা' },
-  { id: 'sms', label: 'SMS Notice', labelBn: 'SMS নোটিশ ও লগ', href: '/admin/sms', groupBn: 'দৈনন্দিন পরিচালনা' },
-
-  { id: 'students', label: 'Students Management', labelBn: 'শিক্ষার্থী ব্যবস্থাপনা', href: '/admin/students', groupBn: 'মানবসম্পদ ও পর্ষদ' },
-  { id: 'guardians', label: 'Guardians Management', labelBn: 'অভিভাবক ব্যবস্থাপনা', href: '/admin/guardians', groupBn: 'মানবসম্পদ ও পর্ষদ' },
-  { id: 'teachers', label: 'Teachers Management', labelBn: 'শিক্ষক ব্যবস্থাপনা', href: '/admin/teachers', groupBn: 'মানবসম্পদ ও পর্ষদ' },
-  { id: 'staff', label: 'Staffs Management', labelBn: 'কর্মকর্তা-কর্মচারী', href: '/admin/staff', groupBn: 'মানবসম্পদ ও পর্ষদ' },
-  { id: 'committee', label: 'Managing Committee', labelBn: 'পরিচালনা পর্ষদ', href: '/admin/committee', groupBn: 'মানবসম্পদ ও পর্ষদ' },
-
-  { id: 'syllabus', label: 'Syllabus & Curriculum', labelBn: 'সিলেবাস ও কারিকুলাম', href: '/admin/syllabus', groupBn: 'একাডেমিক ও পরীক্ষা' },
-  { id: 'exams', label: 'Exam Management', labelBn: 'পরীক্ষা ব্যবস্থাপনা', href: '/admin/exams', groupBn: 'একাডেমিক ও পরীক্ষা' },
-  { id: 'results', label: 'Result Management', labelBn: 'ফলাফল ব্যবস্থাপনা', href: '/admin/results', groupBn: 'একাডেমিক ও পরীক্ষা' },
-  { id: 'print', label: 'Print Academic Documents', labelBn: 'একাডেমিক ডকুমেন্ট প্রিন্ট', href: '/admin/print', groupBn: 'একাডেমিক ও পরীক্ষা' },
-
-  { id: 'website', label: 'Website Content', labelBn: 'ওয়েবসাইট কনটেন্ট (CMS)', href: '/admin/website', groupBn: 'ওয়েবসাইট ও সিস্টেম' },
-  { id: 'reports', label: 'Reports', labelBn: 'রিপোর্ট ও বিশ্লেষণ', href: '/admin/reports', groupBn: 'ওয়েবসাইট ও সিস্টেম' },
-  { id: 'audit', label: 'Audit Logs', labelBn: 'অডিট লগ', href: '/admin/audit-logs', groupBn: 'ওয়েবসাইট ও সিস্টেম' },
-  { id: 'settings', label: 'Settings', labelBn: 'সেটিংস', href: '/admin/settings', groupBn: 'ওয়েবসাইট ও সিস্টেম' },
-  { id: 'profile', label: 'My Profile', labelBn: 'আমার প্রোফাইল', href: '/admin/profile', groupBn: 'ওয়েবসাইট ও সিস্টেম' },
-];
-
-export const TEACHER_NAV_ITEMS = [
-  { id: 'overview', label: 'Dashboard', labelBn: 'ড্যাশবোর্ড', href: '/teacher', groupBn: 'শিক্ষক কর্মক্ষেত্র' },
-  { id: 'attendance', label: 'Daily Attendance', labelBn: 'দৈনিক হাজিরা গ্রহণ', href: '/teacher/attendance', groupBn: 'শিক্ষক কর্মক্ষেত্র' },
-  { id: 'results', label: 'Result Entry', labelBn: 'নম্বর এন্ট্রি ও খসড়া', href: '/teacher/results', groupBn: 'শিক্ষক কর্মক্ষেত্র' },
-  { id: 'classes', label: 'Classes & Students', labelBn: 'শ্রেণি ও শিক্ষার্থী', href: '/teacher/classes', groupBn: 'একাডেমিক ও প্রোফাইল' },
-  { id: 'routine', label: 'Routine & Class Notes', labelBn: 'রুটিন, নোট ও সিলেবাস', href: '/teacher/routine', groupBn: 'একাডেমিক ও প্রোফাইল' },
-  { id: 'profile', label: 'My Profile', labelBn: 'আমার প্রোফাইল', href: '/teacher/profile', groupBn: 'একাডেমিক ও প্রোফাইল' },
-];
-
-export const PARENT_NAV_ITEMS = [
-  { id: 'overview', label: 'Child Overview', labelBn: 'সন্তান পরিচিতি ও সারসংক্ষেপ', href: '/parent', groupBn: 'শিক্ষার্থী পর্যবেক্ষণ' },
-  { id: 'attendance', label: 'Attendance & RFID', labelBn: 'উপস্থিতি ক্যালেন্ডার ও RFID', href: '/parent/attendance', groupBn: 'শিক্ষার্থী পর্যবেক্ষণ' },
-  { id: 'results', label: 'Results & Marksheet', labelBn: 'ফলাফল ও মার্কশিট প্রিন্ট', href: '/parent/results', groupBn: 'শিক্ষার্থী পর্যবেক্ষণ' },
-  { id: 'fees', label: 'Fees & Payment', labelBn: 'বেতন ও ফি পরিশোধ', href: '/parent/fees', groupBn: 'হিসাব ও যোগাযোগ' },
-  { id: 'academics', label: 'Routine, Notes & Exams', labelBn: 'রুটিন, ক্লাস নোট ও পরীক্ষা', href: '/parent/academics', groupBn: 'হিসাব ও যোগাযোগ' },
-  { id: 'notices', label: 'Notices, SMS & Helpdesk', labelBn: 'নোটিশ, SMS ও অফিস সহায়তা', href: '/parent/notices', groupBn: 'হিসাব ও যোগাযোগ' },
-  { id: 'profile', label: 'My Profile', labelBn: 'আমার প্রোফাইল', href: '/parent/profile', groupBn: 'হিসাব ও যোগাযোগ' },
-];
-
-export const ACCOUNTANT_NAV_ITEMS = [
-  { id: 'overview', label: 'Finance Overview', labelBn: 'হিসাব ওভারভিউ', href: '/accountant', groupBn: 'আর্থিক ব্যবস্থাপনা' },
-  { id: 'fees', label: 'Fee Collection', labelBn: 'বেতন ও ফি আদায়', href: '/accountant/fees', groupBn: 'আর্থিক ব্যবস্থাপনা' },
-  { id: 'dues', label: 'Dues & Reminders', labelBn: 'বকেয়া ও তাগাদা SMS', href: '/accountant/dues', groupBn: 'আর্থিক ব্যবস্থাপনা' },
-  { id: 'ledger', label: 'Income & Expense', labelBn: 'আয়-ব্যয় ও ভাউচার খাতা', href: '/accountant/ledger', groupBn: 'খাতা ও প্রতিবেদন' },
-  { id: 'reports', label: 'Reports & Receipts', labelBn: 'আর্থিক রিপোর্ট ও রসিদ', href: '/accountant/reports', groupBn: 'খাতা ও প্রতিবেদন' },
-  { id: 'profile', label: 'My Profile', labelBn: 'আমার প্রোফাইল', href: '/accountant/profile', groupBn: 'খাতা ও প্রতিবেদন' },
+  { code: '১০১', name: 'বাংলা' },
+  { code: '১০৭', name: 'ইংরেজি' },
+  { code: '১০৯', name: 'গণিত' },
+  { code: '১২৭', name: 'সাধারণ বিজ্ঞান' },
+  { code: '১৫৪', name: 'তথ্য ও যোগাযোগ প্রযুক্তি' },
+  { code: '১৫০', name: 'বাংলাদেশ ও বিশ্বপরিচয়' },
 ];

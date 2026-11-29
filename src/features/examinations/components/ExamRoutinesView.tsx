@@ -751,7 +751,12 @@ export function ExamRoutinesView() {
           </div>
           {activeExam && (
             <PrintableExamRoutine
-              school={{ name: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়', nameEn: 'Vojesshor High School' } as any}
+              school={{
+                name: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
+                nameEn: 'Bijhari Upashi Tara Prasanna High School',
+                eiin: '113585',
+                establishedYear: 1898,
+              } as any}
               examName={activeExam.name}
               className={activeClass?.nameBn || activeClass?.name || ''}
               academicYear={activeYear?.name ?? '2026'}

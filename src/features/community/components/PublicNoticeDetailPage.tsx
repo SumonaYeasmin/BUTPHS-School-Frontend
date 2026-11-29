@@ -134,7 +134,7 @@ export function PublicNoticeDetailPage() {
         <div className="pt-6 space-y-4 no-print border-t border-border">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <FileText className="w-4 h-4 text-emerald-700 dark:text-emerald-500" />
+              <FileText className="w-4 h-4 text-secondary" />
               <span>{'অন্যান্য সাম্প্রতিক নোটিশ'}</span>
             </h2>
             <Link href="/notices" className="text-sm font-semibold text-primary hover:underline">
@@ -156,7 +156,7 @@ export function PublicNoticeDetailPage() {
                   key={item.id}
                   className="group px-4 py-3 hover:bg-surface-muted/40 transition-colors flex items-start gap-3"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#165B39] shrink-0 mt-1.5" />
+                  <span className="w-2 h-2 rounded-full bg-secondary shrink-0 mt-1.5" />
                   <div className="flex-1 min-w-0 space-y-1">
                     <Link
                       href={`/notices/${item.id}`}

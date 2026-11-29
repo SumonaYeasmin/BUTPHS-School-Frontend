@@ -2,77 +2,79 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design Tokens — Calibrated Reference Theme System
- * Exact Palette:
- * - #1F7A4D: Forest Green (Primary)
- * - #C9A961: Amber Gold (Secondary / Highlight)
- * - #5E99D1: Sky / Steel Blue (Accent / Info)
- * - #DF6153: Coral Crimson (Destructive / Alert)
- * - #DCF2E6: Mint Light Tint
- * - #F6EFE0: Amber Light Tint
- * - #E1E6F5: Blue Light Tint
- * - #F4DAD5: Coral Light Tint
+ * Design Tokens — BUTPHS Official Crest Theme System
+ * Derived directly from Bijhari Upashi Tara Prasanna High School (BUTPHS) Emblem:
+ * - #102A78: Royal Crest Navy (Primary — Emblem Title & Crest Authority)
+ * - #0074D9: Laurel Cerulean Blue (Secondary — Outer Laurel Wreaths & Est. 1898)
+ * - #C4A449: Heritage Crest Gold (Accent / Highlight — Double Ring & Motto Ribbon)
+ * - #D62828: Torch Crimson (Destructive / Alert — 5 Stars & Radiant Torch Flame)
+ * - #E5ECFB: Royal Navy Light Tint
+ * - #E0F1FE: Cerulean Light Tint
+ * - #FBF4DE: Heritage Gold Light Tint
+ * - #FDE8E8: Crimson Light Tint
  */
 
 :root {
-  --primary: #1F7A4D;
+  --primary: #102A78;
   --primary-foreground: #FFFFFF;
-  --secondary: #1B2A6B;
+  --secondary: #0074D9;
   --secondary-foreground: #FFFFFF;
-  --accent: #C9A961;
-  --accent-foreground: #1E1504;
-  --info: #1B2A6B;
+  --accent: #C4A449;
+  --accent-foreground: #1A1405;
+  --info: #0074D9;
   --info-foreground: #FFFFFF;
-  --destructive: #DF6153;
+  --destructive: #D62828;
   --destructive-foreground: #FFFFFF;
-  --success: #1F7A4D;
+  --success: #15803D;
   --success-foreground: #FFFFFF;
-  --warning: #C9A961;
-  --warning-foreground: #1E1504;
+  --warning: #C4A449;
+  --warning-foreground: #1A1405;
 
-  --tint-green: #DCF2E6;
-  --tint-amber: #F6EFE0;
-  --tint-blue: #E1E6F5;
-  --tint-coral: #F4DAD5;
+  --tint-green: #DCFCE7;
+  --tint-amber: #FBF4DE;
+  --tint-blue: #E5ECFB;
+  --tint-sky: #E0F1FE;
+  --tint-coral: #FDE8E8;
 
-  --background: #F7F8FC;
+  --background: #F5F7FC;
   --surface: #FFFFFF;
-  --surface-muted: #EEF1F8;
-  --foreground: #1A202C;
-  --muted-foreground: #4A5568;
-  --border: #E2E8F0;
-  --ring: #1F7A4D;
+  --surface-muted: #EAEFF8;
+  --foreground: #0F1B3D;
+  --muted-foreground: #475569;
+  --border: #DCE3F0;
+  --ring: #0074D9;
   --radius: 1.25rem;
 }
 
 .dark {
-  --primary: #34A870;
-  --primary-foreground: #041B0E;
-  --secondary: #7EB5E8;
-  --secondary-foreground: #081B2B;
-  --accent: #F3BF59;
-  --accent-foreground: #241703;
-  --info: #7EB5E8;
-  --info-foreground: #081B2B;
-  --destructive: #E87A6F;
+  --primary: #4D88FF;
+  --primary-foreground: #06112E;
+  --secondary: #38A3FF;
+  --secondary-foreground: #051B33;
+  --accent: #E2C15A;
+  --accent-foreground: #1F1704;
+  --info: #38A3FF;
+  --info-foreground: #051B33;
+  --destructive: #F05252;
   --destructive-foreground: #FFFFFF;
-  --success: #34A870;
-  --success-foreground: #041B0E;
-  --warning: #F3BF59;
-  --warning-foreground: #241703;
+  --success: #22C55E;
+  --success-foreground: #052E16;
+  --warning: #E2C15A;
+  --warning-foreground: #1F1704;
 
-  --tint-green: #123625;
-  --tint-amber: #332914;
-  --tint-blue: #142254;
-  --tint-coral: #3D1C18;
+  --tint-green: #0F2E1E;
+  --tint-amber: #382D12;
+  --tint-blue: #13234D;
+  --tint-sky: #0F2D4A;
+  --tint-coral: #3D1619;
 
-  --background: #0B1124;
-  --surface: #121B36;
-  --surface-muted: #1B2648;
-  --foreground: #F2F5FA;
+  --background: #091126;
+  --surface: #101B38;
+  --surface-muted: #18274D;
+  --foreground: #F1F5FB;
   --muted-foreground: #94A3B8;
-  --border: #28365E;
-  --ring: #34A870;
+  --border: #24355E;
+  --ring: #38A3FF;
 }
 
 @theme inline {
@@ -90,13 +92,14 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
-  --color-forest: #1F7A4D;
-  --color-amber: #C9A961;
-  --color-sky: #5E99D1;
-  --color-coral: #DF6153;
+  --color-navy: #102A78;
+  --color-amber: #C4A449;
+  --color-sky: #0074D9;
+  --color-coral: #D62828;
   --color-tint-green: var(--tint-green);
   --color-tint-amber: var(--tint-amber);
   --color-tint-blue: var(--tint-blue);
+  --color-tint-sky: var(--tint-sky);
   --color-tint-coral: var(--tint-coral);
   --color-background: var(--background);
   --color-surface: var(--surface);
@@ -167,32 +170,32 @@
   letter-spacing: 0.01em;
 }
 
-/* Deep Forest-Charcoal Frosted Glass Surfaces (subtle BUTPHS heritage depth, crisp white borders) */
+/* Deep Royal Navy Frosted Glass Surfaces (BUTPHS crest heritage depth, crisp white & gold accents) */
 .glass-dark {
-  background: rgba(7, 34, 19, 0.62);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  box-shadow: 0 20px 50px -15px rgba(4, 18, 10, 0.55);
+  background: rgba(11, 24, 66, 0.72);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border: 1px solid rgba(196, 164, 73, 0.24);
+  box-shadow: 0 20px 50px -15px rgba(7, 16, 46, 0.58);
 }
 
 .glass-dark-subtle {
-  background: rgba(7, 34, 19, 0.5);
+  background: rgba(11, 24, 66, 0.56);
   backdrop-filter: blur(14px) saturate(125%);
   -webkit-backdrop-filter: blur(14px) saturate(125%);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .glass-light {
-  background: rgba(255, 255, 255, 0.88);
+  background: rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(16px) saturate(140%);
   -webkit-backdrop-filter: blur(16px) saturate(140%);
-  border: 1px solid rgba(10, 110, 49, 0.1);
+  border: 1px solid rgba(16, 42, 120, 0.12);
 }
 
 .dark .glass-light {
-  background: rgba(17, 25, 21, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(16, 27, 56, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 /* Institutional Notice Ticker Marquee */
@@ -391,10 +394,10 @@
 .react-photo-album--masonry .react-photo-album--track { justify-content: flex-start; row-gap: calc(var(--react-photo-album--spacing) * 1px); width: calc((100% - var(--react-photo-album--spacing) * 1px * (var(--react-photo-album--columns) - 1)) / var(--react-photo-album--columns)); flex-direction: column; }
 .react-photo-album--masonry .react-photo-album--photo { width: 100%; }
 
-/* Theme-matched vertical scrollbar for the Forest Green Portal Sidebar */
+/* Theme-matched vertical scrollbar for the Royal Navy & Gold Portal Sidebar */
 .portal-sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(150, 208, 171, 0.35) transparent;
+  scrollbar-color: rgba(196, 164, 73, 0.4) transparent;
 }
 
 .portal-sidebar-scroll::-webkit-scrollbar {
@@ -407,45 +410,50 @@
 }
 
 .portal-sidebar-scroll::-webkit-scrollbar-thumb {
-  background: rgba(150, 208, 171, 0.28);
+  background: rgba(196, 164, 73, 0.32);
   border-radius: 9999px;
   transition: background-color 150ms ease;
 }
 
 .portal-sidebar-scroll:hover::-webkit-scrollbar-thumb {
-  background: rgba(150, 208, 171, 0.45);
+  background: rgba(196, 164, 73, 0.52);
 }
 
 .portal-sidebar-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(150, 208, 171, 0.7);
+  background: rgba(56, 163, 255, 0.72);
 }
 
-
 /* BUTPHS Marquee & Notice Vertical Ticker */
-@keyframes bhs-marquee {
+@keyframes butphs-marquee {
   0% { transform: translateX(0); }
   100% { transform: translateX(-50%); }
 }
+.butphs-ticker-track,
 .bhs-ticker-track {
   display: flex;
   width: max-content;
-  animation: bhs-marquee 42s linear infinite;
+  animation: butphs-marquee 42s linear infinite;
 }
+.butphs-ticker-track:hover,
+.butphs-ticker-track:focus-within,
 .bhs-ticker-track:hover,
 .bhs-ticker-track:focus-within {
   animation-play-state: paused;
 }
 
-@keyframes bhs-vertical-scroll {
+@keyframes butphs-vertical-scroll {
   0% { transform: translateY(0); }
   100% { transform: translateY(-50%); }
 }
+.butphs-notice-vertical-track,
 .bhs-notice-vertical-track {
   display: flex;
   flex-direction: column;
-  animation: bhs-vertical-scroll 30s linear infinite;
+  animation: butphs-vertical-scroll 30s linear infinite;
   will-change: transform;
 }
+.butphs-notice-vertical-track:hover,
+.butphs-notice-vertical-track:focus-within,
 .bhs-notice-vertical-track:hover,
 .bhs-notice-vertical-track:focus-within {
   animation-play-state: paused;

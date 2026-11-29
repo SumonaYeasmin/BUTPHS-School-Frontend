@@ -46,9 +46,9 @@ import {
 const FALLBACK_SCHOOL_PROFILE: SchoolProfile = {
   id: 'school-default',
   name: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-  nameEn: 'Vojesshor High School',
-  eiin: '112233',
-  establishedYear: 1965,
+  nameEn: 'Bijhari Upashi Tara Prasanna High School',
+  eiin: '113585',
+  establishedYear: 1898,
   address: 'উপসী, নড়িয়া, শরীয়তপুর',
   phone: '',
   email: '',

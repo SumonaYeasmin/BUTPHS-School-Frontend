@@ -32,16 +32,16 @@ export function PortalMobileDrawer({
   return (
     <div className="fixed inset-0 z-50 lg:hidden bg-black/60 backdrop-blur-xs" onClick={onClose}>
       <div
-        className="w-72 max-w-[85vw] h-full bg-gradient-to-b from-[#1B2A6B] via-[#17255C] to-[#111C4A] text-white border-r border-white/10 flex flex-col relative overflow-hidden"
+        className="w-72 max-w-[85vw] h-full bg-gradient-to-b from-[#102A78] via-[#0B1E59] to-[#081642] text-white border-r border-[#C4A449]/25 flex flex-col relative overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Decorative Translucent Bubble Overlays */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-[#2B4096]/40 via-[#1B2A6B]/20 to-transparent blur-2xl" />
-          <div className="absolute -top-6 -right-6 w-36 h-36 rounded-full border border-[#C9A961]/[0.18] bg-white/[0.04]" />
-          <div className="absolute top-[40%] -left-16 w-52 h-52 rounded-full bg-gradient-to-tr from-[#1F7A4D]/35 via-[#1B2A6B]/15 to-transparent blur-xl" />
+          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-[#0074D9]/35 via-[#102A78]/20 to-transparent blur-2xl" />
+          <div className="absolute -top-6 -right-6 w-36 h-36 rounded-full border border-[#C4A449]/[0.24] bg-white/[0.04]" />
+          <div className="absolute top-[40%] -left-16 w-52 h-52 rounded-full bg-gradient-to-tr from-[#0074D9]/30 via-[#102A78]/15 to-transparent blur-xl" />
           <div className="absolute top-[42%] -left-10 w-40 h-40 rounded-full border border-white/[0.08]" />
-          <div className="absolute bottom-16 -right-12 w-44 h-44 rounded-full bg-gradient-to-tl from-[#C9A961]/25 to-transparent blur-2xl" />
+          <div className="absolute bottom-16 -right-12 w-44 h-44 rounded-full bg-gradient-to-tl from-[#C4A449]/25 to-transparent blur-2xl" />
         </div>
 
         {/* Drawer Header */}
@@ -81,14 +81,14 @@ export function PortalMobileDrawer({
                         className={cn(
                           'flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-base font-medium transition-all duration-150',
                           selfActive
-                            ? 'bg-white text-[#1B2A6B] font-bold shadow-xs'
+                            ? 'bg-white text-[#102A78] font-bold shadow-xs'
                             : 'text-white/95 hover:text-white hover:bg-white/10'
                         )}
                       >
-                        <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#1F7A4D]' : 'text-white/90')} />
+                        <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#0074D9]' : 'text-white/90')} />
                         <span className="truncate flex-1">{item.labelBn}</span>
                         {item.badge && (
-                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#DF6153] text-white leading-none shrink-0">
+                          <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#D62828] text-white leading-none shrink-0">
                             {item.badge}
                           </span>
                         )}
@@ -130,7 +130,7 @@ export function PortalMobileDrawer({
                                 className={cn(
                                   'block px-2.5 py-1.5 rounded-lg text-sm font-medium transition-colors',
                                   childActive
-                                    ? 'bg-white text-[#1B2A6B] font-bold shadow-xs'
+                                    ? 'bg-white text-[#102A78] font-bold shadow-xs'
                                     : 'text-white/90 hover:text-white hover:bg-white/10'
                                 )}
                               >

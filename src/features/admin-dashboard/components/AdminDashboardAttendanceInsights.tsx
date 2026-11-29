@@ -47,7 +47,7 @@ export function AdminDashboardAttendanceInsights({
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <div>
               <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <ClipboardCheck className="w-5 h-5 text-[#1F7A4D]" />
+                <ClipboardCheck className="w-5 h-5 text-secondary" />
                 {'শ্রেণিভিত্তিক আজকের হাজিরা'}
               </h3>
               <p className="text-sm text-muted-foreground mt-0.5">
@@ -56,7 +56,7 @@ export function AdminDashboardAttendanceInsights({
             </div>
             <Link
               href="/admin/attendance/daily"
-              className="text-sm font-semibold text-[#1F7A4D] hover:underline shrink-0"
+              className="text-sm font-semibold text-secondary hover:underline shrink-0"
             >
               {'বিস্তারিত'}
             </Link>
@@ -80,14 +80,14 @@ export function AdminDashboardAttendanceInsights({
                         {row.absent} অনুপস্থিত
                       </span>
                     )}
-                    <strong className="text-[#1F7A4D] font-bold">
+                    <strong className="text-secondary font-bold">
                       {row.rate !== null ? `${row.rate}%` : '—'}
                     </strong>
                   </div>
                 </div>
                 <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden">
                   <div
-                    className="h-full rounded-full bg-[#1F7A4D] transition-all"
+                    className="h-full rounded-full bg-gradient-to-r from-[#102A78] to-[#0074D9] transition-all"
                     style={{ width: `${row.rate ?? 0}%` }}
                   />
                 </div>
@@ -103,14 +103,14 @@ export function AdminDashboardAttendanceInsights({
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <div>
               <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-                <AlertTriangle className="w-5 h-5 text-[#DF6153]" />
+                <AlertTriangle className="w-5 h-5 text-destructive" />
                 {'ঝুঁকিপূর্ণ উপস্থিতি (<৭৫%)'}
               </h3>
               <p className="text-sm text-muted-foreground mt-0.5">
                 {'চলতি মাসে ৭৫%-এর কম উপস্থিত শিক্ষার্থী'}
               </p>
             </div>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#F4DAD5] text-[#DF6153]">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-tint-coral text-destructive">
               {atRiskStudents.length} জন
             </span>
           </div>
@@ -129,7 +129,7 @@ export function AdminDashboardAttendanceInsights({
                       {st.className} · রোল {st.roll} · {st.absentDays} দিন অনুপস্থিত
                     </p>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg text-sm font-bold bg-[#F4DAD5] text-[#9E2F22] tabular-nums shrink-0">
+                  <span className="px-2.5 py-1 rounded-lg text-sm font-bold bg-tint-coral text-destructive tabular-nums shrink-0">
                     {st.rate}%
                   </span>
                 </div>
@@ -141,7 +141,7 @@ export function AdminDashboardAttendanceInsights({
         <div className="pt-3.5 border-t border-border mt-2">
           <Link
             href="/admin/attendance/reports"
-            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+            className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
           >
             <span>{'পূর্ণাঙ্গ ঝুঁকিপূর্ণ তালিকা দেখুন'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -154,7 +154,7 @@ export function AdminDashboardAttendanceInsights({
         <div>
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <CalendarClock className="w-5 h-5 text-[#1B2A6B]" />
+              <CalendarClock className="w-5 h-5 text-primary" />
               {'আসন্ন সূচি'}
             </h3>
             <span className="text-sm text-muted-foreground">{'১৪ দিন'}</span>
@@ -177,10 +177,10 @@ export function AdminDashboardAttendanceInsights({
                     <span
                       className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
                         ev.type === 'HOLIDAY'
-                          ? 'bg-[#F4DAD5] text-[#9E2F22]'
+                          ? 'bg-tint-coral text-destructive'
                           : ev.type === 'EXAM'
-                            ? 'bg-[#E1E6F5] text-[#1B2A6B]'
-                            : 'bg-[#DCF2E6] text-[#1F7A4D]'
+                            ? 'bg-tint-blue text-primary'
+                            : 'bg-tint-sky text-secondary'
                       }`}
                     >
                       {ev.type === 'HOLIDAY' ? 'ছুটি' : ev.type === 'EXAM' ? 'পরীক্ষা' : 'ইভেন্ট'}
@@ -196,7 +196,7 @@ export function AdminDashboardAttendanceInsights({
         <div className="pt-3.5 border-t border-border mt-2">
           <Link
             href="/admin/academic/events"
-            className="text-base font-semibold text-[#1B2A6B] hover:underline flex items-center justify-between"
+            className="text-base font-semibold text-primary hover:underline flex items-center justify-between"
           >
             <span>{'একাডেমিক ক্যালেন্ডার'}</span>
             <ArrowRight className="w-4 h-4" />

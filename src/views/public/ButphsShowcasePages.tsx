@@ -152,28 +152,28 @@ export function ButphsActivityDetailView({ slug }: { slug: string }) {
   const item = ACTIVITY_ITEMS[slug] || ACTIVITY_ITEMS.sports;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-5 h-64 lg:h-auto bg-slate-100">
+      <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
+        <div className="lg:col-span-5 h-64 lg:h-auto bg-surface-muted">
           <img src={item.image} alt={item.titleBn} className="w-full h-full object-cover" />
         </div>
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-          <p className="text-xs font-semibold text-[#1F7A4D]">{item.kicker}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2A6B]">{item.titleBn}</h1>
-          <p className="text-sm text-slate-600 leading-relaxed">{item.descriptionBn}</p>
+          <p className="text-xs font-semibold text-secondary">{item.kicker}</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary">{item.titleBn}</h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">{item.descriptionBn}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
-            <div className="bg-[#F7F8FC] border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
-              <Clock className="w-4 h-4 text-[#1F7A4D] shrink-0" />
+            <div className="bg-surface-muted border border-border rounded-xl p-3 flex items-center gap-2.5">
+              <Clock className="w-4 h-4 text-secondary shrink-0" />
               <span>{item.scheduleBn}</span>
             </div>
-            <div className="bg-[#F7F8FC] border border-slate-200 rounded-xl p-3 flex items-center gap-2.5">
-              <MapPin className="w-4 h-4 text-[#1B2A6B] shrink-0" />
+            <div className="bg-surface-muted border border-border rounded-xl p-3 flex items-center gap-2.5">
+              <MapPin className="w-4 h-4 text-primary shrink-0" />
               <span>{item.venueBn}</span>
             </div>
           </div>
           <ul className="space-y-2 pt-2">
             {item.highlightsBn.map((h) => (
-              <li key={h} className="flex items-start gap-2 text-sm text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-[#1F7A4D] shrink-0 mt-0.5" />
+              <li key={h} className="flex items-start gap-2 text-sm text-foreground/90">
+                <CheckCircle2 className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
                 <span>{h}</span>
               </li>
             ))}
@@ -188,26 +188,26 @@ export function ButphsClubDetailView({ slug }: { slug: string }) {
   const club = CLUB_ITEMS[slug] || CLUB_ITEMS['debate-speech'];
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
-      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-5 h-64 lg:h-auto bg-slate-100">
+      <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
+        <div className="lg:col-span-5 h-64 lg:h-auto bg-surface-muted">
           <img src={club.image} alt={club.titleBn} className="w-full h-full object-cover" />
         </div>
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-          <p className="text-xs font-semibold text-[#1F7A4D]">{club.titleEn}</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2A6B]">{club.titleBn}</h1>
-          <p className="text-sm text-slate-600 leading-relaxed">{club.descriptionBn}</p>
+          <p className="text-xs font-semibold text-secondary">শিক্ষার্থী সহশিক্ষা ক্লাব</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary">{club.titleBn}</h1>
+          <p className="text-sm text-muted-foreground leading-relaxed">{club.descriptionBn}</p>
           <div className="flex flex-wrap gap-3 text-xs">
-            <span className="px-3 py-1.5 rounded-lg bg-[#DCF2E6] text-[#1F7A4D] font-semibold">
+            <span className="px-3 py-1.5 rounded-lg bg-tint-blue text-primary font-semibold">
               {club.membersCountBn}
             </span>
-            <span className="px-3 py-1.5 rounded-lg bg-[#F7F8FC] border border-slate-200 text-[#1B2A6B]">
+            <span className="px-3 py-1.5 rounded-lg bg-surface-muted border border-border text-primary">
               {club.scheduleBn}
             </span>
           </div>
           <ul className="space-y-2 pt-2">
             {club.activitiesBn.map((act) => (
-              <li key={act} className="flex items-start gap-2 text-sm text-slate-700">
-                <CheckCircle2 className="w-4 h-4 text-[#1F7A4D] shrink-0 mt-0.5" />
+              <li key={act} className="flex items-start gap-2 text-sm text-foreground/90">
+                <CheckCircle2 className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
                 <span>{act}</span>
               </li>
             ))}
@@ -233,10 +233,10 @@ export function ButphsStarsPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 font-bn">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-4">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-xs font-semibold text-[#1F7A4D]">Our Stars · Alumni Showcase</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2A6B] mt-1">
+          <p className="text-xs font-semibold text-secondary">কৃতি শিক্ষার্থী ও অ্যালামনাই</p>
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary mt-1">
             আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ
           </h1>
         </div>
@@ -248,8 +248,8 @@ export function ButphsStarsPage() {
               onClick={() => setCategory(cat)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 category === cat
-                  ? 'bg-[#1F7A4D] text-white'
-                  : 'bg-white border border-slate-200 text-[#1B2A6B] hover:border-[#1F7A4D]'
+                  ? 'bg-[#102A78] text-white'
+                  : 'bg-surface border border-border text-primary hover:border-secondary'
               }`}
             >
               {cat === 'ALL' ? 'সকল ক্ষেত্র' : cat}
@@ -260,23 +260,23 @@ export function ButphsStarsPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {filtered.map((star) => (
-          <article key={star.id} className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col">
-            <div className="h-52 bg-slate-100 relative">
+          <article key={star.id} className="bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
+            <div className="h-52 bg-surface-muted relative">
               <img src={star.photoUrl} alt={star.nameBn} className="w-full h-full object-cover object-top" />
-              <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#1B2A6B]/90 text-[#F4DDA0] text-xs font-semibold">
+              <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#102A78]/90 text-[#E2C15A] text-xs font-semibold">
                 {star.sscBatchBn} · {star.groupBn}
               </span>
             </div>
             <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-[#1F7A4D]">{star.fieldCategory}</p>
-                <h2 className="text-base font-bold text-[#1B2A6B]">{star.nameBn}</h2>
-                <p className="text-xs font-medium text-slate-700">{star.currentPositionBn}</p>
-                <p className="text-xs text-slate-500">{star.organizationBn}</p>
-                <p className="text-xs text-slate-600 pt-2 italic">“{star.quoteBn}”</p>
+                <p className="text-xs font-semibold text-secondary">{star.fieldCategory}</p>
+                <h2 className="text-base font-bold text-primary">{star.nameBn}</h2>
+                <p className="text-xs font-medium text-foreground/85">{star.currentPositionBn}</p>
+                <p className="text-xs text-muted-foreground">{star.organizationBn}</p>
+                <p className="text-xs text-muted-foreground pt-2 italic">“{star.quoteBn}”</p>
               </div>
-              <div className="pt-3 border-t border-slate-100 flex items-start gap-1.5 text-xs text-slate-600">
-                <Award className="w-4 h-4 text-[#C9A961] shrink-0 mt-0.5" />
+              <div className="pt-3 border-t border-border flex items-start gap-1.5 text-xs text-muted-foreground">
+                <Award className="w-4 h-4 text-[#C4A449] shrink-0 mt-0.5" />
                 <span>{star.achievementBn}</span>
               </div>
             </div>

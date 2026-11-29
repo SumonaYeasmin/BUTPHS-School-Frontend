@@ -295,7 +295,7 @@ export function TeacherDashboardPage() {
                 <Tooltip />
                 <Bar
                   dataKey="classes"
-                  fill="#1B2A6B"
+                  fill="#0074D9"
                   radius={[4, 4, 0, 0]}
                   name={'ক্লাস সংখ্যা'}
                 />

@@ -124,14 +124,14 @@ export function PublicNoticesListPage() {
       <div className="bg-surface border border-border rounded-2xl p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-emerald-800 dark:text-emerald-400">
-              <span className="w-2 h-2 rounded-full bg-emerald-600 animate-pulse" />
+            <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-secondary">
+              <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
               <span>{'অফিসিয়াল নোটিশ পোর্টাল'}</span>
               <span className="text-muted-foreground/40" aria-hidden="true">·</span>
               <span>{'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground flex items-center gap-3">
-              <FileText className="w-8 h-8 text-[#165B39] dark:text-emerald-500 shrink-0" />
+              <FileText className="w-8 h-8 text-primary shrink-0" />
               <span>{'প্রাতিষ্ঠানিক নোটিশ বোর্ড'}</span>
             </h1>
             <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
@@ -145,7 +145,7 @@ export function PublicNoticesListPage() {
               <span className="block text-sm text-muted-foreground font-medium">
                 {'মোট বিজ্ঞপ্তি'}
               </span>
-              <span className="text-xl font-bold text-[#165B39] dark:text-emerald-400 tabular-nums">
+              <span className="text-xl font-bold text-primary tabular-nums">
                 {totals ? formatNumber(totals.meta.total, 'bn') : '?'}
               </span>
             </div>
@@ -180,7 +180,7 @@ export function PublicNoticesListPage() {
                   className={cn(
                     'px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap',
                     active
-                      ? 'bg-[#165B39] text-white shadow-xs font-semibold'
+                      ? 'bg-[#102A78] text-white shadow-xs font-semibold'
                       : 'text-muted-foreground hover:text-foreground hover:bg-surface'
                   )}
                 >
@@ -239,7 +239,7 @@ export function PublicNoticesListPage() {
                   return (
                     <tr
                       key={n.id}
-                      className="group hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 transition-colors"
+                      className="group hover:bg-tint-blue/50 transition-colors"
                     >
                       {/* নং */}
                       <td className="py-4 px-3 text-center border-r border-border tabular-nums font-semibold text-base text-foreground">
@@ -251,11 +251,11 @@ export function PublicNoticesListPage() {
                       {/* শিরোনাম */}
                       <td className="py-4 px-6 border-r border-border">
                         <div className="flex items-start gap-3">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#165B39] dark:bg-emerald-500 shrink-0 mt-1.5" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-secondary shrink-0 mt-1.5" />
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <Link
                               href={`/notices/${n.id}`}
-                              className="text-base font-semibold text-foreground group-hover:text-[#165B39] dark:group-hover:text-emerald-400 hover:underline leading-snug block transition-colors"
+                              className="text-base font-semibold text-foreground group-hover:text-secondary hover:underline leading-snug block transition-colors"
                             >
                               {n.title}
                             </Link>

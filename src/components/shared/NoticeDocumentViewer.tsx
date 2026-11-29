@@ -120,11 +120,12 @@ export function downloadNoticeDocument(
   }
 
   // 2. Otherwise generate a clean standalone printable Official BUTPHS A4 Circular HTML file
-  const schoolName = school?.name ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
-  const schoolNameEn = school?.nameEn ?? 'Bijhari Upashi Tara Prasanna High School';
-  const address = school?.address ?? 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
-  const eiin = school?.eiin ?? '113585';
-  const memo = notice.memoNo ?? `ভউবি/নোটিশ/২০২৬/${notice.id.slice(-3)}`;
+  const isButphsProfile = school?.eiin === '113585';
+  const schoolName = (isButphsProfile && school?.name) || 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolNameEn = (isButphsProfile && school?.nameEn) || 'Bijhari Upashi Tara Prasanna High School';
+  const address = (isButphsProfile && school?.address) || 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
+  const eiin = (isButphsProfile && school?.eiin) || '113585';
+  const memo = (notice.memoNo ?? `বিউতপ্রউবি/নোটিশ/২০২৬/${notice.id.slice(-3)}`).replace(/^ভউবি\//, 'বিউতপ্রউবি/');
   const dateText = formatDateLong(notice.publishedAt ?? notice.createdAt, 'bn');
   const safeBody = notice.description
     .replace(/&/g, '&amp;')
@@ -139,14 +140,14 @@ export function downloadNoticeDocument(
   <title>${notice.title} — ${schoolName}</title>
   <style>
     @page { size: A4; margin: 18mm; }
-    body { font-family: "Noto Sans Bengali", "SolaimanLipi", system-ui, sans-serif; color: #111827; margin: 0; padding: 32px; background: #f3f5f4; }
+    body { font-family: "Noto Sans Bengali", "SolaimanLipi", system-ui, sans-serif; color: #111827; margin: 0; padding: 32px; background: #f3f5f8; }
     .sheet { max-width: 794px; margin: 0 auto; background: #ffffff; padding: 48px 54px; border: 1px solid #d1d5db; box-shadow: 0 12px 32px rgba(0,0,0,0.08); }
-    .head { text-align: center; border-bottom: 3px double #1F7A4D; padding-bottom: 14px; margin-bottom: 18px; }
-    .head h1 { margin: 0; font-size: 24px; color: #1B2A6B; }
-    .head h2 { margin: 2px 0 6px; font-size: 14px; letter-spacing: 0.08em; color: #374151; text-transform: uppercase; }
+    .head { text-align: center; border-bottom: 3px double #102A78; padding-bottom: 14px; margin-bottom: 18px; }
+    .head h1 { margin: 0; font-size: 24px; color: #102A78; }
+    .head h2 { margin: 2px 0 6px; font-size: 14px; letter-spacing: 0.08em; color: #0074D9; text-transform: uppercase; }
     .head p { margin: 0; font-size: 13px; color: #4b5563; }
     .meta { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 22px; color: #374151; }
-    .heading { text-align: center; font-size: 20px; font-weight: 700; text-decoration: underline; margin: 0 0 18px; color: #1B2A6B; }
+    .heading { text-align: center; font-size: 20px; font-weight: 700; text-decoration: underline; margin: 0 0 18px; color: #102A78; }
     .subject { font-size: 16px; font-weight: 700; margin-bottom: 14px; line-height: 1.5; }
     .body { font-size: 16px; line-height: 1.85; text-align: justify; margin-bottom: 42px; }
     .footer { display: flex; justify-content: space-between; align-items: flex-end; margin-top: 36px; font-size: 13px; }
@@ -215,7 +216,12 @@ function OfficialCircularSheet({
   school?: SchoolProfile | null;
 }) {
   const dateText = formatDateLong(notice.publishedAt ?? notice.createdAt, 'bn');
-  const memoNo = notice.memoNo ?? `ভউবি/নোটিশ/২০২৬/${notice.id.slice(-3)}`;
+  const isButphsProfile = school?.eiin === '113585';
+  const schoolName = (isButphsProfile && school?.name) || 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolNameEn = (isButphsProfile && school?.nameEn) || 'Bijhari Upashi Tara Prasanna High School';
+  const schoolAddress = (isButphsProfile && school?.address) || 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
+  const schoolEiin = (isButphsProfile && school?.eiin) || '113585';
+  const memoNo = (notice.memoNo ?? `বিউতপ্রউবি/নোটিশ/২০২৬/${notice.id.slice(-3)}`).replace(/^ভউবি\//, 'বিউতপ্রউবি/');
 
   const paragraphs = notice.description
     .split('\n')
@@ -225,7 +231,7 @@ function OfficialCircularSheet({
   return (
     <div className="relative mx-auto w-full max-w-[740px] rounded-sm bg-white text-[#111827] border border-black/12 shadow-[0_22px_50px_-14px_rgba(0,0,0,0.28)] overflow-hidden">
       {/* Subtle Top Institutional Heritage Bar */}
-      <div className="h-1.5 bg-[#1F7A4D] w-full" />
+      <div className="h-1.5 bg-gradient-to-r from-[#102A78] via-[#0074D9] to-[#C4A449] w-full" />
 
       {/* Faint Centered BUTPHS Watermark */}
       <div
@@ -242,18 +248,18 @@ function OfficialCircularSheet({
       {/* Main A4 Paper Content */}
       <div className="relative z-[1] px-6 py-7 sm:px-11 sm:py-10 space-y-6">
         {/* Official BUTPHS Letterhead Header */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pb-4 border-b-[3px] border-double border-[#1F7A4D] text-center sm:text-left">
-          <SchoolEmblem size={58} className="ring-1 ring-[#1F7A4D]/25 shrink-0 bg-white" />
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 pb-4 border-b-[3px] border-double border-[#102A78] text-center sm:text-left">
+          <SchoolEmblem size={58} className="ring-1 ring-[#C4A449]/60 shrink-0 bg-white" />
           <div className="space-y-0.5">
-            <h3 className="text-xl sm:text-2xl font-bold text-[#1B2A6B] tracking-tight leading-tight">
-              {school?.name ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+            <h3 className="text-xl sm:text-2xl font-bold text-[#102A78] tracking-tight leading-tight">
+              {schoolName}
             </h3>
             <p className="text-sm font-bold tracking-[0.12em] uppercase text-[#374151]">
-              {school?.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'}
+              {schoolNameEn}
             </p>
             <p className="text-sm text-[#4B5563] tabular-nums">
-              {school?.address ?? 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর'} ·{' '}
-              {'স্থাপিত: ১৮৯৮ খ্রি.'} · EIIN: {school?.eiin ?? '113585'}
+              {schoolAddress} ·{' '}
+              {'স্থাপিত: ১৮৯৮ খ্রি.'} · EIIN: {schoolEiin}
             </p>
           </div>
         </div>
@@ -276,8 +282,8 @@ function OfficialCircularSheet({
             className={cn(
               'inline-block text-base sm:text-lg font-bold tracking-wide pb-1 border-b-2',
               notice.isUrgent
-                ? 'text-[#B91C1C] border-[#B91C1C]'
-                : 'text-[#1B2A6B] border-[#1B2A6B]'
+                ? 'text-[#D62828] border-[#D62828]'
+                : 'text-[#102A78] border-[#102A78]'
             )}
           >
             {notice.isUrgent
@@ -287,8 +293,8 @@ function OfficialCircularSheet({
         </div>
 
         {/* Subject Line */}
-        <div className="text-base font-bold text-[#111827] leading-relaxed bg-[#F8FAF9] border-l-3 border-[#1F7A4D] px-3.5 py-2.5">
-          <span className="text-[#1B2A6B]">{'বিষয়:'}</span> {notice.title}
+        <div className="text-base font-bold text-[#111827] leading-relaxed bg-[#F5F7FC] border-l-3 border-[#102A78] px-3.5 py-2.5">
+          <span className="text-[#102A78]">{'বিষয়:'}</span> {notice.title}
         </div>
 
         {/* Circular Body Paragraphs */}
@@ -322,7 +328,7 @@ function OfficialCircularSheet({
             {/* Official Round Rubber Stamp SVG */}
             <svg
               viewBox="0 0 110 110"
-              className="w-20 h-20 text-[#1B2A6B]/65 -rotate-12 shrink-0 select-none"
+              className="w-20 h-20 text-[#102A78]/65 -rotate-12 shrink-0 select-none"
               aria-hidden="true"
             >
               <circle cx="55" cy="55" r="50" fill="none" stroke="currentColor" strokeWidth="2.4" />
@@ -347,7 +353,7 @@ function OfficialCircularSheet({
               {/* Subtle Handwritten Signature Stroke SVG */}
               <svg
                 viewBox="0 0 160 44"
-                className="w-28 h-8 mx-auto text-[#1B2A6B]/85 mb-0.5"
+                className="w-28 h-8 mx-auto text-[#102A78]/85 mb-0.5"
                 aria-hidden="true"
               >
                 <path
@@ -564,7 +570,7 @@ export function NoticeDocumentViewer({
                     href={pdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-block px-5 py-2.5 rounded-lg bg-[#165B39] text-white font-medium"
+                    className="inline-block px-5 py-2.5 rounded-lg bg-[#102A78] hover:bg-[#0074D9] text-white font-medium transition-colors"
                   >
                     {'পিডিএফ ফাইল ডাউনলোড / ওপেন করুন'}
                   </a>

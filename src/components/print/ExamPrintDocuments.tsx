@@ -4,6 +4,42 @@ import React from 'react';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { formatDateLong, formatDateShort, formatNumber, formatTime, formatYear } from '@/src/lib/formatters';
 import type { GradeRange, SchoolProfile } from '@/src/types/entities';
+
+/**
+ * Ensures institutional print stationery always reflects Bijhari Upashi Tara
+ * Prasanna High School (EIIN: 113585, Est. 1898) even if the shared backend
+ * database holds another school's profile row.
+ */
+export function resolvePrintSchoolIdentity(school: SchoolProfile): {
+  name: string;
+  nameEn: string;
+  address: string;
+  eiin: string;
+  establishedYear: number;
+  motto: string;
+  schoolCode?: string | null;
+  phone?: string | null;
+} {
+  const isButphs = school.eiin === '113585';
+  const rawEst = isButphs ? school.establishedYear : undefined;
+  return {
+    name: isButphs && school.name ? school.name : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
+    nameEn:
+      isButphs && school.nameEn
+        ? school.nameEn
+        : 'Bijhari Upashi Tara Prasanna High School',
+    address:
+      isButphs && school.address
+        ? school.address
+        : 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর।',
+    eiin: isButphs && school.eiin ? school.eiin : '113585',
+    establishedYear: rawEst && rawEst !== 1965 ? rawEst : 1898,
+    motto: isButphs && school.motto ? school.motto : 'শিক্ষাই আলো, জ্ঞানই শক্তি',
+    schoolCode: school.schoolCode,
+    phone: school.phone,
+  };
+}
+
 const DEFAULT_NCTB_LEGEND = [
   { range: '80–100', grade: 'A+', gp: '5.00' },
   { range: '70–79', grade: 'A', gp: '4.00' },
@@ -55,6 +91,7 @@ export function FormalExamDocumentShell({
   signatures?: Array<{ titleBn: string; titleEn: string; subtitle?: string }>;
   children: React.ReactNode;
 }) {
+  const resolvedSchool = resolvePrintSchoolIdentity(school);
   const isLandscape = orientation === 'landscape';
   const useFlow = isLandscape || allowFlow;
   const defaultSignatures = signatures ?? [
@@ -73,10 +110,10 @@ export function FormalExamDocumentShell({
           : 'certificate-paper max-w-[820px]'
       } ${pageBreakAfter ? 'print-page-break' : ''} mx-auto bg-white text-[#111111] shadow-sm border border-[#D4D4D8] print:shadow-none print:border-0 print:max-w-none print:w-full p-2.5 sm:p-4 print:p-0`}
     >
-      {/* Classic Double-Border Formal Institutional Frame */}
-      <div className="border-[2px] border-[#18181B] p-[4px] bg-white">
+      {/* Classic Double-Border Formal BUTPHS Institutional Frame */}
+      <div className="border-[2px] border-[#102A78] p-[4px] bg-white">
         <div
-          className={`relative border border-[#52525B] overflow-hidden print:overflow-visible flex flex-col justify-between ${
+          className={`relative border border-[#C4A449] overflow-hidden print:overflow-visible flex flex-col justify-between ${
             compact
               ? 'px-4 sm:px-6 py-4 sm:py-5 print:px-5 print:py-4'
               : isLandscape
@@ -102,30 +139,30 @@ export function FormalExamDocumentShell({
 
           <div className="relative z-10">
             {/* Institutional Letterhead */}
-            <header className="text-center border-b-[3px] border-double border-[#27272A] pb-3 mb-3.5 print:pb-2.5 print:mb-3">
+            <header className="text-center border-b-[3px] border-double border-[#102A78] pb-3 mb-3.5 print:pb-2.5 print:mb-3">
               <div className="flex flex-col sm:flex-row print:flex-row items-center justify-center gap-3">
                 <SchoolEmblem size={compact ? 52 : 58} />
                 <div className="text-center sm:text-left print:text-left">
-                  <h1 className="text-xl sm:text-2xl print:text-[20px] font-bold tracking-tight text-[#111111] leading-snug">
-                    {school.name}
+                  <h1 className="text-xl sm:text-2xl print:text-[20px] font-bold tracking-tight text-[#102A78] leading-snug">
+                    {resolvedSchool.name}
                   </h1>
-                  <p className="text-xs print:text-xs print:text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#27272A] mt-0.5">
-                    {school.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'}
+                  <p className="text-xs print:text-xs print:text-[10.5px] font-bold uppercase tracking-[0.14em] text-[#0074D9] mt-0.5">
+                    {resolvedSchool.nameEn}
                   </p>
-                  <p className="text-xs print:text-[11px] text-[#3F3F46] mt-0.5">{school.address}</p>
+                  <p className="text-xs print:text-[11px] text-[#3F3F46] mt-0.5">{resolvedSchool.address}</p>
                   <p className="text-xs print:text-[10px] text-[#52525B] tabular-nums mt-0.5">
-                    EIIN: {school.eiin ?? '113585'} &nbsp;|&nbsp;{' '}
-                    {'স্থাপিত:'} {formatYear(school.establishedYear ?? 1898, 'bn')}
-                    {school.schoolCode ? ` | ${'বিদ্যালয় কোড:'} ${school.schoolCode}` : ''}
-                    {school.phone ? ` | ${'ফোন:'} ${school.phone}` : ''}
+                    EIIN: {resolvedSchool.eiin} &nbsp;|&nbsp;{' '}
+                    {'স্থাপিত:'} {formatYear(resolvedSchool.establishedYear, 'bn')}
+                    {resolvedSchool.schoolCode ? ` | ${'বিদ্যালয় কোড:'} ${resolvedSchool.schoolCode}` : ''}
+                    {resolvedSchool.phone ? ` | ${'ফোন:'} ${resolvedSchool.phone}` : ''}
                   </p>
                 </div>
               </div>
 
               {/* Centered Formal Document Title Box */}
               <div className="mt-2.5 flex flex-col items-center">
-                <div className="inline-block border-[1.5px] border-[#18181B] px-5 py-1 bg-white">
-                  <h2 className="text-sm sm:text-base print:text-[13px] font-bold tracking-wide text-[#111111] uppercase">
+                <div className="inline-block border-[1.5px] border-[#102A78] px-5 py-1 bg-[#E5ECFB]/60">
+                  <h2 className="text-sm sm:text-base print:text-[13px] font-bold tracking-wide text-[#102A78] uppercase">
                     {titleBn}
                   </h2>
                 </div>
@@ -162,8 +199,8 @@ export function FormalExamDocumentShell({
             >
               {defaultSignatures.map((sig, i) => (
                 <div key={i} className="pt-7 print:pt-6">
-                  <div className="border-t border-[#18181B] pt-1.5 mx-auto max-w-[190px]">
-                    <p className="font-bold text-[#111111]">
+                  <div className="border-t border-[#102A78] pt-1.5 mx-auto max-w-[190px]">
+                    <p className="font-bold text-[#102A78]">
                       {sig.titleBn}
                     </p>
                     {sig.subtitle && (
@@ -174,12 +211,12 @@ export function FormalExamDocumentShell({
               ))}
             </div>
 
-            <div className="mt-3.5 pt-2 border-t border-[#E4E4E7] flex flex-wrap items-center justify-between gap-2 text-[10px] print:text-[9px] text-[#71717A]">
+            <div className="mt-3.5 pt-2 border-t border-[#C4A449]/60 flex flex-wrap items-center justify-between gap-2 text-[10px] print:text-[9px] text-[#52525B]">
               <span>
                 {'প্রাতিষ্ঠানিক কম্পিউটারাইজড কপি — প্রতিষ্ঠান প্রধানের স্বাক্ষর ও সীল ব্যতীত অকার্যকর'}
               </span>
-              <span className="tabular-nums">
-                {school.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'} · EIIN {school.eiin ?? '113585'}
+              <span className="tabular-nums font-medium text-[#102A78]">
+                {resolvedSchool.nameEn} · EIIN {resolvedSchool.eiin}
               </span>
             </div>
           </footer>
@@ -981,6 +1018,7 @@ export function PrintableExamAdmitCard({
   isPrintRoot = true,
   pageBreakAfter = false,
 }: PrintableExamAdmitCardProps) {
+  const resolvedSchool = resolvePrintSchoolIdentity(school);
   return (
     <FormalExamDocumentShell
       school={school}
@@ -1003,7 +1041,7 @@ export function PrintableExamAdmitCard({
       signatures={[
         { titleBn: 'পরীক্ষার্থীর স্বাক্ষর', titleEn: 'Examinee Signature' },
         { titleBn: 'শ্রেণি শিক্ষক', titleEn: 'Class Teacher' },
-        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: school.name },
+        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: resolvedSchool.name },
       ]}
     >
       {/* Examinee Identity Grid + Passport Photo Box */}

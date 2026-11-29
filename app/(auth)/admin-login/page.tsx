@@ -1,2 +1,5 @@
-import { LoginPage } from '@/src/views/auth/AuthPages';
-export default function Page() { return <LoginPage />; }
+import { AdminGateLoginPage } from '@/src/features/auth/components/AuthPages';
+
+export default function Page() {
+  return <AdminGateLoginPage />;
+}

@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { formatNumber } from '@/src/lib/formatters';
 
-const COLOR_PRIMARY = '#1F7A4D';
-const COLOR_BLUE = '#1B2A6B';
-const TINT_GREEN = '#DCF2E6';
+const COLOR_PRIMARY = '#0074D9';
+const COLOR_BLUE = '#102A78';
+const TINT_SKY = '#E0F1FE';
 
 export interface DashboardStudentRow {
   id: string;
@@ -112,9 +112,9 @@ export function AdminDashboardStudentTable({
                 <td className="py-4 text-right">
                   <span
                     className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                    style={{ backgroundColor: TINT_GREEN, color: COLOR_PRIMARY }}
+                    style={{ backgroundColor: TINT_SKY, color: COLOR_PRIMARY }}
                   >
-                    <span className="w-2 h-2 rounded-full bg-[#1F7A4D]" />
+                    <span className="w-2 h-2 rounded-full bg-[#0074D9]" />
                     {st.status === 'ACTIVE' ? 'সক্রিয়' : st.status}
                   </span>
                 </td>

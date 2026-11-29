@@ -13,10 +13,10 @@ const SSC_TREND_DEMO = [
 ];
 
 const STREAM_DISTRIBUTION_DEMO = [
-  { id: 'junior', labelBn: 'নিম্ন মাধ্যমিক (৬ষ্ঠ–৮ম)', labelEn: 'Junior Secondary', students: 342, color: '#1B2A6B' },
-  { id: 'science', labelBn: 'বিজ্ঞান বিভাগ (৯ম–১০ম)', labelEn: 'Science Stream', students: 162, color: '#1F7A4D' },
-  { id: 'humanities', labelBn: 'মানবিক বিভাগ (৯ম–১০ম)', labelEn: 'Humanities Stream', students: 102, color: '#C9A961' },
-  { id: 'business', labelBn: 'ব্যবসায় শিক্ষা (৯ম–১০ম)', labelEn: 'Business Studies', students: 74, color: '#2E6F95' },
+  { id: 'junior', labelBn: 'নিম্ন মাধ্যমিক (৬ষ্ঠ–৮ম)', students: 342, color: '#102A78' },
+  { id: 'science', labelBn: 'বিজ্ঞান বিভাগ (৯ম–১০ম)', students: 162, color: '#0074D9' },
+  { id: 'humanities', labelBn: 'মানবিক বিভাগ (৯ম–১০ম)', students: 102, color: '#C4A449' },
+  { id: 'business', labelBn: 'ব্যবসায় শিক্ষা (৯ম–১০ম)', students: 74, color: '#D62828' },
 ];
 
 const CLASS_ATTENDANCE_DEMO = [
@@ -36,9 +36,6 @@ export function SchoolVisualizations() {
   const activeStream =
     STREAM_DISTRIBUTION_DEMO.find((s) => s.id === selectedStreamId) || STREAM_DISTRIBUTION_DEMO[0];
 
-  // Build non-overlapping dual-band SVG geometry:
-  // Upper band (y: 22..72): Pass Rate trend line (90%..100%)
-  // Lower band (y: 102..172): GPA-5 vertical bars (0..60) with labels safely below the line
   const chartW = 430;
   const chartH = 198;
   const padX = 48;
@@ -48,7 +45,7 @@ export function SchoolVisualizations() {
 
   const linePoints = SSC_TREND_DEMO.map((d, i) => {
     const x = padX + i * stepX;
-    const y = 72 - ((d.passRate - 90) / 10) * 48; // 90% -> 72, 100% -> 24
+    const y = 72 - ((d.passRate - 90) / 10) * 48;
     return { x, y, ...d };
   });
 
@@ -57,22 +54,22 @@ export function SchoolVisualizations() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
       {/* Visualization 1: 5-Year SSC Board Pass Rate & GPA-5 Interactive Chart */}
-      <div className="lg:col-span-7 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+      <div className="lg:col-span-7 bg-surface border border-border border-t-[3px] border-t-[#102A78] dark:border-t-[#4D88FF] rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-medium text-[#1F7A4D] inline-flex items-center gap-1.5 font-bn">
+            <p className="text-xs font-semibold text-secondary inline-flex items-center gap-1.5 font-bn">
               <BarChart3 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>একাডেমিক অগ্রগতি বিশ্লেষণ · বোর্ড পরিসংখ্যান</span>
             </p>
-            <h3 className="text-lg font-semibold text-[#1B2A6B] font-bn mt-0.5">
+            <h3 className="text-lg font-semibold text-primary font-bn mt-0.5">
               ৫ বছরের এসএসসি ফলাফল ও জিপিএ-৫ ধারা (২০২১–২০২৫)
             </h3>
           </div>
           <div className="text-left sm:text-right shrink-0">
-            <p className="text-2xl font-bold text-[#1F7A4D] tabular-nums font-bn">
+            <p className="text-2xl font-bold text-secondary tabular-nums font-bn">
               {toBanglaDigits(activeYear.passRate)}%
             </p>
-            <p className="text-xs text-slate-500 font-bn">
+            <p className="text-xs text-muted-foreground font-bn">
               এসএসসি {activeYear.yearBn} · জিপিএ-৫: {toBanglaDigits(activeYear.gpa5)} জন
             </p>
           </div>
@@ -86,7 +83,6 @@ export function SchoolVisualizations() {
             role="img"
             aria-label="৫ বছরের এসএসসি পাসের হার ও জিপিএ-৫ চার্ট"
           >
-            {/* Horizontal grid lines for upper pass-rate band */}
             {[90, 95, 100].map((val) => {
               const y = 72 - ((val - 90) / 10) * 48;
               return (
@@ -96,7 +92,8 @@ export function SchoolVisualizations() {
                     y1={y}
                     x2={chartW - 14}
                     y2={y}
-                    stroke="#E2E8F0"
+                    stroke="currentColor"
+                    className="text-border"
                     strokeDasharray="3 3"
                     strokeWidth="1"
                   />
@@ -107,20 +104,19 @@ export function SchoolVisualizations() {
               );
             })}
 
-            {/* Subtle baseline rule for GPA-5 bars */}
             <line
               x1={32}
               y1={barBaselineY}
               x2={chartW - 14}
               y2={barBaselineY}
-              stroke="#E2E8F0"
+              stroke="currentColor"
+              className="text-border"
               strokeWidth="1"
             />
             <text x={4} y={barBaselineY - 26} fontSize="8.5" fill="#94A3B8" className="font-bn">
-              GPA-5
+              জিপিএ-৫
             </text>
 
-            {/* GPA-5 vertical bars (lower band) */}
             {linePoints.map((pt, idx) => {
               const barH = Math.max(20, (pt.gpa5 / 60) * maxBarH);
               const barTopY = barBaselineY - barH;
@@ -138,7 +134,7 @@ export function SchoolVisualizations() {
                     width={36}
                     height={barH}
                     rx={6}
-                    fill={isSelected ? '#1F7A4D' : '#D5E9DE'}
+                    fill={isSelected ? '#0074D9' : '#D5E6FA'}
                     className="transition-colors duration-200"
                   />
                   <text
@@ -147,7 +143,7 @@ export function SchoolVisualizations() {
                     textAnchor="middle"
                     fontSize="10"
                     fontWeight={isSelected ? '700' : '600'}
-                    fill={isSelected ? '#1B2A6B' : '#64748B'}
+                    fill={isSelected ? '#0074D9' : '#64748B'}
                     className="tabular-nums font-bn"
                   >
                     {toBanglaDigits(pt.gpa5)}
@@ -158,7 +154,7 @@ export function SchoolVisualizations() {
                     textAnchor="middle"
                     fontSize="10.5"
                     fontWeight={isSelected ? '700' : '500'}
-                    fill={isSelected ? '#1B2A6B' : '#475569'}
+                    fill={isSelected ? '#0074D9' : '#64748B'}
                     className="font-bn"
                   >
                     {pt.yearBn}
@@ -167,17 +163,15 @@ export function SchoolVisualizations() {
               );
             })}
 
-            {/* Pass Rate Trend Polyline (upper band) */}
             <polyline
               fill="none"
-              stroke="#C9A961"
+              stroke="#C4A449"
               strokeWidth="2.5"
               strokeLinejoin="round"
               strokeLinecap="round"
               points={polylineStr}
             />
 
-            {/* Trend Nodes + Active Pass-Rate Callout */}
             {linePoints.map((pt, idx) => {
               const isSelected = idx === activeYearIdx;
               return (
@@ -191,8 +185,8 @@ export function SchoolVisualizations() {
                     cx={pt.x}
                     cy={pt.y}
                     r={isSelected ? 5.2 : 3.8}
-                    fill={isSelected ? '#1B2A6B' : '#FFFFFF'}
-                    stroke="#C9A961"
+                    fill={isSelected ? '#102A78' : '#FFFFFF'}
+                    stroke="#C4A449"
                     strokeWidth="2.2"
                   />
                   <text
@@ -201,7 +195,7 @@ export function SchoolVisualizations() {
                     textAnchor="middle"
                     fontSize={isSelected ? '9.5' : '8.5'}
                     fontWeight={isSelected ? '700' : '500'}
-                    fill={isSelected ? '#1B2A6B' : '#64748B'}
+                    fill={isSelected ? '#C4A449' : '#64748B'}
                     className="tabular-nums font-bn"
                   >
                     {toBanglaDigits(pt.passRate)}%
@@ -212,15 +206,14 @@ export function SchoolVisualizations() {
           </svg>
         </div>
 
-        {/* Interactive Year Selector Strip */}
-        <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
-          <div className="flex flex-wrap items-center gap-4 text-slate-600 font-bn">
+        <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-muted-foreground font-bn">
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-3 rounded-sm bg-[#1F7A4D] inline-block" />
+              <span className="w-3 h-3 rounded-sm bg-[#0074D9] inline-block" />
               জিপিএ-৫ সংখ্যা
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="w-3 h-0.5 bg-[#C9A961] inline-block" />
+              <span className="w-3 h-0.5 bg-[#C4A449] inline-block" />
               পাসের হার (%)
             </span>
           </div>
@@ -232,8 +225,8 @@ export function SchoolVisualizations() {
                 onClick={() => setActiveYearIdx(idx)}
                 className={`px-2 py-1 rounded text-xs font-medium tabular-nums transition-colors cursor-pointer font-bn ${
                   idx === activeYearIdx
-                    ? 'bg-[#1B2A6B] text-white'
-                    : 'bg-[#F7F8FC] text-slate-600 hover:bg-slate-200'
+                    ? 'bg-[#102A78] text-white'
+                    : 'bg-surface-muted text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {d.yearBn}
@@ -244,20 +237,19 @@ export function SchoolVisualizations() {
       </div>
 
       {/* Visualization 2: Stream Distribution & Daily RFID Attendance Rate */}
-      <div className="lg:col-span-5 bg-white border border-slate-200 rounded-2xl p-6 flex flex-col justify-between space-y-5">
+      <div className="lg:col-span-5 bg-surface border border-border border-t-[3px] border-t-[#C4A449] rounded-2xl p-6 flex flex-col justify-between space-y-5 shadow-xs">
         <div className="space-y-4">
           <div>
-            <p className="text-xs font-medium text-[#1F7A4D] inline-flex items-center gap-1.5 font-bn">
+            <p className="text-xs font-semibold text-secondary inline-flex items-center gap-1.5 font-bn">
               <Users className="w-3.5 h-3.5" aria-hidden="true" />
               <span>বিভাগ ও শ্রেণিভিত্তিক শিক্ষার্থী বিন্যাস</span>
             </p>
-            <h3 className="text-lg font-semibold text-[#1B2A6B] font-bn mt-0.5">
+            <h3 className="text-lg font-semibold text-primary font-bn mt-0.5">
               মোট {toBanglaDigits(totalEnrolled)} জন শিক্ষার্থী · ৪ একাডেমিক ধারা
             </h3>
           </div>
 
-          {/* Interactive Stacked Segment Bar */}
-          <div className="h-4 w-full rounded-full overflow-hidden flex bg-slate-100">
+          <div className="h-4 w-full rounded-full overflow-hidden flex bg-surface-muted">
             {STREAM_DISTRIBUTION_DEMO.map((stream) => {
               const pct = (stream.students / totalEnrolled) * 100;
               const isSelected = stream.id === selectedStreamId;
@@ -277,7 +269,6 @@ export function SchoolVisualizations() {
             })}
           </div>
 
-          {/* Interactive Legend Rows */}
           <div className="space-y-2">
             {STREAM_DISTRIBUTION_DEMO.map((stream) => {
               const pct = Math.round((stream.students / totalEnrolled) * 100);
@@ -289,8 +280,8 @@ export function SchoolVisualizations() {
                   onClick={() => setSelectedStreamId(stream.id)}
                   className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left transition-colors cursor-pointer ${
                     isSelected
-                      ? 'bg-[#F7F8FC] border border-[#1F7A4D]/40'
-                      : 'hover:bg-slate-50 border border-transparent'
+                      ? 'bg-surface-muted border border-secondary/40'
+                      : 'hover:bg-surface-muted/60 border border-transparent'
                   }`}
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
@@ -299,16 +290,16 @@ export function SchoolVisualizations() {
                       style={{ backgroundColor: stream.color }}
                     />
                     <div className="min-w-0">
-                      <p className="text-xs sm:text-sm font-medium text-[#1B2A6B] font-bn truncate">
+                      <p className="text-xs sm:text-sm font-medium text-primary font-bn truncate">
                         {stream.labelBn}
                       </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0 tabular-nums text-xs font-bn">
-                    <span className="font-semibold text-[#1B2A6B]">
+                    <span className="font-semibold text-primary">
                       {toBanglaDigits(stream.students)} জন
                     </span>
-                    <span className="text-slate-400 ml-1.5">({toBanglaDigits(pct)}%)</span>
+                    <span className="text-muted-foreground ml-1.5">({toBanglaDigits(pct)}%)</span>
                   </div>
                 </button>
               );
@@ -316,28 +307,27 @@ export function SchoolVisualizations() {
           </div>
         </div>
 
-        {/* Compact RFID Attendance Benchmark Bars */}
-        <div className="pt-4 border-t border-slate-100 space-y-2.5">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-medium text-[#1B2A6B] inline-flex items-center gap-1.5 font-bn">
-              <GraduationCap className="w-3.5 h-3.5 text-[#1F7A4D]" />
-              <span>গড় RFID শ্রেণি উপস্থিতি হার</span>
+        <div className="pt-4 border-t border-border space-y-2.5">
+          <div className="flex items-center justify-between text-xs gap-2">
+            <span className="font-medium text-primary inline-flex items-center gap-1.5 font-bn">
+              <GraduationCap className="w-3.5 h-3.5 text-secondary" />
+              <span>গড় স্মার্ট শ্রেণি উপস্থিতি হার</span>
             </span>
-            <span className="text-slate-500 font-bn">নির্বাচিত: {activeStream.labelEn}</span>
+            <span className="text-muted-foreground font-bn truncate">নির্বাচিত: {activeStream.labelBn}</span>
           </div>
           <div className="grid grid-cols-5 gap-2">
             {CLASS_ATTENDANCE_DEMO.map((c) => (
               <div key={c.classBn} className="text-center space-y-1">
-                <div className="h-14 bg-[#F7F8FC] rounded-md flex items-end p-1 overflow-hidden">
+                <div className="h-14 bg-surface-muted rounded-md flex items-end p-1 overflow-hidden">
                   <div
-                    className="w-full bg-[#1F7A4D] rounded-sm"
+                    className="w-full bg-gradient-to-t from-[#102A78] to-[#0074D9] rounded-sm"
                     style={{ height: `${Math.max(20, c.rate - 15)}%` }}
                   />
                 </div>
-                <p className="text-[11px] font-semibold text-[#1B2A6B] tabular-nums font-bn">
+                <p className="text-[11px] font-semibold text-primary tabular-nums font-bn">
                   {toBanglaDigits(c.rate)}%
                 </p>
-                <p className="text-[10px] text-slate-500 font-bn truncate">{c.classBn}</p>
+                <p className="text-[10px] text-muted-foreground font-bn truncate">{c.classBn}</p>
               </div>
             ))}
           </div>

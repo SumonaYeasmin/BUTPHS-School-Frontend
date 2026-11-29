@@ -11,6 +11,8 @@ import type {
   StudentTransferCertificate,
 } from '@/src/types/entities';
 import type { OnlineAdmissionApplication } from '@/src/types/proposed/future';
+import { resolvePrintSchoolIdentity } from './ExamPrintDocuments';
+
 export function SchoolLetterhead({
   school,
   docTitleBn,
@@ -20,25 +22,27 @@ export function SchoolLetterhead({
   docTitleBn: string;
   docTitleEn: string;
 }) {
+  const resolved = resolvePrintSchoolIdentity(school);
+
   return (
-    <div className="border-b-2 border-[#1F7A4D] pb-4 mb-5">
+    <div className="border-b-2 border-[#102A78] pb-4 mb-5">
       <div className="flex items-center justify-center gap-4 text-center">
         <SchoolEmblem size={68} />
         <div>
-          <h2 className="text-xl font-bold text-[#1F7A4D] tracking-tight">
-            {school.name}
+          <h2 className="text-xl font-bold text-[#102A78] tracking-tight">
+            {resolved.name}
           </h2>
-          <p className="text-xs font-bold uppercase tracking-wider text-[#1B2A6B]">
-            {school.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'}
+          <p className="text-xs font-bold uppercase tracking-wider text-[#0074D9]">
+            {resolved.nameEn}
           </p>
-          <p className="text-sm text-muted-foreground mt-0.5">{school.address}</p>
+          <p className="text-sm text-muted-foreground mt-0.5">{resolved.address}</p>
           <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
-            EIIN: {school.eiin ?? '113585'} · স্থাপিত: {school.establishedYear ?? 1898} · “{school.motto ?? 'শিক্ষাই আলো, জ্ঞানই শক্তি'}”
+            EIIN: {resolved.eiin} · স্থাপিত: {resolved.establishedYear} · “{resolved.motto}”
           </p>
         </div>
       </div>
       <div className="mt-3 text-center">
-        <span className="inline-block px-4 py-1 border border-[#1B2A6B]/35 bg-[#EBF4EE] text-[#1F7A4D] text-sm font-bold rounded">
+        <span className="inline-block px-4 py-1 border border-[#C4A449]/70 bg-[#E5ECFB] text-[#102A78] text-sm font-bold rounded">
           {docTitleBn}
         </span>
       </div>
@@ -96,14 +100,15 @@ export function PrintableAdmissionAdmitCard({
   groupName?: string | null;
 }) {
   const isTransfer = application.admissionType === 'TRANSFER';
+  const resolved = resolvePrintSchoolIdentity(school);
   return (
     <div className="w-full overflow-x-auto pb-1">
       <div
         data-certificate-print-root="true"
         className="certificate-paper bg-white text-[#111111] w-[794px] mx-auto p-3 border border-neutral-300"
       >
-        <div className="border-[2px] border-[#18181B] p-[4px] bg-white">
-          <div className="relative overflow-hidden border border-[#52525B] px-7 py-6 bg-white">
+        <div className="border-[2px] border-[#102A78] p-[4px] bg-white">
+          <div className="relative overflow-hidden border border-[#C4A449] px-7 py-6 bg-white">
             {/* Subtle Full-Color School Logo Watermark (জলছাপ) */}
             <div
               aria-hidden="true"
@@ -119,21 +124,21 @@ export function PrintableAdmissionAdmitCard({
 
             <div className="relative z-10 space-y-5">
               {/* Institutional Letterhead */}
-              <div className="border-b-[3px] border-double border-[#27272A] pb-4 flex flex-row items-center justify-between gap-4">
+              <div className="border-b-[3px] border-double border-[#102A78] pb-4 flex flex-row items-center justify-between gap-4">
                 <div className="shrink-0 w-[82px] flex items-center justify-start">
                   <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" />
                 </div>
                 <div className="flex-1 text-center space-y-0.5">
-                  <h1 className="text-[25px] font-bold tracking-tight text-[#111111] leading-tight">
-                    {school.name}
+                  <h1 className="text-[25px] font-bold tracking-tight text-[#102A78] leading-tight">
+                    {resolved.name}
                   </h1>
-                  <p className="text-[13.5px] font-semibold uppercase tracking-[0.12em] text-[#27272A]">
-                    {school.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'}
+                  <p className="text-[13.5px] font-semibold uppercase tracking-[0.12em] text-[#0074D9]">
+                    {resolved.nameEn}
                   </p>
-                  <p className="text-[13.5px] text-[#3F3F46]">{school.address}</p>
+                  <p className="text-[13.5px] text-[#3F3F46]">{resolved.address}</p>
                   <p className="text-[12px] text-[#52525B] tabular-nums">
-                    EIIN: {school.eiin ?? '113585'} · {'স্থাপিত:'}{' '}
-                    {String(school.establishedYear ?? 1898).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
+                    EIIN: {resolved.eiin} · {'স্থাপিত:'}{' '}
+                    {String(resolved.establishedYear).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
                   </p>
                 </div>
                 <div className="w-[84px] h-[102px] border border-[#27272A] bg-[#FAFAFA] overflow-hidden flex items-center justify-center shrink-0">
@@ -176,7 +181,7 @@ export function PrintableAdmissionAdmitCard({
                     <div className="px-3 py-2 bg-[#F4F4F5] text-[13.5px] text-[#3F3F46] font-medium border-r border-[#D4D4D8]">
                       {'ভর্তি পরীক্ষার রোল'}
                     </div>
-                    <div className="px-3 py-2 font-mono font-bold tabular-nums text-[#1F7A4D]">
+                    <div className="px-3 py-2 font-mono font-bold tabular-nums text-[#102A78]">
                       {application.admissionTestRoll ?? 'TBA'}
                     </div>
                   </div>
@@ -456,14 +461,15 @@ function FormalCertificateShell({
   titleEn: string;
   children: React.ReactNode;
 }) {
+  const resolved = resolvePrintSchoolIdentity(school);
   return (
     <div
       data-certificate-print-root="true"
       className="certificate-paper bg-white text-[#111111] max-w-[794px] mx-auto p-3 sm:p-4 border border-neutral-300"
     >
-      {/* Classic Formal Double-Border Frame */}
-      <div className="border-[2px] border-[#18181B] p-[4px]">
-        <div className="relative overflow-hidden border border-[#52525B] px-7 sm:px-12 py-7 sm:py-10 flex flex-col justify-between min-h-[900px]">
+      {/* Classic Formal Double-Border BUTPHS Frame */}
+      <div className="border-[2px] border-[#102A78] p-[4px]">
+        <div className="relative overflow-hidden border border-[#C4A449] px-7 sm:px-12 py-7 sm:py-10 flex flex-col justify-between min-h-[900px]">
           {/* Subtle Full-Color School Logo Watermark (জলছাপ) */}
           <div
             aria-hidden="true"
@@ -478,24 +484,24 @@ function FormalCertificateShell({
           </div>
 
           <div className="relative z-10">
-            {/* 1. Institutional Letterhead (Full-Color School Logo, Formal Ink Typography) */}
-            <div className="border-b-[3px] border-double border-[#27272A] pb-4">
+            {/* 1. Institutional Letterhead (Full-Color School Logo, Royal Navy Typography) */}
+            <div className="border-b-[3px] border-double border-[#102A78] pb-4">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 text-center">
                 <div className="shrink-0">
                   <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" />
                 </div>
                 <div className="space-y-0.5">
-                  <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#111111] leading-tight">
-                    {school.name}
+                  <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#102A78] leading-tight">
+                    {resolved.name}
                   </h1>
-                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[#27272A]">
-                    {school.nameEn ?? 'Bijhari Upashi Tara Prasanna High School'}
+                  <p className="text-xs sm:text-sm font-semibold uppercase tracking-[0.12em] text-[#0074D9]">
+                    {resolved.nameEn}
                   </p>
-                  <p className="text-xs text-[#3F3F46] pt-0.5">{school.address}</p>
+                  <p className="text-xs text-[#3F3F46] pt-0.5">{resolved.address}</p>
                   <p className="text-[11px] text-[#52525B] tabular-nums">
-                    EIIN: {school.eiin ?? '113585'} ·{' '}
+                    EIIN: {resolved.eiin} ·{' '}
                     {'স্থাপিত:'}{' '}
-                    {String(school.establishedYear ?? 1898).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
+                    {String(resolved.establishedYear).replace(/[0-9]/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)])}
                   </p>
                 </div>
               </div>
@@ -876,34 +882,39 @@ export function PrintableIdCardSheet({
           const displayId = card.studentIdCode || card.code;
           const displayPhone = card.guardianPhone || card.phone || '—';
 
+          const resolvedIdSchool = resolvePrintSchoolIdentity(school);
+          const idSchoolName = resolvedIdSchool.name;
+          const idSchoolAddress = resolvedIdSchool.address;
+          const idSchoolEiin = resolvedIdSchool.eiin;
+
           return (
             <div
               key={card.code}
-              className="relative rounded-xl overflow-hidden border border-[#1F7A4D]/30 bg-white shadow-sm flex flex-col justify-between break-inside-avoid print:shadow-none"
+              className="relative rounded-xl overflow-hidden border border-[#102A78]/30 bg-white shadow-sm flex flex-col justify-between break-inside-avoid print:shadow-none"
             >
               {/* Institutional Header */}
-              <div className="bg-[#1F7A4D] text-white px-4 py-3 border-b-2 border-[#D4AF37] flex items-center gap-3">
+              <div className="bg-[#102A78] text-white px-4 py-3 border-b-2 border-[#C4A449] flex items-center gap-3">
                 <div className="shrink-0 bg-white rounded-full p-0.5 shadow-sm">
                   <SchoolEmblem size={36} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold leading-snug tracking-tight truncate">
-                    {school.name}
+                    {idSchoolName}
                   </p>
                   <div className="flex items-center justify-between gap-2 text-xs text-white/90 mt-0.5">
                     <span className="truncate">
-                      {school.address || 'বাংলাদেশ'}
+                      {idSchoolAddress}
                     </span>
                     <span className="font-mono shrink-0 bg-white/15 px-1.5 py-0.5 rounded">
-                      EIIN: {school.eiin || '—'}
+                      EIIN: {idSchoolEiin}
                     </span>
                   </div>
                 </div>
               </div>
 
               {/* Card Type Ribbon */}
-              <div className="bg-[#1F7A4D]/8 border-b border-[#1F7A4D]/15 px-4 py-1 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#1F7A4D]">
+              <div className="bg-[#E5ECFB] border-b border-[#102A78]/15 px-4 py-1 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#102A78]">
                   {holderType === 'STUDENT'
                     ? 'শিক্ষার্থী পরিচয়পত্র'
                     : 'শিক্ষক ও কর্মচারী পরিচয়পত্র'}
@@ -919,7 +930,7 @@ export function PrintableIdCardSheet({
               <div className="p-4 flex items-start gap-4 flex-1 bg-white">
                 {/* Portrait Photo Frame */}
                 <div className="flex flex-col items-center gap-1.5 shrink-0">
-                  <div className="h-24 w-20 rounded-lg border-2 border-[#1F7A4D]/25 bg-slate-50 overflow-hidden flex items-center justify-center">
+                  <div className="h-24 w-20 rounded-lg border-2 border-[#102A78]/25 bg-slate-50 overflow-hidden flex items-center justify-center">
                     {card.photo ? (
                       <img
                         src={card.photo}
@@ -927,7 +938,7 @@ export function PrintableIdCardSheet({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <span className="text-lg font-bold text-[#1F7A4D]">
+                      <span className="text-lg font-bold text-[#102A78]">
                         {card.name
                           .trim()
                           .split(/\s+/)
@@ -962,7 +973,7 @@ export function PrintableIdCardSheet({
                         </span>
                       </div>
                     ) : (
-                      <p className="text-sm font-medium text-[#1F7A4D] truncate">{card.subline}</p>
+                      <p className="text-sm font-medium text-[#0074D9] truncate">{card.subline}</p>
                     )}
 
                     <div className="flex items-baseline gap-1.5">

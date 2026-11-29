@@ -14,8 +14,8 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import type { Notice, AuditLog } from '@/src/types/entities';
 
-const COLOR_CORAL = '#DF6153';
-const TINT_CORAL = '#F4DAD5';
+const COLOR_CORAL = '#D62828';
+const TINT_CORAL = '#FDE8E8';
 
 export interface DashboardPendingAction {
   id: string;
@@ -51,7 +51,7 @@ export function AdminDashboardWidgets({
         <div>
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <GraduationCap className="w-5 h-5 text-[#1F7A4D]" />
+              <GraduationCap className="w-5 h-5 text-secondary" />
               {'অপেক্ষমাণ কাজ ও অনুমোদন'}
             </h3>
             <span
@@ -87,7 +87,7 @@ export function AdminDashboardWidgets({
                   <Link
                     href={item.link}
                     title={'বিস্তারিত দেখুন'}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-[#1F7A4D] text-muted-foreground hover:text-white text-sm font-medium transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-secondary text-muted-foreground hover:text-white text-sm font-medium transition cursor-pointer"
                   >
                     <span>{'যান'}</span>
                     <ArrowRight className="w-4 h-4" />
@@ -101,7 +101,7 @@ export function AdminDashboardWidgets({
         <div className="pt-3.5 border-t border-border mt-3">
           <Link
             href="/admin/students/admissions"
-            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+            className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
           >
             <span>{'সকল অপেক্ষমাণ আবেদন পর্যালোচনা'}</span>
             <ArrowRight className="w-4 h-4" />
@@ -114,12 +114,12 @@ export function AdminDashboardWidgets({
         <div>
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <Bell className="w-5 h-5 text-[#1F7A4D]" />
+              <Bell className="w-5 h-5 text-secondary" />
               {'সাম্প্রতিক নোটিশ'}
             </h3>
             <Link
               href="/admin/notices"
-              className="text-sm font-semibold text-[#1F7A4D] hover:underline"
+              className="text-sm font-semibold text-secondary hover:underline"
             >
               {'সব দেখুন'}
             </Link>
@@ -159,7 +159,7 @@ export function AdminDashboardWidgets({
         <div className="pt-3.5 border-t border-border mt-3">
           <Link
             href="/admin/notices"
-            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+            className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
           >
             <span>{'নতুন নোটিশ তৈরি করুন'}</span>
             <Plus className="w-4 h-4" />
@@ -172,12 +172,12 @@ export function AdminDashboardWidgets({
         <div>
           <div className="flex items-center justify-between pb-3.5 border-b border-border">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#1F7A4D]" />
+              <ShieldCheck className="w-5 h-5 text-secondary" />
               {'সাম্প্রতিক অডিট লগ'}
             </h3>
             <Link
               href="/admin/audit-logs"
-              className="text-sm font-semibold text-[#1F7A4D] hover:underline"
+              className="text-sm font-semibold text-secondary hover:underline"
             >
               {'সম্পূর্ণ লগ'}
             </Link>
@@ -192,7 +192,7 @@ export function AdminDashboardWidgets({
               auditLogs.slice(0, 4).map((log) => (
                 <div key={log.id} className="py-3 text-base">
                   <p className="font-medium text-foreground truncate text-base">
-                    {log.action} · <span className="text-[#1F7A4D]">{log.module}</span>
+                    {log.action} · <span className="text-secondary">{log.module}</span>
                   </p>
                   <p className="text-muted-foreground line-clamp-1 text-sm mt-0.5">{log.details}</p>
                   <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
@@ -207,7 +207,7 @@ export function AdminDashboardWidgets({
         <div className="pt-3.5 border-t border-border mt-3">
           <Link
             href="/admin/audit-logs"
-            className="text-base font-semibold text-[#1F7A4D] hover:underline flex items-center justify-between"
+            className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
           >
             <span>{'অডিট ইতিহাস পরীক্ষা করুন'}</span>
             <ExternalLink className="w-4 h-4" />

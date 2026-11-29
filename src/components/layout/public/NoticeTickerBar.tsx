@@ -9,13 +9,13 @@ export function NoticeTickerBar({ notices }: { notices: Notice[] }) {
   if (!notices.length) return null;
 
   return (
-    <div className="bg-[#1B2A6B] text-white border-b border-white/10 no-print">
+    <div className="bg-[#102A78] dark:bg-[#0B173D] text-white border-b border-[#C4A449]/30 no-print">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-10 flex items-center gap-3 overflow-hidden">
         <Link
           href="/notices"
-          className="shrink-0 inline-flex items-center gap-1.5 pr-3 border-r border-white/20 text-sm font-semibold text-white hover:opacity-85 transition-opacity whitespace-nowrap"
+          className="shrink-0 inline-flex items-center gap-1.5 pr-3 border-r border-white/20 text-sm font-semibold text-[#E8CF8E] hover:text-white transition-colors whitespace-nowrap"
         >
-          <Megaphone className="w-3.5 h-3.5 opacity-85" />
+          <Megaphone className="w-3.5 h-3.5" />
           <span>{'সর্বশেষ বিজ্ঞপ্তি'}</span>
         </Link>
         <div className="relative flex-1 overflow-hidden">
@@ -27,7 +27,7 @@ export function NoticeTickerBar({ notices }: { notices: Notice[] }) {
                 className="inline-flex items-center gap-2 text-white/90 hover:text-white transition-colors whitespace-nowrap shrink-0"
               >
                 {notice.isUrgent && (
-                  <span className="px-2 py-0.5 rounded bg-[#C81E24] text-white text-xs font-semibold leading-none">
+                  <span className="px-2 py-0.5 rounded bg-[#D62828] text-white text-xs font-semibold leading-none">
                     {'জরুরি'}
                   </span>
                 )}
@@ -42,7 +42,7 @@ export function NoticeTickerBar({ notices }: { notices: Notice[] }) {
         </div>
         <Link
           href="/notices"
-          className="hidden sm:inline-flex shrink-0 text-sm font-medium text-white/80 hover:text-white transition-colors whitespace-nowrap pl-3 border-l border-white/20"
+          className="hidden sm:inline-flex shrink-0 text-sm font-medium text-[#E8CF8E] hover:text-white transition-colors whitespace-nowrap pl-3 border-l border-white/20"
         >
           {'সব দেখুন'}
         </Link>

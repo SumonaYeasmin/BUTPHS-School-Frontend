@@ -230,7 +230,7 @@ function SchoolCampusMapInner({
                 onCloseClick={() => setInfoOpen(false)}
               >
                 <div className="p-1.5 space-y-1.5 text-slate-900">
-                  <p className="text-sm font-bold leading-snug text-[#1B2A6B]">
+                  <p className="text-sm font-bold leading-snug text-primary">
                     {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
                   </p>
                   <p className="text-sm text-slate-600 leading-relaxed">

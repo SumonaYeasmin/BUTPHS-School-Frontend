@@ -34,7 +34,7 @@ export function ChromePdfViewer({ notice }: ChromePdfViewerProps) {
               href={pdfUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-block px-5 py-2.5 rounded-lg bg-[#165B39] text-white font-medium"
+              className="inline-block px-5 py-2.5 rounded-lg bg-[#102A78] hover:bg-[#0074D9] text-white font-medium transition-colors"
             >
               পিডিএফ ফাইল ডাউনলোড / ওপেন করুন
             </a>

@@ -24,7 +24,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     email: process.env.NEXT_PUBLIC_DEMO_TEACHER_EMAIL || 'teacher@example.com',
     password: process.env.NEXT_PUBLIC_DEMO_TEACHER_PASSWORD || 'teacherpassword',
     icon: GraduationCap,
-    accentClass: 'text-blue-600 bg-blue-500/10 border-blue-500/20',
+    accentClass: 'text-[#0074D9] bg-[#0074D9]/10 border-[#0074D9]/25',
   },
   {
     key: 'PARENT',
@@ -35,7 +35,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     email: process.env.NEXT_PUBLIC_DEMO_PARENT_EMAIL || 'parent@example.com',
     password: process.env.NEXT_PUBLIC_DEMO_PARENT_PASSWORD || 'parentpassword',
     icon: Users,
-    accentClass: 'text-amber-600 bg-amber-500/10 border-amber-500/20',
+    accentClass: 'text-[#9E7C1E] dark:text-[#E2C15A] bg-[#C4A449]/15 border-[#C4A449]/35',
   },
 ];
 
