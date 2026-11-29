@@ -9,7 +9,7 @@ export function NoticeTickerBar({ notices }: { notices: Notice[] }) {
   if (!notices.length) return null;
 
   return (
-    <div className="bg-[#093B1F] text-white border-b border-white/10 no-print">
+    <div className="bg-[#1B2A6B] text-white border-b border-white/10 no-print">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-10 flex items-center gap-3 overflow-hidden">
         <Link
           href="/notices"

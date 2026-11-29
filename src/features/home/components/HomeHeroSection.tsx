@@ -581,7 +581,7 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
                   <div className="sm:col-span-2">
                     <button
                       type="submit"
-                      className="w-full h-10 inline-flex items-center justify-center gap-1.5 text-sm font-semibold rounded-lg bg-white text-[#093B1F] hover:bg-[#F2F5F3] transition-colors cursor-pointer whitespace-nowrap"
+                      className="w-full h-10 inline-flex items-center justify-center gap-1.5 text-sm font-semibold rounded-lg bg-white text-[#1B2A6B] hover:bg-[#F2F5F3] transition-colors cursor-pointer whitespace-nowrap"
                     >
                       <Search className="w-3.5 h-3.5" />
                       <span>{'খুঁজুন'}</span>

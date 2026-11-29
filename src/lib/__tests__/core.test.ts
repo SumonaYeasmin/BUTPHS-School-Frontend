@@ -29,7 +29,7 @@ const NCTB_RANGES: GradeRange[] = [
 ];
 
 // 1. Bangla & English Formatters
-assert.equal(toBnDigits('113585'), '১১৩৫৮৭');
+assert.equal(toBnDigits('113585'), '১১৩৫৮৫');
 assert.equal(formatNumber(1898, 'bn'), '১,৯৭৮');
 assert.equal(formatNumber(4.85, 'bn', 2), '৪.৮৫');
 assert.equal(formatNumber(4.85, 'en', 2), '4.85');

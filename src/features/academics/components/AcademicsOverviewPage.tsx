@@ -349,7 +349,7 @@ export function AcademicsOverviewPage() {
             variant="digital-classroom"
             className="h-64 sm:h-80 w-full border border-border"
             title={'মাল্টিমিডিয়া স্মার্ট শ্রেণিকক্ষ ও নিয়মিত পাঠদান'}
-            subtitle={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৭'}
+            subtitle={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৫'}
           />
         </div>
       </section>

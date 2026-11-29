@@ -305,18 +305,21 @@ export function PageHeader({
     description ?? (subtitleBn || subtitleEn);
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-border">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-          {resolvedTitle}
-        </h1>
-        {resolvedDescription && (
-          <p className="text-base text-muted-foreground mt-1.5 max-w-2xl leading-relaxed">
-            {resolvedDescription}
-          </p>
-        )}
+    <div className="relative bg-gradient-to-b from-white via-white to-[#F7F8FC]/80 border-b border-slate-200/90 rounded-t-xl pb-5 pt-4 px-4 sm:px-6 mb-2">
+      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#1F7A4D] via-[#1B2A6B] to-[#C9A961] rounded-t-xl" aria-hidden="true" />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold text-[#1B2A6B] tracking-tight font-bn">
+            {resolvedTitle}
+          </h1>
+          {resolvedDescription && (
+            <p className="text-sm sm:text-base text-slate-600 mt-1.5 max-w-2xl leading-relaxed font-bn">
+              {resolvedDescription}
+            </p>
+          )}
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }

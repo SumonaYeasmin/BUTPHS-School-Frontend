@@ -8,10 +8,11 @@ import { useGetInstitutionProfileQuery } from '@/src/features/institution/api/in
 export function PublicFooter() {
   const { data: profile } = useGetInstitutionProfileQuery();
 
-  const mottoBn = profile?.motto || SCHOOL_INFO.mottoBn;
-  const addressBn = profile?.address || SCHOOL_INFO.addressBn;
-  const contactPhone = profile?.phone || SCHOOL_INFO.contactPlaceholders.officePhone;
-  const contactEmail = profile?.email || SCHOOL_INFO.contactPlaceholders.email;
+  const isButphsProfile = profile?.eiin === SCHOOL_INFO.eiin;
+  const mottoBn = (isButphsProfile && profile?.motto) || SCHOOL_INFO.mottoBn;
+  const addressBn = (isButphsProfile && profile?.address) || SCHOOL_INFO.addressBn;
+  const contactPhone = (isButphsProfile && profile?.phone) || SCHOOL_INFO.contactPlaceholders.officePhone;
+  const contactEmail = (isButphsProfile && profile?.email) || SCHOOL_INFO.contactPlaceholders.email;
 
   return (
     <footer className="site-footer no-print bg-[#1B2A6B] text-white mt-16 border-t-4 border-[#C9A961]">
@@ -26,15 +27,15 @@ export function PublicFooter() {
                 className="w-12 h-12 object-contain bg-white rounded-lg p-1 shrink-0"
               />
               <div>
-                <p className="text-sm font-semibold font-bn leading-snug">{profile?.name || SCHOOL_INFO.nameBn}</p>
-                <p className="text-xs text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
+                <p className="text-sm font-semibold font-bn leading-snug">{(isButphsProfile && profile?.name) || SCHOOL_INFO.nameBn}</p>
+                <p className="text-xs text-white/75">{(isButphsProfile && profile?.nameEn) || SCHOOL_INFO.nameEn}</p>
               </div>
             </div>
             <p className="text-xs text-white/80 leading-relaxed font-bn">
               {mottoBn} · স্থাপিতঃ {SCHOOL_INFO.establishedBn}
             </p>
             <p className="text-xs text-[#E3C884] font-medium tabular-nums">
-              EIIN: {profile?.eiin || SCHOOL_INFO.eiin} · School Code: {profile?.schoolCode || SCHOOL_INFO.schoolCode}
+              EIIN: {(isButphsProfile && profile?.eiin) || SCHOOL_INFO.eiin} · School Code: {(isButphsProfile && profile?.schoolCode) || SCHOOL_INFO.schoolCode}
             </p>
           </div>
 

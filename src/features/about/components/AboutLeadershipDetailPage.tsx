@@ -323,7 +323,7 @@ export function AboutLeadershipDetailPage() {
                   {db.schoolProfile.name}
                 </h3>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {'স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৭'}
+                  {'স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৫'}
                 </p>
               </div>
             </div>

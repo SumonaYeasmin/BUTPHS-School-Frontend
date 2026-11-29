@@ -173,7 +173,7 @@ export function PublicDesktopNav({
                       <div className="px-4 py-2.5 bg-surface-muted/65 border-t border-border flex items-center justify-between gap-3 text-sm">
                         <span className="text-muted-foreground tabular-nums">
                           <strong className="text-foreground font-semibold">BUTPHS</strong> ·{' '}
-                          {'স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৭ · উপসী, নড়িয়া'}
+                          {'স্থাপিত ১৮৯৮ · EIIN ১১৩৫৮৫ · উপসী, নড়িয়া'}
                         </span>
                         <Link
                           href="/about/teachers"

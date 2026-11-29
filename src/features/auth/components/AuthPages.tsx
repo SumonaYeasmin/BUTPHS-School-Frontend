@@ -44,7 +44,6 @@ import {
 } from '../api/auth.api';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
-import { DemoLoginCards, type DemoAccount } from './DemoLoginCards';
 
 export function LoginPage() {
   const dispatch = useAppDispatch();
@@ -56,7 +55,6 @@ export function LoginPage() {
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
-  const [activeDemoRole, setActiveDemoRole] = useState<DemoAccount['key'] | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
@@ -177,22 +175,6 @@ export function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async (
-    email: string,
-    password: string,
-    roleKey: DemoAccount['key']
-  ) => {
-    setActiveDemoRole(roleKey);
-    try {
-      const res = await loginApi({ email: email.trim(), password }).unwrap();
-      completePortalSession(res);
-    } catch (err: any) {
-      toast.error(err?.data?.message || err?.message || 'ডেমো লগইন ব্যর্থ হয়েছে।');
-    } finally {
-      setActiveDemoRole(null);
-    }
-  };
-
   const resetToIdentify = () => {
     setStep('IDENTIFY');
     setPasswordInput('');
@@ -201,30 +183,28 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#093B1F] text-white">
-        <img
-          src="/images/hero_campus_heritage_1795136893336.jpg"
-          alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+      {/* Left Institutional Brand Panel (BUTPHS Navy & Gold) */}
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
+        <div
+          className="pointer-events-none absolute -right-24 -bottom-24 w-80 h-80 rounded-full border border-[#C9A961]/25"
+          aria-hidden="true"
         />
         <div
+          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-[#1F7A4D]/35"
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#052412]/95 via-[#08341B]/76 to-[#062915]/68"
         />
 
         <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-white transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-[#E3C884] transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
             </Link>
-            <span className="text-sm font-medium text-white/80 tabular-nums whitespace-nowrap">
-              {'EIIN: ১১৩৫৮৭ · স্থাপিত ১৮৯৮'}
+            <span className="text-sm font-medium text-[#E3C884] tabular-nums whitespace-nowrap">
+              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
             </span>
           </div>
 
@@ -291,7 +271,7 @@ export function LoginPage() {
                   {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
                 </p>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৭'}
+                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
                 </p>
               </div>
             </div>
@@ -496,12 +476,6 @@ export function LoginPage() {
               )}
             </Card>
 
-            <DemoLoginCards
-              onSelectAccount={handleDemoLogin}
-              isLoading={isLoggingIn}
-              activeRole={activeDemoRole}
-            />
-
             <p className="text-center text-sm text-muted-foreground">
               {'অ্যাকাউন্ট সহায়তার জন্য '}
               <Link href="/contact" className="font-semibold text-primary hover:underline">
@@ -631,7 +605,7 @@ export function AccountantLoginPage() {
 
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#093B1F] text-white">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
         <img
           src="/images/hero_campus_heritage_1795136893336.jpg"
           alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
@@ -640,7 +614,7 @@ export function AccountantLoginPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#052412]/95 via-[#08341B]/76 to-[#062915]/68"
+          className="absolute inset-0 bg-gradient-to-t from-[#142254]/95 via-[#1B2A6B]/76 to-[#142254]/68"
         />
 
         <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
@@ -676,7 +650,7 @@ export function AccountantLoginPage() {
           </div>
 
           <p className="text-sm text-white/70">
-            {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · EIIN: ১১৩৫৮৭'}
+            {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · EIIN: ১১৩৫৮৫'}
           </p>
         </div>
       </aside>
@@ -903,7 +877,7 @@ export function AdminGateLoginPage() {
   return (
     <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
       {/* Left Institutional Brand Panel (Aligned with Portal Theme) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#093B1F] text-white">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#1B2A6B] text-white">
         <img
           src="/images/hero_campus_heritage_1795136893336.jpg"
           alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
@@ -912,7 +886,7 @@ export function AdminGateLoginPage() {
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#052412]/95 via-[#08341B]/76 to-[#062915]/68"
+          className="absolute inset-0 bg-gradient-to-t from-[#142254]/95 via-[#1B2A6B]/76 to-[#142254]/68"
         />
 
         <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
@@ -925,7 +899,7 @@ export function AdminGateLoginPage() {
               <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
             </Link>
             <span className="text-sm font-medium text-white/80 tabular-nums whitespace-nowrap">
-              {'EIIN: ১১৩৫৮৭ · স্থাপিত ১৮৯৮'}
+              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
             </span>
           </div>
 
@@ -984,7 +958,7 @@ export function AdminGateLoginPage() {
                   {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
                 </p>
                 <p className="text-sm text-muted-foreground tabular-nums">
-                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৭'}
+                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
                 </p>
               </div>
             </div>
