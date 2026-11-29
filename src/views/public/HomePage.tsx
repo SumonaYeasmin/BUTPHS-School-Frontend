@@ -920,7 +920,7 @@ export function HomePage() {
                 <h3 className="text-sm sm:text-base font-semibold text-[#1B2A6B]">যোগাযোগ ও অফিস সময়</h3>
                 <p className="flex items-start gap-2 text-slate-700">
                   <MapPin className="w-4 h-4 text-[#1F7A4D] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{profile?.address || SCHOOL_INFO.addressBn}</span>
+                  <span>{(profile?.eiin === SCHOOL_INFO.eiin && profile?.address) || SCHOOL_INFO.addressBn}</span>
                 </p>
                 <p className="flex items-start gap-2 text-slate-700">
                   <Clock className="w-4 h-4 text-[#1F7A4D] shrink-0 mt-0.5" aria-hidden="true" />
@@ -929,11 +929,11 @@ export function HomePage() {
                 <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-slate-700 tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-[#1F7A4D]" aria-hidden="true" />
-                    {profile?.phone || SCHOOL_INFO.contactPlaceholders.officePhone}
+                    {(profile?.eiin === SCHOOL_INFO.eiin && profile?.phone) || SCHOOL_INFO.contactPlaceholders.officePhone}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-[#1F7A4D]" aria-hidden="true" />
-                    {profile?.email || SCHOOL_INFO.contactPlaceholders.email}
+                    {(profile?.eiin === SCHOOL_INFO.eiin && profile?.email) || SCHOOL_INFO.contactPlaceholders.email}
                   </span>
                 </div>
               </div>

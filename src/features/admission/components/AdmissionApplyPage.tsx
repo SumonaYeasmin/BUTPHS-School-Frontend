@@ -49,15 +49,16 @@ export function AdmissionApplyPage() {
     );
   }
 
+  const isButphsProfile = catalogData.schoolProfile?.eiin === '113585';
   const schoolProfile: SchoolProfile =
-    catalogData.schoolProfile ??
+    (isButphsProfile ? catalogData.schoolProfile : null) ??
     ({
       id: 'default',
       name: 'Bijhari Upashi Tara Prasanna High School',
       nameBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
       nameEn: 'Bijhari Upashi Tara Prasanna High School',
       eiin: '113585',
-      address: 'নড়িয়া, শরীয়তপুর',
+      address: 'উপসী, নড়িয়া, শরীয়তপুর',
       createdAt: '',
       updatedAt: '',
     } as SchoolProfile);
@@ -68,11 +69,16 @@ export function AdmissionApplyPage() {
     sections: catalogData.sections ?? [],
     academicGroups: catalogData.academicGroups ?? [],
     classSubjects: catalogData.classSubjects ?? [],
-    admissionContent: catalogData.admissionContent ?? {
-      admissionStatus: 'OPEN',
-      academicSession: '২০২৭',
-      schoolNameBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-      schoolNameEn: 'Bijhari Upashi Tara Prasanna High School',
+    admissionContent: {
+      ...(catalogData.admissionContent ?? {}),
+      admissionStatus: catalogData.admissionContent?.admissionStatus ?? 'OPEN',
+      academicSession: catalogData.admissionContent?.academicSession ?? '২০২৭',
+      schoolNameBn: isButphsProfile
+        ? (catalogData.admissionContent?.schoolNameBn ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়')
+        : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
+      schoolNameEn: isButphsProfile
+        ? (catalogData.admissionContent?.schoolNameEn ?? 'Bijhari Upashi Tara Prasanna High School')
+        : 'Bijhari Upashi Tara Prasanna High School',
     },
     schoolProfile,
   };

@@ -111,7 +111,7 @@ export function AdminDashboardHero({
                 {formatNumber(activeStudentsCount, 'bn')}
               </p>
             </div>
-            <p className="text-sm font-medium text-[#96D0AB]">
+            <p className="text-sm font-medium text-[#C9A961]">
               {`শিক্ষাবর্ষ ${activeYearName ?? '—'}`}
             </p>
           </div>
@@ -139,7 +139,7 @@ export function AdminDashboardHero({
                 {formatNumber(classesCount, 'bn')}
               </p>
             </div>
-            <p className="text-sm font-medium text-[#96D0AB]">
+            <p className="text-sm font-medium text-[#C9A961]">
               {'অনুমোদিত শ্রেণি'}
             </p>
           </div>

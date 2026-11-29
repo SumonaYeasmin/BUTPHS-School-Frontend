@@ -111,12 +111,12 @@ export function AdminDashboardAttendanceGenderCharts({
                 dataKey="date"
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 13, fill: '#88998F' }}
+                tick={{ fontSize: 13, fill: '#64748B' }}
               />
               <YAxis
                 axisLine={false}
                 tickLine={false}
-                tick={{ fontSize: 13, fill: '#88998F' }}
+                tick={{ fontSize: 13, fill: '#64748B' }}
               />
               <Tooltip
                 content={({ active, payload }) => {

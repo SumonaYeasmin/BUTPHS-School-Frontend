@@ -142,7 +142,7 @@ function A4SectionBar({
         <button
           type="button"
           onClick={() => onJumpToStep(editStep)}
-          className="no-print inline-flex items-center gap-1 text-[13px] font-semibold text-[#0A6E31] hover:underline cursor-pointer"
+          className="no-print inline-flex items-center gap-1 text-[13px] font-semibold text-[#1F7A4D] hover:underline cursor-pointer"
         >
           <Pencil className="w-3.5 h-3.5" />
           {editLabel}

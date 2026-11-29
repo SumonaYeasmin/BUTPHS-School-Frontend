@@ -156,7 +156,7 @@ export function PublicNoticeDetailPage() {
                   key={item.id}
                   className="group px-4 py-3 hover:bg-surface-muted/40 transition-colors flex items-start gap-3"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#0c5936] shrink-0 mt-1.5" />
+                  <span className="w-2 h-2 rounded-full bg-[#165B39] shrink-0 mt-1.5" />
                   <div className="flex-1 min-w-0 space-y-1">
                     <Link
                       href={`/notices/${item.id}`}

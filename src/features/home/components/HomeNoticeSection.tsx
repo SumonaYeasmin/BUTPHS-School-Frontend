@@ -85,7 +85,7 @@ export function HomeNoticeSection({
             </div>
             <Link
               href="/notices"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-[#0c5936] dark:hover:text-emerald-400 transition-colors group"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-[#165B39] dark:hover:text-emerald-400 transition-colors group"
             >
               <span className="group-hover:underline">{'সকল নোটিশ'}</span>
               <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
@@ -105,7 +105,7 @@ export function HomeNoticeSection({
                     className={cn(
                       'px-3 py-1.5 text-sm font-medium rounded-md transition-colors cursor-pointer whitespace-nowrap',
                       active
-                        ? 'bg-[#0c5936] text-white shadow-xs font-semibold'
+                        ? 'bg-[#165B39] text-white shadow-xs font-semibold'
                         : 'text-muted-foreground hover:text-foreground hover:bg-surface'
                     )}
                   >
@@ -154,9 +154,9 @@ export function HomeNoticeSection({
                     href={`/notices/${notice.id}`}
                     className="group flex items-start gap-3.5 px-4 sm:px-6 py-4 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20 transition-colors cursor-pointer"
                   >
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#0c5936] dark:bg-emerald-500 shrink-0 mt-2" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#165B39] dark:bg-emerald-500 shrink-0 mt-2" />
                     <div className="flex-1 min-w-0 space-y-2">
-                      <h3 className="text-base font-normal text-foreground group-hover:text-[#0c5936] transition-colors leading-snug line-clamp-2">
+                      <h3 className="text-base font-normal text-foreground group-hover:text-[#165B39] transition-colors leading-snug line-clamp-2">
                         {notice.title}
                       </h3>
 
@@ -184,7 +184,7 @@ export function HomeNoticeSection({
                       </div>
                     </div>
 
-                    <div className="shrink-0 self-center pl-2 text-muted-foreground group-hover:text-[#0c5936] group-hover:translate-x-1 transition-all">
+                    <div className="shrink-0 self-center pl-2 text-muted-foreground group-hover:text-[#165B39] group-hover:translate-x-1 transition-all">
                       <ChevronRight className="w-5 h-5" />
                     </div>
                   </Link>
@@ -334,7 +334,7 @@ export function HomeNoticeSection({
       <div className="lg:col-span-4 space-y-5">
         {presidentMsg && (
           <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-xs">
-            <div className="bg-[#0c5936] text-white px-4 py-2.5 font-bold text-[18px] tracking-wide flex items-center justify-between">
+            <div className="bg-[#165B39] text-white px-4 py-2.5 font-bold text-[18px] tracking-wide flex items-center justify-between">
               <span>{'মাননীয় সভাপতি, ম্যানেজিং কমিটি'}</span>
             </div>
             <div className="p-4 text-center space-y-3">
@@ -369,7 +369,7 @@ export function HomeNoticeSection({
 
         {principalMsg && (
           <div className="bg-surface border border-border rounded-xl overflow-hidden shadow-xs">
-            <div className="bg-[#0c5936] text-white px-4 py-2.5 font-bold text-[18px] tracking-wide flex items-center justify-between">
+            <div className="bg-[#165B39] text-white px-4 py-2.5 font-bold text-[18px] tracking-wide flex items-center justify-between">
               <span>{'প্রধান শিক্ষক, বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}</span>
             </div>
             <div className="p-4 text-center space-y-3">

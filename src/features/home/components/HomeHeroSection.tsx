@@ -530,10 +530,10 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
                         const match = publishedExams.find((ex) => ex.id === e.target.value);
                         if (match) setQuickClassId(match.classId);
                       }}
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white focus:bg-[#072A17] focus:outline-none focus:border-white/50"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white focus:bg-[#142254] focus:outline-none focus:border-white/50"
                     >
                       {publishedExams.map((ex) => (
-                        <option key={ex.id} value={ex.id} className="bg-[#072A17] text-white">
+                        <option key={ex.id} value={ex.id} className="bg-[#142254] text-white">
                           {ex.name}
                         </option>
                       ))}
@@ -551,10 +551,10 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
                       id="hero-class"
                       value={quickClassId}
                       onChange={(e) => setQuickClassId(e.target.value)}
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white focus:bg-[#072A17] focus:outline-none focus:border-white/50"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white focus:bg-[#142254] focus:outline-none focus:border-white/50"
                     >
                       {activeClasses.map((cls) => (
-                        <option key={cls.id} value={cls.id} className="bg-[#072A17] text-white">
+                        <option key={cls.id} value={cls.id} className="bg-[#142254] text-white">
                           {cls.nameBn ?? cls.name}
                         </option>
                       ))}
@@ -574,7 +574,7 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
                       value={quickRoll}
                       onChange={(e) => setQuickRoll(e.target.value)}
                       placeholder={'১ / ১০১'}
-                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:bg-[#072A17] focus:outline-none focus:border-white/50 tabular-nums"
+                      className="w-full h-10 px-3 text-sm rounded-lg bg-white/10 border border-white/20 text-white placeholder:text-white/50 focus:bg-[#142254] focus:outline-none focus:border-white/50 tabular-nums"
                     />
                   </div>
 

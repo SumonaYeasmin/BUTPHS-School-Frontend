@@ -50,10 +50,10 @@ export function AdmissionDownloadFormPage() {
       </div>
 
       <Card className="print-sheet p-8 space-y-5">
-        <div className="flex items-center justify-center gap-4 border-b-2 border-[#0B7A34] pb-4 text-center">
+        <div className="flex items-center justify-center gap-4 border-b-2 border-[#1F7A4D] pb-4 text-center">
           <SchoolEmblem size={66} />
           <div>
-            <h2 className="text-xl font-bold text-[#0B7A34]">{adm.schoolNameBn}</h2>
+            <h2 className="text-xl font-bold text-[#1F7A4D]">{adm.schoolNameBn}</h2>
             <p className="text-sm font-bold text-[#1B2A6B]">{adm.schoolNameEn}</p>
             <p className="text-sm text-muted-foreground">{adm.schoolAddress}</p>
             <p className="text-sm tabular-nums">

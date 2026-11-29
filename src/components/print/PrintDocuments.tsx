@@ -21,11 +21,11 @@ export function SchoolLetterhead({
   docTitleEn: string;
 }) {
   return (
-    <div className="border-b-2 border-[#0B7A34] pb-4 mb-5">
+    <div className="border-b-2 border-[#1F7A4D] pb-4 mb-5">
       <div className="flex items-center justify-center gap-4 text-center">
         <SchoolEmblem size={68} />
         <div>
-          <h2 className="text-xl font-bold text-[#0B7A34] tracking-tight">
+          <h2 className="text-xl font-bold text-[#1F7A4D] tracking-tight">
             {school.name}
           </h2>
           <p className="text-xs font-bold uppercase tracking-wider text-[#1B2A6B]">
@@ -38,7 +38,7 @@ export function SchoolLetterhead({
         </div>
       </div>
       <div className="mt-3 text-center">
-        <span className="inline-block px-4 py-1 border border-[#1B2A6B]/35 bg-[#EBF4EE] text-[#0B7A34] text-sm font-bold rounded">
+        <span className="inline-block px-4 py-1 border border-[#1B2A6B]/35 bg-[#EBF4EE] text-[#1F7A4D] text-sm font-bold rounded">
           {docTitleBn}
         </span>
       </div>
@@ -176,7 +176,7 @@ export function PrintableAdmissionAdmitCard({
                     <div className="px-3 py-2 bg-[#F4F4F5] text-[13.5px] text-[#3F3F46] font-medium border-r border-[#D4D4D8]">
                       {'ভর্তি পরীক্ষার রোল'}
                     </div>
-                    <div className="px-3 py-2 font-mono font-bold tabular-nums text-[#0A6E31]">
+                    <div className="px-3 py-2 font-mono font-bold tabular-nums text-[#1F7A4D]">
                       {application.admissionTestRoll ?? 'TBA'}
                     </div>
                   </div>
@@ -879,10 +879,10 @@ export function PrintableIdCardSheet({
           return (
             <div
               key={card.code}
-              className="relative rounded-xl overflow-hidden border border-[#0E6B35]/30 bg-white shadow-sm flex flex-col justify-between break-inside-avoid print:shadow-none"
+              className="relative rounded-xl overflow-hidden border border-[#1F7A4D]/30 bg-white shadow-sm flex flex-col justify-between break-inside-avoid print:shadow-none"
             >
               {/* Institutional Header */}
-              <div className="bg-[#0E6B35] text-white px-4 py-3 border-b-2 border-[#D4AF37] flex items-center gap-3">
+              <div className="bg-[#1F7A4D] text-white px-4 py-3 border-b-2 border-[#D4AF37] flex items-center gap-3">
                 <div className="shrink-0 bg-white rounded-full p-0.5 shadow-sm">
                   <SchoolEmblem size={36} />
                 </div>
@@ -902,8 +902,8 @@ export function PrintableIdCardSheet({
               </div>
 
               {/* Card Type Ribbon */}
-              <div className="bg-[#0E6B35]/8 border-b border-[#0E6B35]/15 px-4 py-1 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-[#0E6B35]">
+              <div className="bg-[#1F7A4D]/8 border-b border-[#1F7A4D]/15 px-4 py-1 flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#1F7A4D]">
                   {holderType === 'STUDENT'
                     ? 'শিক্ষার্থী পরিচয়পত্র'
                     : 'শিক্ষক ও কর্মচারী পরিচয়পত্র'}
@@ -919,7 +919,7 @@ export function PrintableIdCardSheet({
               <div className="p-4 flex items-start gap-4 flex-1 bg-white">
                 {/* Portrait Photo Frame */}
                 <div className="flex flex-col items-center gap-1.5 shrink-0">
-                  <div className="h-24 w-20 rounded-lg border-2 border-[#0E6B35]/25 bg-slate-50 overflow-hidden flex items-center justify-center">
+                  <div className="h-24 w-20 rounded-lg border-2 border-[#1F7A4D]/25 bg-slate-50 overflow-hidden flex items-center justify-center">
                     {card.photo ? (
                       <img
                         src={card.photo}
@@ -927,7 +927,7 @@ export function PrintableIdCardSheet({
                         className="h-full w-full object-cover"
                       />
                     ) : (
-                      <span className="text-lg font-bold text-[#0E6B35]">
+                      <span className="text-lg font-bold text-[#1F7A4D]">
                         {card.name
                           .trim()
                           .split(/\s+/)
@@ -962,7 +962,7 @@ export function PrintableIdCardSheet({
                         </span>
                       </div>
                     ) : (
-                      <p className="text-sm font-medium text-[#0E6B35] truncate">{card.subline}</p>
+                      <p className="text-sm font-medium text-[#1F7A4D] truncate">{card.subline}</p>
                     )}
 
                     <div className="flex items-baseline gap-1.5">

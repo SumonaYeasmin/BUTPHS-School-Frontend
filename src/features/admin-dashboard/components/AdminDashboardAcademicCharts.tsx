@@ -51,13 +51,13 @@ export function AdminDashboardAcademicCharts({
             <BarChart data={classDistData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <XAxis
                 dataKey="name"
-                tick={{ fontSize: 13, fill: '#88998F' }}
+                tick={{ fontSize: 13, fill: '#64748B' }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
                 allowDecimals={false}
-                tick={{ fontSize: 13, fill: '#88998F' }}
+                tick={{ fontSize: 13, fill: '#64748B' }}
                 axisLine={false}
                 tickLine={false}
               />
@@ -103,14 +103,14 @@ export function AdminDashboardAcademicCharts({
                 <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" strokeOpacity={0.7} />
                 <XAxis
                   dataKey="subject"
-                  tick={{ fontSize: 13, fill: '#88998F' }}
+                  tick={{ fontSize: 13, fill: '#64748B' }}
                   axisLine={false}
                   tickLine={false}
                 />
                 <YAxis
                   domain={[0, 100]}
                   ticks={[0, 25, 50, 75, 100]}
-                  tick={{ fontSize: 13, fill: '#88998F' }}
+                  tick={{ fontSize: 13, fill: '#64748B' }}
                   axisLine={false}
                   tickLine={false}
                 />

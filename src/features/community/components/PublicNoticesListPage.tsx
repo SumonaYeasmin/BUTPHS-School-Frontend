@@ -131,7 +131,7 @@ export function PublicNoticesListPage() {
               <span>{'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}</span>
             </div>
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground flex items-center gap-3">
-              <FileText className="w-8 h-8 text-[#0c5936] dark:text-emerald-500 shrink-0" />
+              <FileText className="w-8 h-8 text-[#165B39] dark:text-emerald-500 shrink-0" />
               <span>{'প্রাতিষ্ঠানিক নোটিশ বোর্ড'}</span>
             </h1>
             <p className="text-base text-muted-foreground max-w-3xl leading-relaxed">
@@ -145,7 +145,7 @@ export function PublicNoticesListPage() {
               <span className="block text-sm text-muted-foreground font-medium">
                 {'মোট বিজ্ঞপ্তি'}
               </span>
-              <span className="text-xl font-bold text-[#0c5936] dark:text-emerald-400 tabular-nums">
+              <span className="text-xl font-bold text-[#165B39] dark:text-emerald-400 tabular-nums">
                 {totals ? formatNumber(totals.meta.total, 'bn') : '?'}
               </span>
             </div>
@@ -180,7 +180,7 @@ export function PublicNoticesListPage() {
                   className={cn(
                     'px-3.5 py-1.5 text-sm font-medium rounded-lg transition-colors cursor-pointer whitespace-nowrap',
                     active
-                      ? 'bg-[#0c5936] text-white shadow-xs font-semibold'
+                      ? 'bg-[#165B39] text-white shadow-xs font-semibold'
                       : 'text-muted-foreground hover:text-foreground hover:bg-surface'
                   )}
                 >
@@ -251,11 +251,11 @@ export function PublicNoticesListPage() {
                       {/* শিরোনাম */}
                       <td className="py-4 px-6 border-r border-border">
                         <div className="flex items-start gap-3">
-                          <span className="w-2.5 h-2.5 rounded-full bg-[#0c5936] dark:bg-emerald-500 shrink-0 mt-1.5" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-[#165B39] dark:bg-emerald-500 shrink-0 mt-1.5" />
                           <div className="space-y-1.5 flex-1 min-w-0">
                             <Link
                               href={`/notices/${n.id}`}
-                              className="text-base font-semibold text-foreground group-hover:text-[#0c5936] dark:group-hover:text-emerald-400 hover:underline leading-snug block transition-colors"
+                              className="text-base font-semibold text-foreground group-hover:text-[#165B39] dark:group-hover:text-emerald-400 hover:underline leading-snug block transition-colors"
                             >
                               {n.title}
                             </Link>
