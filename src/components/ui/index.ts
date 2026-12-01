@@ -5,6 +5,6 @@ export * from './textarea';
 export * from './card';
 export * from './form-field';
 export * from './switch';
-export * from './modal';
+export * from './Modal';
 export * from './segmented-tabs';
 export * from './skeleton';

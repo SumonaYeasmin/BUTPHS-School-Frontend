@@ -1,2 +1,5 @@
-import { AdmissionGuidelinesPage } from '@/src/views/public/AdmissionPages';
-export default function Page() { return <AdmissionGuidelinesPage />; }
+import { PublicGuidelinesPage } from '@/src/features/academics/components/PublicGuidelinesPage';
+
+export default function Page() {
+  return <PublicGuidelinesPage />;
+}

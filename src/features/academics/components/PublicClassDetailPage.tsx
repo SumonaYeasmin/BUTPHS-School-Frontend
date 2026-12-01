@@ -26,7 +26,7 @@ import {
   ShieldCheck,
   Users,
 } from 'lucide-react';
-import { useGetBootstrapQuery } from '@/src/store/api';
+import { useGetPublicWebsiteAcademicsQuery } from '@/src/store/api';
 import { formatDateLong, formatNumber, formatTime12h } from '@/src/lib/formatters';
 import {
   EmptyState,
@@ -211,7 +211,7 @@ const STRUCTURED_DOC_SECTIONS: Record<AcademicDocumentType, StructuredDocSection
 export function PublicClassDetailPage() {
   const { id, classId } = useParams();
   const targetClassId = id ?? classId;
-  const { data: db, isLoading } = useGetBootstrapQuery();
+  const { data: db, isLoading } = useGetPublicWebsiteAcademicsQuery();
   const [groupFilter, setGroupFilter] = useState<string>('ALL');
 
   if (isLoading || !db) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
