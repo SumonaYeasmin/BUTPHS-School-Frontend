@@ -170,7 +170,7 @@ export const hybridBaseQuery: BaseQueryFn<ApiRequest, unknown, ApiError> = async
     ) ||
     /^\/cms\/(?!toggle$|upsert$|delete$|reorder$)/.test(request.url);
 
-  if (!requireLiveApi && (useMockApi || request.url === '/bootstrap')) {
+  if (!requireLiveApi && useMockApi) {
     const mockResult = await handleMockRequest(request.url, method, request.body);
     return mockResult.error
       ? { error: mockResult.error }

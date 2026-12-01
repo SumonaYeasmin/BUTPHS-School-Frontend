@@ -69,7 +69,7 @@ const HERO_SLIDES: HeroSlide[] = [
   {
     id: 'heritage-campus',
     labelBn: 'ঐতিহ্যবাহী ক্যাম্পাস',
-    kicker: `স্থাপিত ${SCHOOL_INFO.establishedBn} · EIIN: ${toBanglaDigits(SCHOOL_INFO.eiin)} · স্কুল কোড: ${toBanglaDigits(SCHOOL_INFO.schoolCode)}`,
+    kicker: `স্থাপিত ${SCHOOL_INFO.establishedBn}`,
     headlineBn: '১৮৯৮ সাল থেকে শিক্ষার আলো ছড়াচ্ছে বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
     subtitleBn:
       'উপসী, নড়িয়া, শরীয়তপুরে ১২৮ বছরের গৌরবময় ঐতিহ্য, নৈতিক শৃঙ্খলা ও আধুনিক ডিজিটাল শিক্ষাব্যবস্থার নির্ভরযোগ্য বিদ্যাপীঠ।',
@@ -187,7 +187,7 @@ const INSTITUTIONAL_ACHIEVEMENTS = [
 
 export function HomePage() {
   const { data: noticePage } = useGetPublicNoticesQuery({ limit: 25 });
-  const { data: homeData } = useGetPublicWebsiteHomeQuery();
+  const { data: homeData, isError: homeError, refetch: refetchHome } = useGetPublicWebsiteHomeQuery();
   const { data: academicEvents = [] } = useGetPublicAcademicEventsQuery();
   const profile = homeData?.schoolProfile;
   const contactInfo = homeData?.contactInfo;
@@ -330,6 +330,21 @@ export function HomePage() {
 
   return (
     <div className="bg-background text-foreground">
+      {homeError && (
+        <div
+          role="alert"
+          className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-center gap-3"
+        >
+          <span>{'লাইভ সার্ভার থেকে সর্বশেষ তথ্য লোড করা যায়নি। সংরক্ষিত তথ্য প্রদর্শিত হচ্ছে।'}</span>
+          <button
+            type="button"
+            onClick={() => refetchHome()}
+            className="underline font-semibold hover:opacity-80 cursor-pointer"
+          >
+            {'পুনরায় চেষ্টা করুন'}
+          </button>
+        </div>
+      )}
       {/* TOP SCROLLING LATEST NOTICE MARQUEE */}
       <div className="bg-[#102A78] dark:bg-[#0B173D] text-white border-b border-[#C4A449]/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-3">
@@ -928,49 +943,54 @@ export function HomePage() {
 
               <div className="bg-surface border border-border rounded-2xl p-5 space-y-2.5 text-xs sm:text-sm flex-1 shadow-xs">
                 <h3 className="text-sm sm:text-base font-semibold text-primary">যোগাযোগ ও অফিস সময়</h3>
-                <p className="flex items-start gap-2 text-foreground/85">
-                  <MapPin className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.address || profile?.address)) || SCHOOL_INFO.addressBn}</span>
-                </p>
-                <p className="flex items-start gap-2 text-foreground/85">
-                  <Clock className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{SCHOOL_INFO.officeHoursBn}</span>
-                </p>
-                <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-foreground/85 tabular-nums">
-                  <span className="inline-flex items-center gap-1.5">
-                    <Phone className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-                    {(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.phone || profile?.phone)) || SCHOOL_INFO.contactPlaceholders.officePhone}
-                  </span>
-                  <span className="inline-flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-                    {(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.email || profile?.email)) || SCHOOL_INFO.contactPlaceholders.email}
-                  </span>
-                </div>
+                {homeError ? (
+                  <p className="text-destructive text-xs">
+                    {'সার্ভার থেকে যোগাযোগের তথ্য লোড করা যায়নি।'}
+                  </p>
+                ) : (
+                  <>
+                    {(contactInfo?.address || profile?.address) && (
+                      <p className="flex items-start gap-2 text-foreground/85">
+                        <MapPin className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
+                        <span>{contactInfo?.address || profile?.address}</span>
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-foreground/85 tabular-nums">
+                      {(contactInfo?.phone || profile?.phone) && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Phone className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
+                          {contactInfo?.phone || profile?.phone}
+                        </span>
+                      )}
+                      {(contactInfo?.email || profile?.email) && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Mail className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
+                          {contactInfo?.email || profile?.email}
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
             </div>
 
-            <div className="lg:col-span-6 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col min-h-[300px] shadow-xs">
-              <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
-                <span className="text-xs sm:text-sm font-semibold text-primary">
-                  বিদ্যালয়ের অবস্থান (উপসী, নড়িয়া, শরীয়তপুর)
-                </span>
-                <a
-                  href={SCHOOL_INFO.mapCoordinates.directionsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs font-medium text-secondary hover:underline whitespace-nowrap"
-                >
-                  গুগল ম্যাপে দেখুন →
-                </a>
+            {!homeError && contactInfo?.mapUrl && (
+              <div className="lg:col-span-6 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col min-h-[300px] shadow-xs">
+                <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+                  <span className="text-xs sm:text-sm font-semibold text-primary">
+                    {'বিদ্যালয়ের অবস্থান'}
+                  </span>
+                  <a
+                    href={contactInfo.mapUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs font-medium text-secondary hover:underline whitespace-nowrap"
+                  >
+                    গুগল ম্যাপে দেখুন →
+                  </a>
+                </div>
               </div>
-              <iframe
-                title="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় মানচিত্র"
-                src={SCHOOL_INFO.mapCoordinates.embedUrl}
-                className="w-full flex-1 min-h-[250px] border-0"
-                loading="lazy"
-                referrerPolicy="no-referrer-when-downgrade"
-              />
-            </div>
+            )}
           </div>
         </section>
       </div>

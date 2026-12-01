@@ -6,15 +6,15 @@ import { SCHOOL_INFO } from '@/src/config/school';
 import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
 
 export function PublicFooter() {
-  const { data: layout } = useGetPublicWebsiteLayoutQuery();
+  const { data: layout, isError } = useGetPublicWebsiteLayoutQuery();
   const profile = layout?.schoolProfile;
   const contactInfo = layout?.contactInfo;
 
-  const isButphsProfile = profile?.eiin === SCHOOL_INFO.eiin;
-  const mottoBn = (isButphsProfile && profile?.motto) || SCHOOL_INFO.mottoBn;
-  const addressBn = (isButphsProfile && (contactInfo?.address || profile?.address)) || SCHOOL_INFO.addressBn;
-  const contactPhone = (isButphsProfile && (contactInfo?.phone || profile?.phone)) || SCHOOL_INFO.contactPlaceholders.officePhone;
-  const contactEmail = (isButphsProfile && (contactInfo?.email || profile?.email)) || SCHOOL_INFO.contactPlaceholders.email;
+  const mottoBn = profile?.motto || '';
+  const addressBn = contactInfo?.address || profile?.address || '';
+  const contactPhone = contactInfo?.phone || profile?.phone || '';
+  const contactEmail = contactInfo?.email || profile?.email || '';
+  const officeHoursBn = (contactInfo as { officeHours?: string | null } | null)?.officeHours || '';
 
   return (
     <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">
@@ -25,20 +25,27 @@ export function PublicFooter() {
             <div className="flex items-center gap-3">
               <img
                 src={SCHOOL_INFO.assets.logo}
-                alt="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় মনোগ্রাম"
+                alt="বিদ্যালয় মনোগ্রাম"
                 className="w-12 h-12 object-contain bg-white rounded-lg p-1 ring-1 ring-[#C4A449]/60 shrink-0"
               />
               <div>
-                <p className="text-sm font-semibold font-bn leading-snug">{(isButphsProfile && profile?.name) || SCHOOL_INFO.nameBn}</p>
-                <p className="text-xs text-white/75">{(isButphsProfile && profile?.nameEn) || SCHOOL_INFO.nameEn}</p>
+                <p className="text-sm font-semibold font-bn leading-snug">{profile?.name || SCHOOL_INFO.nameBn}</p>
+                <p className="text-xs text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
               </div>
             </div>
-            <p className="text-xs text-white/85 leading-relaxed font-bn">
-              {mottoBn} · স্থাপিতঃ {SCHOOL_INFO.establishedBn}
-            </p>
-            <p className="text-xs text-[#E2C15A] font-medium tabular-nums">
-              EIIN: {(isButphsProfile && profile?.eiin) || SCHOOL_INFO.eiin} · স্কুল কোড: {(isButphsProfile && profile?.schoolCode) || SCHOOL_INFO.schoolCode}
-            </p>
+            {mottoBn && (
+              <p className="text-xs text-white/85 leading-relaxed font-bn">
+                {mottoBn} {profile?.establishedYear ? `· স্থাপিতঃ ${profile.establishedYear}` : (!isError ? `· স্থাপিতঃ ${SCHOOL_INFO.establishedBn}` : '')}
+              </p>
+            )}
+            {!isError && (profile?.eiin || profile?.schoolCode) && (
+              <p className="text-xs text-[#E2C15A] font-medium tabular-nums">
+                {[
+                  profile?.eiin ? `EIIN: ${profile.eiin}` : null,
+                  profile?.schoolCode ? `স্কুল কোড: ${profile.schoolCode}` : null,
+                ].filter(Boolean).join(' · ')}
+              </p>
+            )}
           </div>
 
           {/* Academic Links */}
@@ -70,35 +77,55 @@ export function PublicFooter() {
           <div>
             <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ ও অফিস সময়</h3>
             <div className="space-y-2.5 text-xs text-white/85 leading-relaxed font-bn">
-              <p className="flex items-start gap-2">
-                <MapPin className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{addressBn}</span>
-              </p>
-              <p className="flex items-start gap-2">
-                <Clock className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{SCHOOL_INFO.officeHoursBn}</span>
-              </p>
-              <p className="flex items-center gap-2 tabular-nums">
-                <Phone className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
-                <span>{contactPhone}</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <Mail className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
-                <span>{contactEmail}</span>
-              </p>
+              {addressBn && (
+                <p className="flex items-start gap-2">
+                  <MapPin className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{addressBn}</span>
+                </p>
+              )}
+              {officeHoursBn && (
+                <p className="flex items-start gap-2">
+                  <Clock className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{officeHoursBn}</span>
+                </p>
+              )}
+              {contactPhone && (
+                <p className="flex items-center gap-2 tabular-nums">
+                  <Phone className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
+                  <span>{contactPhone}</span>
+                </p>
+              )}
+              {contactEmail && (
+                <p className="flex items-center gap-2">
+                  <Mail className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
+                  <span>{contactEmail}</span>
+                </p>
+              )}
+              {!addressBn && !contactPhone && !contactEmail && (
+                <p className="text-white/70">
+                  {isError ? 'সার্ভার থেকে যোগাযোগের তথ্য লোড করা যায়নি।' : 'যোগাযোগের তথ্য এখনো দেওয়া হয়নি।'}
+                </p>
+              )}
             </div>
           </div>
         </div>
 
         <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-white/75">
           <p className="font-bn text-center md:text-left">
-            © {new Date().getFullYear()} {SCHOOL_INFO.nameBn} ({SCHOOL_INFO.nameEn}). সর্বস্বত্ব সংরক্ষিত।
+            © {new Date().getFullYear()} {profile?.name || SCHOOL_INFO.nameBn}. সর্বস্বত্ব সংরক্ষিত।
           </p>
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-1.5">
-            <span className="tabular-nums text-white/70">
-              EIIN: {SCHOOL_INFO.eiin} · স্কুল কোড: {SCHOOL_INFO.schoolCode}
-            </span>
-            <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>
+            {!isError && (profile?.eiin || profile?.schoolCode) && (
+              <>
+                <span className="tabular-nums text-white/70">
+                  {[
+                    profile?.eiin ? `EIIN: ${profile.eiin}` : null,
+                    profile?.schoolCode ? `স্কুল কোড: ${profile.schoolCode}` : null,
+                  ].filter(Boolean).join(' · ')}
+                </span>
+                <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>
+              </>
+            )}
             <p className="font-bn text-white/80">
               ডিজাইন ও উন্নয়নে:{' '}
               <a

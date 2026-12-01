@@ -1,4 +1,8 @@
-export const SCHOOL_INFO = {
+/**
+ * Official immutable visual branding assets.
+ * Backend-owned fields (EIIN, schoolCode, address, phone, email, map) come from live API.
+ */
+export const IMMUTABLE_BRANDING = {
   nameEn: 'Bijhari Upashi Tara Prasanna High School',
   shortName: 'BUTPHS',
   nameBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
@@ -6,28 +10,6 @@ export const SCHOOL_INFO = {
   mottoEn: 'Education is Light · Knowledge is Power',
   established: '1898',
   establishedBn: '১৮৯৮ খ্রি.',
-  eiin: '113585',
-  schoolCode: '6102',
-  addressEn: 'Upashi, Naria, Shariatpur, Bangladesh',
-  addressBn: 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর, বাংলাদেশ',
-  officeHoursEn: 'Sunday–Thursday, 10:00 AM–5:00 PM',
-  officeHoursBn: 'রবিবার – বৃহস্পতিবার, সকাল ১০:০০ – বিকাল ৫:০০ (শুক্র ও শনিবার ছুটি)',
-  mapCoordinates: {
-    lat: 23.2958,
-    lng: 90.4116,
-    embedUrl:
-      'https://maps.google.com/maps?q=Bijhari%20Upashi%20Tara%20Prasanna%20High%20School%2C%20Upashi%2C%20Naria%2C%20Shariatpur&t=&z=15&ie=UTF8&iwloc=&output=embed',
-    directionsUrl:
-      'https://www.google.com/maps/search/?api=1&query=Bijhari+Upashi+Tara+Prasanna+High+School+Upashi+Naria+Shariatpur',
-  },
-  contactPlaceholders: {
-    officePhone: '+880 1711-000189',
-    academicPhone: '+880 1711-000190',
-    email: 'info@butphs.edu.bd',
-    paymentBankInfo: 'সোনালী ব্যাংক লিমিটেড, নড়িয়া শাখা · বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় তহবিল',
-    facebookUrl: '#official-facebook',
-    youtubeUrl: '#official-youtube',
-  },
   assets: {
     logo: '/assets/aistudio/image_3507846a.png',
     campusHero: '/images/bhs_new_campus_facade_1795245345055.jpg',
@@ -54,5 +36,30 @@ export const SCHOOL_INFO = {
     studentGirlSenior: '/images/student_girl_senior_portrait_1795432787131.jpg',
     studentBoyJunior: '/images/student_boy_junior_portrait_1795432872243.jpg',
     studentGirlJunior: '/images/student_girl_junior_portrait_1795432789911.jpg',
+  },
+} as const;
+
+/** @deprecated Use IMMUTABLE_BRANDING for visual assets; backend-owned institutional data must come from live APIs. */
+export const SCHOOL_INFO = {
+  ...IMMUTABLE_BRANDING,
+  eiin: '',
+  schoolCode: '',
+  addressEn: '',
+  addressBn: '',
+  officeHoursEn: '',
+  officeHoursBn: '',
+  mapCoordinates: {
+    lat: 23.2958,
+    lng: 90.4116,
+    embedUrl: '',
+    directionsUrl: '',
+  },
+  contactPlaceholders: {
+    officePhone: '',
+    academicPhone: '',
+    email: '',
+    paymentBankInfo: '',
+    facebookUrl: '#official-facebook',
+    youtubeUrl: '#official-youtube',
   },
 } as const;

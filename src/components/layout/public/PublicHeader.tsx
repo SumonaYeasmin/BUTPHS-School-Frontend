@@ -45,7 +45,8 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { SCHOOL_INFO } from '@/src/config/school';
+import { IMMUTABLE_BRANDING, SCHOOL_INFO } from '@/src/config/school';
+import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
 import { PUBLIC_NAV_GROUPS, type NavIconKey } from '@/src/constants/butphs-navigation';
 import { useAppSelector } from '@/src/store/hooks';
 
@@ -104,6 +105,9 @@ export function PublicHeader({
 }: PublicHeaderProps) {
   const pathname = usePathname() || '/';
   const auth = useAppSelector((s) => s.auth);
+  const { data: layout, isError: layoutError } = useGetPublicWebsiteLayoutQuery();
+  const profile = layout?.schoolProfile;
+  const contactInfo = layout?.contactInfo;
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>('about');
@@ -181,11 +185,17 @@ export function PublicHeader({
           </span>
           <div className="min-w-0">
             <span className="block text-[13px] sm:text-[15px] font-bold text-primary leading-tight truncate font-bn">
-              {SCHOOL_INFO.nameBn}
+              {profile?.name || IMMUTABLE_BRANDING.nameBn}
             </span>
-            <span className="hidden sm:block text-[11px] text-muted-foreground leading-tight truncate tabular-nums">
-              EIIN: {SCHOOL_INFO.eiin} · স্থাপিত {SCHOOL_INFO.establishedBn} · নড়িয়া, শরীয়তপুর
-            </span>
+            {!layoutError && (profile?.eiin || profile?.establishedYear || contactInfo?.address) && (
+              <span className="hidden sm:block text-[11px] text-muted-foreground leading-tight truncate tabular-nums">
+                {[
+                  profile?.eiin ? `EIIN: ${profile.eiin}` : null,
+                  profile?.establishedYear ? `স্থাপিত ${profile.establishedYear}` : null,
+                  contactInfo?.address || profile?.address || null,
+                ].filter(Boolean).join(' · ')}
+              </span>
+            )}
           </div>
         </Link>
 
@@ -366,10 +376,14 @@ export function PublicHeader({
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
         <div className="lg:hidden bg-surface text-foreground border-t border-border max-h-[calc(100vh-4.5rem)] overflow-y-auto shadow-xl">
-          <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-xs text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
-            <span>{SCHOOL_INFO.addressBn}</span>
-            <span className="tabular-nums text-primary font-semibold">EIIN: {SCHOOL_INFO.eiin}</span>
-          </div>
+          {!layoutError && (contactInfo?.address || profile?.address || profile?.eiin) && (
+            <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-xs text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
+              <span>{contactInfo?.address || profile?.address || ''}</span>
+              {profile?.eiin && (
+                <span className="tabular-nums text-primary font-semibold">EIIN: {profile.eiin}</span>
+              )}
+            </div>
+          )}
           <nav aria-label="মোবাইল নেভিগেশন" className="px-4 py-3 space-y-1">
             {onOpenSearch && (
               <button

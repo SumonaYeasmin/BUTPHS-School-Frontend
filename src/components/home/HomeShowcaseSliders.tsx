@@ -61,7 +61,7 @@ export function WhyStudyShowcaseSection() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
         <div className="space-y-1">
           <p className="text-xs font-semibold text-secondary tabular-nums">
-            আমাদের বৈশিষ্ট্য · স্থাপিত {SCHOOL_INFO.establishedBn} · EIIN {toBanglaDigits(SCHOOL_INFO.eiin)}
+            আমাদের বৈশিষ্ট্য · স্থাপিত {SCHOOL_INFO.establishedBn}
           </p>
           <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug">
             কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?
