@@ -87,7 +87,6 @@ const NAV_ICON_MAP: Record<NavIconKey, LucideIcon> = {
 function resolveDashboardPath(role?: string | null): string {
   if (role === 'TEACHER') return '/teacher/dashboard';
   if (role === 'PARENT') return '/parent/dashboard';
-  if (role === 'STUDENT') return '/student/dashboard';
   if (role === 'ACCOUNTANT') return '/accountant/dashboard';
   return '/admin';
 }
