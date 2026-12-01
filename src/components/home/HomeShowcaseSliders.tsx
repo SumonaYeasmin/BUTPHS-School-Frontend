@@ -16,6 +16,8 @@ import {
 import { SCHOOL_INFO } from '@/src/config/school';
 import type { InstitutionStar } from '@/src/data/institutionStars';
 import type { Staff } from '@/src/types/entities';
+import type { PublicStaffSummary } from '@/src/features/content/api/content.api';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import { toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 
 const WHY_STUDY_FEATURES = [
@@ -154,8 +156,8 @@ export function FacultyStaffSliderSection({
   teachers,
   staff,
 }: {
-  teachers: Staff[];
-  staff: Staff[];
+  teachers: (Staff | PublicStaffSummary)[];
+  staff: (Staff | PublicStaffSummary)[];
 }) {
   const [peopleTab, setPeopleTab] = useState<'teachers' | 'staff'>('teachers');
   const railRef = useRef<HTMLDivElement | null>(null);
@@ -270,7 +272,7 @@ export function FacultyStaffSliderSection({
               >
                 <div className="relative h-48 bg-surface-muted overflow-hidden">
                   <img
-                    src={teacher.photo || SCHOOL_INFO.assets.teacherMaleScience}
+                    src={resolveMediaUrl(teacher.photo) || SCHOOL_INFO.assets.teacherMaleScience}
                     alt={teacher.nameBn || teacher.name}
                     className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
                   />
@@ -292,7 +294,7 @@ export function FacultyStaffSliderSection({
                       {teacher.designation}
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate">
-                      {teacher.qualification || teacher.email}
+                      {teacher.qualification || ('department' in teacher ? teacher.department?.name : undefined) || teacher.email}
                     </p>
                   </div>
 
@@ -316,7 +318,7 @@ export function FacultyStaffSliderSection({
               >
                 <div className="relative h-48 bg-surface-muted overflow-hidden">
                   <img
-                    src={member.photo || SCHOOL_INFO.assets.staffOffice}
+                    src={resolveMediaUrl(member.photo) || SCHOOL_INFO.assets.staffOffice}
                     alt={member.nameBn || member.name}
                     className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
                   />

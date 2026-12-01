@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { Award, BookMarked, Calendar, CheckCircle2, Clock, Compass, HeartHandshake, MapPin, Mic, Music, Palette, Trophy, Users } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
 import { INSTITUTION_STARS, type StarFieldCategory } from '@/src/data/institutionStars';
+import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import { useState } from 'react';
 
 const ACTIVITY_ITEMS: Record<string, {
@@ -149,7 +151,20 @@ const CLUB_ITEMS: Record<string, {
 };
 
 export function ButphsActivityDetailView({ slug }: { slug: string }) {
-  const item = ACTIVITY_ITEMS[slug] || ACTIVITY_ITEMS.sports;
+  const { data: homeData } = useGetPublicWebsiteHomeQuery();
+  const base = ACTIVITY_ITEMS[slug] || ACTIVITY_ITEMS.sports;
+  const liveEvent = (homeData?.events ?? []).find(
+    (e) => e.id === slug || (e.category?.name ?? '').toLowerCase() === slug.toLowerCase(),
+  );
+  const item = liveEvent
+    ? {
+        ...base,
+        titleBn: liveEvent.title || base.titleBn,
+        descriptionBn: liveEvent.description || base.descriptionBn,
+        image: resolveMediaUrl(liveEvent.image) || base.image,
+        venueBn: liveEvent.venue || base.venueBn,
+      }
+    : base;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
       <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
@@ -185,7 +200,19 @@ export function ButphsActivityDetailView({ slug }: { slug: string }) {
 }
 
 export function ButphsClubDetailView({ slug }: { slug: string }) {
-  const club = CLUB_ITEMS[slug] || CLUB_ITEMS['debate-speech'];
+  const { data: homeData } = useGetPublicWebsiteHomeQuery();
+  const base = CLUB_ITEMS[slug] || CLUB_ITEMS['debate-speech'];
+  const liveEvent = (homeData?.events ?? []).find(
+    (e) => e.id === slug || (e.category?.name ?? '').toLowerCase() === slug.toLowerCase(),
+  );
+  const club = liveEvent
+    ? {
+        ...base,
+        titleBn: liveEvent.title || base.titleBn,
+        descriptionBn: liveEvent.description || base.descriptionBn,
+        image: resolveMediaUrl(liveEvent.image) || base.image,
+      }
+    : base;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
       <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
@@ -219,6 +246,7 @@ export function ButphsClubDetailView({ slug }: { slug: string }) {
 }
 
 export function ButphsStarsPage() {
+  const { data: homeData } = useGetPublicWebsiteHomeQuery();
   const [category, setCategory] = useState<StarFieldCategory>('ALL');
   const categories: StarFieldCategory[] = [
     'ALL',
@@ -227,9 +255,22 @@ export function ButphsStarsPage() {
     'প্রশাসন ও ব্যাংকিং',
     'শিক্ষা ও একাডেমিয়া',
   ];
+  const cmsStars = (homeData?.achievements ?? []).map((a) => ({
+    id: `cms-${a.id}`,
+    nameBn: a.personName || a.title,
+    sscBatchBn: a.batch || (a.achievedAt ? String(new Date(a.achievedAt).getFullYear()) : a.type),
+    groupBn: a.type,
+    fieldCategory: 'শিক্ষা ও একাডেমিয়া' as StarFieldCategory,
+    currentPositionBn: a.title,
+    organizationBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
+    quoteBn: a.description ?? '',
+    achievementBn: a.title,
+    photoUrl: resolveMediaUrl(a.image) || SCHOOL_INFO.assets.campusHero,
+  }));
+  const allStars = [...cmsStars, ...INSTITUTION_STARS];
   const filtered = category === 'ALL'
-    ? INSTITUTION_STARS
-    : INSTITUTION_STARS.filter((s) => s.fieldCategory === category);
+    ? allStars
+    : allStars.filter((s) => s.fieldCategory === category);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 font-bn">

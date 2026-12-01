@@ -37,9 +37,9 @@ import {
 } from '@/src/components/home/HomeShowcaseSliders';
 import { NoticeDocumentViewer } from '@/src/components/shared/NoticeDocumentViewer';
 import { useGetPublicNoticesQuery } from '@/src/features/notices/api/notices.api';
-import { useGetInstitutionProfileQuery } from '@/src/features/institution/api/institution.api';
-import { useGetBootstrapQuery } from '@/src/store/api';
+import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
 import { useGetPublicAcademicEventsQuery } from '@/src/services/academic/academic-event.api';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import {
   filterNoticesByTabAndQuery,
   formatBanglaCalendarTile,
@@ -187,9 +187,10 @@ const INSTITUTIONAL_ACHIEVEMENTS = [
 
 export function HomePage() {
   const { data: noticePage } = useGetPublicNoticesQuery({ limit: 25 });
-  const { data: profile } = useGetInstitutionProfileQuery();
-  const { data: bootstrap } = useGetBootstrapQuery();
+  const { data: homeData } = useGetPublicWebsiteHomeQuery();
   const { data: academicEvents = [] } = useGetPublicAcademicEventsQuery();
+  const profile = homeData?.schoolProfile;
+  const contactInfo = homeData?.contactInfo;
 
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
@@ -206,7 +207,7 @@ export function HomePage() {
     return () => window.clearInterval(timer);
   }, [sliderPaused, heroSlides.length]);
 
-  const publishedNotices = useMemo(() => noticePage?.items ?? [], [noticePage]);
+  const publishedNotices = useMemo(() => noticePage?.items ?? homeData?.notices ?? [], [noticePage, homeData?.notices]);
 
   const filteredNotices = useMemo(
     () => filterNoticesByTabAndQuery(publishedNotices, noticeTab, ''),
@@ -229,10 +230,7 @@ export function HomePage() {
 
   const shouldScrollNoticesVertically = filteredNotices.length >= 3;
 
-  const allStaff = useMemo(
-    () => (bootstrap?.staff ?? []).filter((s) => s.status === StaffStatus.ACTIVE),
-    [bootstrap?.staff]
-  );
+  const allStaff = useMemo(() => homeData?.staff ?? [], [homeData?.staff]);
 
   const activeTeachers = useMemo(
     () => allStaff.filter((s) => s.staffType === StaffType.TEACHER),
@@ -243,6 +241,9 @@ export function HomePage() {
     () => allStaff.filter((s) => s.staffType !== StaffType.TEACHER),
     [allStaff]
   );
+
+  const chairmanMsg = homeData?.leadershipMessages?.find((m) => m.type === 'CHAIRMAN');
+  const principalMsg = homeData?.leadershipMessages?.find((m) => m.type === 'PRINCIPAL');
 
   const headTeacher = useMemo(
     () =>
@@ -614,8 +615,8 @@ export function HomePage() {
               <article className="flex-1 bg-surface border border-border border-t-[3px] border-t-[#C4A449] rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
                 <div className="w-20 h-24 rounded-xl overflow-hidden bg-surface-muted border border-border shrink-0">
                   <img
-                    src={SCHOOL_INFO.assets.chairmanPortrait}
-                    alt="সভাপতি — পরিচালনা পর্ষদ"
+                    src={resolveMediaUrl(chairmanMsg?.photo) || SCHOOL_INFO.assets.chairmanPortrait}
+                    alt={`${chairmanMsg?.personName || 'সভাপতি'} — পরিচালনা পর্ষদ`}
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -623,12 +624,14 @@ export function HomePage() {
                   <div>
                     <p className="text-[11px] font-semibold text-secondary">সভাপতির বাণী</p>
                     <h3 className="text-sm sm:text-[15px] font-semibold text-primary leading-snug truncate">
-                      মোঃ সাইফুল ইসলাম
+                      {chairmanMsg?.personName || 'মোঃ সাইফুল ইসলাম'}
                     </h3>
-                    <p className="text-[11px] text-muted-foreground truncate">সভাপতি, বিদ্যালয় পরিচালনা পর্ষদ</p>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {chairmanMsg?.designation || 'সভাপতি, বিদ্যালয় পরিচালনা পর্ষদ'}
+                    </p>
                   </div>
                   <p className="text-xs text-foreground/85 leading-relaxed line-clamp-3">
-                    “১৮৯৮ সালে প্রতিষ্ঠিত এই ঐতিহ্যবাহী বিদ্যাপীঠকে আধুনিক ডিজিটাল ও নৈতিক শিক্ষার আদর্শ কেন্দ্র হিসেবে গড়ে তুলতে আমরা বদ্ধপরিকর।”
+                    “{chairmanMsg?.message || '১৮৯৮ সালে প্রতিষ্ঠিত এই ঐতিহ্যবাহী বিদ্যাপীঠকে আধুনিক ডিজিটাল ও নৈতিক শিক্ষার আদর্শ কেন্দ্র হিসেবে গড়ে তুলতে আমরা বদ্ধপরিকর।'}”
                   </p>
                   <div className="pt-1">
                     <Link
@@ -645,8 +648,8 @@ export function HomePage() {
               <article className="flex-1 bg-surface border border-border border-t-[3px] border-t-[#0074D9] rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
                 <div className="w-20 h-24 rounded-xl overflow-hidden bg-surface-muted border border-border shrink-0">
                   <img
-                    src={headTeacher?.photo || SCHOOL_INFO.assets.headTeacher}
-                    alt={`${headTeacher?.nameBn || headTeacher?.name || 'প্রধান শিক্ষক'} — প্রধান শিক্ষক`}
+                    src={resolveMediaUrl(principalMsg?.photo || headTeacher?.photo) || SCHOOL_INFO.assets.headTeacher}
+                    alt={`${principalMsg?.personName || headTeacher?.nameBn || headTeacher?.name || 'প্রধান শিক্ষক'} — প্রধান শিক্ষক`}
                     className="w-full h-full object-cover object-top"
                   />
                 </div>
@@ -654,14 +657,14 @@ export function HomePage() {
                   <div>
                     <p className="text-[11px] font-semibold text-secondary">প্রধান শিক্ষকের বাণী</p>
                     <h3 className="text-sm sm:text-[15px] font-semibold text-primary leading-snug truncate">
-                      {headTeacher?.nameBn || headTeacher?.name || 'প্রধান শিক্ষক'}
+                      {principalMsg?.personName || headTeacher?.nameBn || headTeacher?.name || 'প্রধান শিক্ষক'}
                     </h3>
                     <p className="text-[11px] text-muted-foreground truncate">
-                      {headTeacher?.designation || 'প্রধান শিক্ষক, বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+                      {principalMsg?.designation || headTeacher?.designation || 'প্রধান শিক্ষক, বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
                     </p>
                   </div>
                   <p className="text-xs text-foreground/85 leading-relaxed line-clamp-3">
-                    “শিক্ষার্থীদের সুপ্ত প্রতিভা বিকাশ, নিয়মিত পাঠদান ও আধুনিক প্রযুক্তির সমন্বয়ে মানবিক ও দক্ষ নাগরিক গড়ে তোলাই আমাদের মূল লক্ষ্য।”
+                    “{principalMsg?.message || 'শিক্ষার্থীদের সুপ্ত প্রতিভা বিকাশ, নিয়মিত পাঠদান ও আধুনিক প্রযুক্তির সমন্বয়ে মানবিক ও দক্ষ নাগরিক গড়ে তোলাই আমাদের মূল লক্ষ্য।'}”
                   </p>
                   <div className="pt-1 flex items-center justify-between gap-2">
                     <Link
@@ -927,7 +930,7 @@ export function HomePage() {
                 <h3 className="text-sm sm:text-base font-semibold text-primary">যোগাযোগ ও অফিস সময়</h3>
                 <p className="flex items-start gap-2 text-foreground/85">
                   <MapPin className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{(profile?.eiin === SCHOOL_INFO.eiin && profile?.address) || SCHOOL_INFO.addressBn}</span>
+                  <span>{(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.address || profile?.address)) || SCHOOL_INFO.addressBn}</span>
                 </p>
                 <p className="flex items-start gap-2 text-foreground/85">
                   <Clock className="w-4 h-4 text-secondary shrink-0 mt-0.5" aria-hidden="true" />
@@ -936,11 +939,11 @@ export function HomePage() {
                 <div className="flex flex-wrap gap-x-5 gap-y-1.5 pt-1 text-foreground/85 tabular-nums">
                   <span className="inline-flex items-center gap-1.5">
                     <Phone className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-                    {(profile?.eiin === SCHOOL_INFO.eiin && profile?.phone) || SCHOOL_INFO.contactPlaceholders.officePhone}
+                    {(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.phone || profile?.phone)) || SCHOOL_INFO.contactPlaceholders.officePhone}
                   </span>
                   <span className="inline-flex items-center gap-1.5">
                     <Mail className="w-3.5 h-3.5 text-secondary" aria-hidden="true" />
-                    {(profile?.eiin === SCHOOL_INFO.eiin && profile?.email) || SCHOOL_INFO.contactPlaceholders.email}
+                    {(profile?.eiin === SCHOOL_INFO.eiin && (contactInfo?.email || profile?.email)) || SCHOOL_INFO.contactPlaceholders.email}
                   </span>
                 </div>
               </div>

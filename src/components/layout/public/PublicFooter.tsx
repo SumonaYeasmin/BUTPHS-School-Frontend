@@ -3,16 +3,18 @@
 import Link from 'next/link';
 import { Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
-import { useGetInstitutionProfileQuery } from '@/src/features/institution/api/institution.api';
+import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
 
 export function PublicFooter() {
-  const { data: profile } = useGetInstitutionProfileQuery();
+  const { data: layout } = useGetPublicWebsiteLayoutQuery();
+  const profile = layout?.schoolProfile;
+  const contactInfo = layout?.contactInfo;
 
   const isButphsProfile = profile?.eiin === SCHOOL_INFO.eiin;
   const mottoBn = (isButphsProfile && profile?.motto) || SCHOOL_INFO.mottoBn;
-  const addressBn = (isButphsProfile && profile?.address) || SCHOOL_INFO.addressBn;
-  const contactPhone = (isButphsProfile && profile?.phone) || SCHOOL_INFO.contactPlaceholders.officePhone;
-  const contactEmail = (isButphsProfile && profile?.email) || SCHOOL_INFO.contactPlaceholders.email;
+  const addressBn = (isButphsProfile && (contactInfo?.address || profile?.address)) || SCHOOL_INFO.addressBn;
+  const contactPhone = (isButphsProfile && (contactInfo?.phone || profile?.phone)) || SCHOOL_INFO.contactPlaceholders.officePhone;
+  const contactEmail = (isButphsProfile && (contactInfo?.email || profile?.email)) || SCHOOL_INFO.contactPlaceholders.email;
 
   return (
     <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">

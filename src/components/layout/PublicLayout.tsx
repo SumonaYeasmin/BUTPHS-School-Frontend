@@ -5,8 +5,11 @@ import { useRouter, usePathname } from 'next/navigation';
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks';
 import { toggleTheme } from '@/src/store/slices/uiSlice';
 import { useGetPublicNoticesQuery } from '@/src/features/notices/api/notices.api';
-import { useGetBootstrapQuery } from '@/src/store/api';
-import { NoticeStatus, StaffStatus } from '@/src/types/enums';
+import {
+  useGetPublicWebsiteLayoutQuery,
+  useGetPublicWebsiteTeachersQuery,
+} from '@/src/store/api';
+import { NoticeStatus } from '@/src/types/enums';
 import { PublicHeader } from './public/PublicHeader';
 import { PublicFooter } from './public/PublicFooter';
 import { NoticeTickerBar } from './public/NoticeTickerBar';
@@ -26,7 +29,8 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { data: db } = useGetBootstrapQuery();
+  const { data: layout } = useGetPublicWebsiteLayoutQuery();
+  const { data: teacherData } = useGetPublicWebsiteTeachersQuery(undefined, { skip: !searchOpen });
   const { data: noticePage } = useGetPublicNoticesQuery({ limit: 20 });
   const publicNotices = noticePage?.items;
 
@@ -92,13 +96,12 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       )
       .slice(0, 4);
 
-    const staff = (db?.staff ?? [])
+    const staff = (teacherData?.teachers ?? [])
       .filter(
         (s) =>
-          s.status === StaffStatus.ACTIVE &&
-          (s.name.toLowerCase().includes(q) ||
-            (s.nameBn?.toLowerCase().includes(q) ?? false) ||
-            s.designation.toLowerCase().includes(q))
+          s.name.toLowerCase().includes(q) ||
+          (s.nameBn?.toLowerCase().includes(q) ?? false) ||
+          s.designation.toLowerCase().includes(q)
       )
       .slice(0, 4)
       .map((s) => ({
@@ -107,43 +110,13 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         designation: s.designation,
       }));
 
-    const matchedClasses = (db?.classes ?? [])
-      .filter(
-        (c) =>
-          c.isActive &&
-          (c.name.toLowerCase().includes(q) || (c.nameBn?.toLowerCase().includes(q) ?? false))
-      )
-      .slice(0, 3)
-      .map((c) => ({
-        id: `cls-${c.id}`,
-        label: c.nameBn || c.name,
-        meta: 'শ্রেণি',
-        to: '/academics/classes',
-      }));
-
-    const matchedSubjects = (db?.subjects ?? [])
-      .filter(
-        (s) =>
-          s.isActive &&
-          (s.name.toLowerCase().includes(q) ||
-            (s.nameBn?.toLowerCase().includes(q) ?? false) ||
-            (s.officialCode?.toLowerCase().includes(q) ?? false))
-      )
-      .slice(0, 4)
-      .map((s) => ({
-        id: `sub-${s.id}`,
-        label: s.nameBn || s.name,
-        meta: s.officialCode ? `বিষয় কোড: ${s.officialCode}` : 'পাঠ্যবিষয়',
-        to: '/academics/subjects',
-      }));
-
     return {
       shortcuts,
       notices,
       staff,
-      academics: [...matchedClasses, ...matchedSubjects],
+      academics: [] as { id: string; label: string; meta: string; to: string }[],
     };
-  }, [searchQuery, publicNotices, db?.staff, db?.classes, db?.subjects, tickerNotices]);
+  }, [searchQuery, publicNotices, teacherData?.teachers, tickerNotices]);
 
   const hasAnySearchResult =
     searchResults.shortcuts.length > 0 ||
