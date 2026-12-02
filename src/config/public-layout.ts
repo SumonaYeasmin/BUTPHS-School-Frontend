@@ -9,8 +9,8 @@ interface PublicLayoutIdentity {
   eiin?: string;
   schoolCode?: string;
   address?: string;
-  phone: { value: string; example?: true };
-  email: { value: string; example?: true };
+  phone?: { value: string; example?: true };
+  email?: { value: string; example?: true };
   officialWebsite: string;
 }
 
@@ -23,7 +23,7 @@ export const publicLayoutIdentity: PublicLayoutIdentity = {
   eiin: '113585',
   schoolCode: '6102',
   address: 'ডাকঘর উপসী, উপজেলা নড়িয়া, জেলা শরীয়তপুর',
-  phone: { value: '+880 1XXXXXXXXX', example: true },
-  email: { value: 'office@example.org', example: true },
+  phone: { value: '+8801716868569' },
+  email: { value: 'butphs113585@gmail.com' },
   officialWebsite: 'https://deb113585.dhakaeducationboard.gov.bd/',
 };

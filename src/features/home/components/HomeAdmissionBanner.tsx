@@ -51,7 +51,7 @@ export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerPro
         referrerPolicy="no-referrer"
         className="absolute inset-0 w-full h-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#062313]/94 via-[#08351C]/84 to-[#062313]/68" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#081642]/95 via-[#102A78]/85 to-[#081642]/70 border border-[#C4A449]/35 rounded-2xl" />
 
       <div className="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
         <div className="lg:col-span-7 space-y-3.5">

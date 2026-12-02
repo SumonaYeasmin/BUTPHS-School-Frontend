@@ -307,21 +307,18 @@ export function PageHeader({
     description ?? (subtitleBn || subtitleEn);
 
   return (
-    <div className="relative bg-gradient-to-b from-surface via-surface to-surface-muted/60 border-b border-border rounded-t-xl pb-5 pt-4 px-4 sm:px-6 mb-2">
-      <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-secondary to-accent rounded-t-xl" aria-hidden="true" />
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-primary tracking-tight font-bn">
-            {resolvedTitle}
-          </h1>
-          {resolvedDescription && (
-            <p className="text-sm sm:text-base text-muted-foreground mt-1.5 max-w-2xl leading-relaxed font-bn">
-              {resolvedDescription}
-            </p>
-          )}
-        </div>
-        {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-5 border-b border-border">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight font-bn">
+          {resolvedTitle}
+        </h1>
+        {resolvedDescription && (
+          <p className="text-base text-muted-foreground mt-1.5 max-w-2xl leading-relaxed font-bn">
+            {resolvedDescription}
+          </p>
+        )}
       </div>
+      {actions && <div className="flex flex-wrap items-center gap-2 shrink-0">{actions}</div>}
     </div>
   );
 }

@@ -35,16 +35,26 @@ import { buildDefaultAdmissionValues } from '@/src/features/admission/mappers';
 export function AdmissionOverviewPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
   if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
-  if (isError || !db || !db.admissionContent) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
+  if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
   const adm = db.admissionContent;
-  const isAdmissionOpen = (adm.admissionStatus ?? 'OPEN') === 'OPEN';
+  if (!adm?.isPublished) {
+    return (
+      <div className="mx-auto max-w-[1440px] space-y-4 px-4 py-10 sm:px-6">
+        <PageHeader title="ভর্তি তথ্য" description="বর্তমানে কোনো ভর্তি কার্যক্রম প্রকাশিত নেই।" />
+        <Link href="/admission/status" className="font-semibold text-secondary hover:underline">
+          জমা দেওয়া আবেদনের অবস্থা দেখুন
+        </Link>
+      </div>
+    );
+  }
+  const isAdmissionOpen = adm.admissionStatus === 'OPEN';
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-8">
       <PageHeader
         title={adm.bannerTitle || adm.title}
-        description={`${adm.schoolNameBn} · ${'শিক্ষাবর্ষ:'} ${adm.academicSession}`}
+        description={[adm.schoolNameBn, adm.academicSession ? `শিক্ষাবর্ষ ${adm.academicSession}` : null, adm.eligibleClasses].filter(Boolean).join(' · ')}
         actions={
           <>
             {isAdmissionOpen && (

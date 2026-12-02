@@ -36,7 +36,7 @@ import { useCreateNoticeMutation, useGetAdminNoticesQuery, useGetAdminNoticeDocu
 import { noticeSchema } from '@/src/features/notices/schemas';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { exportToCsv, triggerPrint } from '@/src/lib/utils/cn';
-import { LoadingSkeleton, PageHeader } from '@/src/components/shared/Feedback';
+import { ConfirmationDialog, LoadingSkeleton, PageHeader } from '@/src/components/shared/Feedback';
 import { CommonProfilePanel } from '@/src/components/shared/CommonProfilePanel';
 import {
   NoticeDocumentModal,
@@ -77,6 +77,7 @@ export function AdminNoticesAndEventsPage({
   const { data: db, isLoading } = useGetAdminCmsBundleQuery(undefined, { skip: tab === 'notices' });
   const [composerOpen, setComposerOpen] = useState(openComposer);
   const [viewerNotice, setViewerNotice] = useState<Notice | null>(null);
+  const [noticeToDelete, setNoticeToDelete] = useState<Notice | null>(null);
 
   // News / Event / Career CRUD modal state
   const [newsModalOpen, setNewsModalOpen] = useState(false);
@@ -148,6 +149,19 @@ export function AdminNoticesAndEventsPage({
   };
 
   const [deleteNotice, { isLoading: deletingNotice }] = useDeleteNoticeMutation();
+
+  const confirmNoticeDeletion = async () => {
+    if (!noticeToDelete || deletingNotice) return;
+    try {
+      await deleteNotice(noticeToDelete.id).unwrap();
+      setNoticeToDelete(null);
+      toast.success('নোটিশ মুছে ফেলা হয়েছে।');
+    } catch (error) {
+      toast.error((error as { data?: { message?: string }; message?: string }).data?.message
+        ?? (error as { message?: string }).message
+        ?? 'নোটিশ মুছে ফেলা যায়নি।');
+    }
+  };
   const [updateNotice, { isLoading: updatingNotice }] = useUpdateNoticeMutation();
   const [editingNotice, setEditingNotice] = useState<Notice | null>(null);
   const editingNoticeId = editingNotice?.id;
@@ -522,15 +536,7 @@ export function AdminNoticesAndEventsPage({
                           {'সম্পাদনা'}
                         </Button>
                           <Button type="button" variant="ghost" size="sm" disabled={deletingNotice}
-                            onClick={async () => {
-                              if (!n.deletionPending && !window.confirm('নোটিস ও সংযুক্ত ফাইল মুছে ফেলবেন?')) return;
-                              try {
-                                await deleteNotice(n.id).unwrap();
-                                toast.success('নোটিস মুছে ফেলা হয়েছে।');
-                              } catch (error) {
-                                toast.error((error as { message?: string }).message ?? 'Could not delete the notice.');
-                              }
-                            }}>
+                            onClick={() => setNoticeToDelete(n)}>
                             <Trash2 className="h-4 w-4" />
                             {n.deletionPending ? 'আবার চেষ্টা করুন' : 'মুছুন'}
                           </Button>
@@ -1061,6 +1067,17 @@ export function AdminNoticesAndEventsPage({
           </div>
         </form>
       </Modal>
+
+      <ConfirmationDialog
+        open={Boolean(noticeToDelete)}
+        onClose={() => { if (!deletingNotice) setNoticeToDelete(null); }}
+        onConfirm={() => void confirmNoticeDeletion()}
+        title="নোটিশ মুছে ফেলবেন?"
+        description={noticeToDelete ? `“${noticeToDelete.title}” এবং এর সংযুক্ত ফাইল মুছে যাবে।` : ''}
+        confirmLabel={deletingNotice ? 'মুছে ফেলা হচ্ছে…' : 'মুছে ফেলুন'}
+        destructive
+        loading={deletingNotice}
+      />
 
       <NoticeDocumentModal
         notice={viewerNotice}

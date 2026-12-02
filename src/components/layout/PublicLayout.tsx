@@ -27,7 +27,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const { data: teacherData } = useGetPublicWebsiteTeachersQuery(undefined, { skip: !searchOpen });
-  const { data: noticePage, isError: noticesError, refetch: refetchNotices } = useGetPublicNoticesQuery({ limit: 20 });
+  const { data: noticePage, isError: noticesError, refetch: refetchNotices } = useGetPublicNoticesQuery({ limit: 20 }, { skip: isHome && !searchOpen });
   const publicNotices = noticePage?.items;
 
   // Close quick search on navigation

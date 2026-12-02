@@ -5,13 +5,17 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Briefcase,
   ChevronLeft,
   ChevronRight,
+  Compass,
+  Cpu,
+  FileCheck,
   GraduationCap,
   Landmark,
-  FlaskConical,
-  ShieldCheck,
+  ScanLine,
+  Smartphone,
 } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
 import { safeWebsiteUrl } from '@/src/lib/website-url';
@@ -23,47 +27,87 @@ import { toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 
 const WHY_STUDY_FEATURES = [
   {
-    codeBn: '১৮৯৮',
-    labelBn: 'ঐতিহ্য ও ভিত্তি',
-    titleBn: '১২৮+ বছরের গৌরবময় ঐতিহ্য ও নির্ভরযোগ্যতা',
-    descBn:
-      '১৮৯৮ সাল থেকে উপসী, নড়িয়া ও শরীয়তপুর অঞ্চলে মানসম্মত, শৃঙ্খলাবদ্ধ ও নৈতিক মাধ্যমিক শিক্ষার নিরবচ্ছিন্ন ধারা।',
+    labelBn: 'ঐতিহ্য ও ইতিহাস',
+    titleBn: '১৮৯৮ সালে প্রতিষ্ঠিত ঐতিহ্যবাহী বিদ্যাপীঠ',
+    descBn: 'শতাধিক বছরের গৌরবময় পথচলা, নৈতিক শিক্ষা ও মানবিক মূল্যবোধের সমন্বয়।',
+    href: '/about/history',
     icon: Landmark,
   },
   {
-    codeBn: '২৪+ জন',
-    labelBn: 'দক্ষ শিক্ষকমণ্ডলী',
-    titleBn: 'বিষয়ভিত্তিক অভিজ্ঞ শিক্ষক ও নিবিড় মূল্যায়ন',
-    descBn:
-      'স্নাতকোত্তর ও বি.এড প্রশিক্ষিত শিক্ষকদের প্রত্যক্ষ তত্ত্বাবধান, সাপ্তাহিক পরীক্ষা ও বোর্ড পরীক্ষার বিশেষ প্রস্তুতি।',
+    labelBn: 'শিক্ষক ও পাঠদান',
+    titleBn: 'অভিজ্ঞ ও নিবেদিত শিক্ষকমণ্ডলী',
+    descBn: 'বিষয়ভিত্তিক দক্ষ শিক্ষক, শ্রেণিভিত্তিক পাঠ্যসূচি ও নিয়মিত মূল্যায়ন ব্যবস্থা।',
+    href: '/about/teachers',
     icon: GraduationCap,
   },
   {
-    codeBn: 'ল্যাব ও স্মার্ট',
-    labelBn: 'আধুনিক অবকাঠামো',
-    titleBn: 'সমৃদ্ধ বিজ্ঞান গবেষণাগার, আইসিটি ল্যাব ও গ্রন্থাগার',
-    descBn:
-      'পদার্থ, রসায়ন ও জীববিজ্ঞানের ব্যবহারিক ক্লাস, ডিজিটাল কম্পিউটার ল্যাব, মাল্টিমিডিয়া শ্রেণিকক্ষ ও ৩,৫০০+ বইয়ের লাইব্রেরি।',
-    icon: FlaskConical,
+    labelBn: 'সহশিক্ষা ও ক্লাব',
+    titleBn: 'ক্রীড়া, বিতর্ক, স্কাউট ও সাংস্কৃতিক চর্চা',
+    descBn: 'পাঠ্যবইয়ের পাশাপাশি নেতৃত্ব, সৃজনশীলতা ও দলগত শৃঙ্খলা গঠনের সুযোগ।',
+    href: '/co-curricular',
+    icon: Compass,
   },
   {
-    codeBn: 'স্মার্ট নিরাপত্তা',
-    labelBn: 'ডিজিটাল নিরাপত্তা',
-    titleBn: 'স্মার্ট গেট হাজিরা, তাৎক্ষণিক এসএমএস ও অভিভাবক পোর্টাল',
-    descBn:
-      'প্রবেশ ও প্রস্থানে স্বয়ংক্রিয় অভিভাবক এসএমএস, অনলাইন ফলাফল ও নিরাপদ সহশিক্ষা পরিবেশে পূর্ণাঙ্গ বিকাশ।',
-    icon: ShieldCheck,
+    labelBn: 'ডিজিটাল শিক্ষা সেবা',
+    titleBn: 'অনলাইন ফলাফল, রুটিন ও নোটিশ বোর্ড',
+    descBn: 'শিক্ষার্থী ও অভিভাবকদের জন্য ডিজিটাল ফলাফল, রুটিন ও তাৎক্ষণিক তথ্যসেবা।',
+    href: '/academics/results',
+    icon: BookOpen,
   },
 ];
 
-export function WhyStudyShowcaseSection() {
+const RFID_WORKFLOW_STEPS = [
+  {
+    id: 1,
+    stepBn: '১',
+    titleBn: '১. RFID কার্ড স্ক্যান',
+    subtitleBn: 'প্রবেশ ও প্রস্থান',
+    noteBn: 'শিক্ষার্থীর RFID স্মার্ট কার্ড স্ক্যান হলে সিস্টেম কার্ড ও শিক্ষার্থীর পরিচয় যাচাই করে প্রবেশ বা প্রস্থানের তথ্য গ্রহণ করে।',
+    icon: ScanLine,
+  },
+  {
+    id: 2,
+    stepBn: '২',
+    titleBn: '২. ডিজিটাল হাজিরা রেকর্ড',
+    subtitleBn: 'সিস্টেমে নথিভুক্ত',
+    noteBn: 'যাচাইকৃত স্ক্যান থেকে তারিখ, সময় ও প্রবেশ/প্রস্থানের ধরন অনুযায়ী ডিজিটাল হাজিরা রেকর্ড তৈরি হয়।',
+    icon: Cpu,
+  },
+  {
+    id: 3,
+    stepBn: '৩',
+    titleBn: '৩. অভিভাবক SMS আপডেট',
+    subtitleBn: 'নিবন্ধিত মোবাইল নম্বরে',
+    noteBn: 'সংশ্লিষ্ট SMS সেটিং সক্রিয় থাকলে হাজিরা, অনুপস্থিতি বা দেরির তথ্য নিবন্ধিত অভিভাবকের মোবাইল নম্বরে পাঠানোর প্রক্রিয়া চালু হয়।',
+    icon: Smartphone,
+  },
+  {
+    id: 4,
+    stepBn: '৪',
+    titleBn: '৪. পোর্টালে উপস্থিতির তথ্য',
+    subtitleBn: 'রেকর্ড ও পর্যবেক্ষণ',
+    noteBn: 'অনুমোদিত অভিভাবক ও শিক্ষক পোর্টাল থেকে শিক্ষার্থীর উপস্থিতির ইতিহাস ও সংশ্লিষ্ট রেকর্ড পর্যবেক্ষণ করতে পারেন।',
+    icon: FileCheck,
+  },
+];
+
+export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
+  const displayMotto = motto?.trim() || SCHOOL_INFO.mottoBn;
+  const [activeRfidStep, setActiveRfidStep] = useState(0);
+  const [isRfidPaused, setIsRfidPaused] = useState(false);
+
+  useEffect(() => {
+    if (isRfidPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => {
+      setActiveRfidStep((prev) => (prev + 1) % RFID_WORKFLOW_STEPS.length);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [isRfidPaused]);
+
   return (
-    <section id="why-study-butphs" className="scroll-mt-24 space-y-5">
+    <section id="why-study-butphs" className="scroll-mt-24 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
         <div className="space-y-1">
-          <p className="text-sm font-semibold text-secondary tabular-nums">
-            আমাদের বৈশিষ্ট্য · স্থাপিত {SCHOOL_INFO.establishedBn}
-          </p>
           <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
             কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?
           </h2>
@@ -78,10 +122,10 @@ export function WhyStudyShowcaseSection() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden bg-[#102A78] min-h-[300px] sm:min-h-[360px] flex flex-col justify-end border border-[#C4A449]/35">
+        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden bg-[#102A78] min-h-[260px] flex flex-col justify-end border border-[#C4A449]/35">
           <img
             src={SCHOOL_INFO.assets.classroomStudy}
-            alt="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ের আধুনিক স্মার্ট শ্রেণিকক্ষে পাঠদান"
+            alt=""
             className="absolute inset-0 w-full h-full object-cover object-center"
           />
           <div
@@ -90,7 +134,7 @@ export function WhyStudyShowcaseSection() {
           />
           <div className="relative z-10 p-6 sm:p-7 space-y-3 text-white">
             <p className="text-sm font-semibold text-[#E2C15A] tabular-nums">
-              {SCHOOL_INFO.mottoBn}
+              {displayMotto}
             </p>
             <h3 className="text-lg sm:text-xl font-semibold leading-snug">
               নৈতিক মূল্যবোধ, আধুনিক বিজ্ঞান ও ডিজিটাল শিক্ষার সমন্বয়
@@ -98,55 +142,133 @@ export function WhyStudyShowcaseSection() {
             <p className="text-sm text-white/85 leading-relaxed">
               প্রতিটি শিক্ষার্থীর মেধা, শৃঙ্খলা ও সৃজনশীলতা বিকাশে অভিভাবক ও শিক্ষকদের যৌথ প্রচেষ্টায় আমরা গড়ি আলোকিত ভবিষ্যৎ।
             </p>
-            <div className="pt-2 flex flex-wrap gap-2.5">
-              <Link
-                href="/others/online-admission"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-lg transition-colors"
-              >
-                <span>ভর্তি আবেদন ২০২৭</span>
-                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-              </Link>
-              <Link
-                href="/academics/results"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg transition-colors"
-              >
-                <span>এসএসসি ফলাফল</span>
-              </Link>
-            </div>
           </div>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-1 gap-3.5 content-between">
+        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
           {WHY_STUDY_FEATURES.map((feat) => {
             const Icon = feat.icon;
             return (
-              <article
-                key={feat.titleBn}
-                className="group bg-surface border border-border hover:border-secondary rounded-2xl p-4 sm:p-5 flex items-start gap-4 transition-all duration-200 hover:shadow-sm"
+              <Link
+                key={feat.href}
+                href={feat.href}
+                className="group bg-surface border border-border hover:border-secondary rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
               >
-                <div className="w-16 h-16 rounded-xl bg-[#0074D9]/[0.09] border border-[#0074D9]/25 text-[#102A78] dark:text-[#38A3FF] group-hover:bg-[#102A78] group-hover:text-white flex flex-col items-center justify-center shrink-0 transition-colors px-1 text-center">
-                  <Icon className="w-4 h-4 mb-1" aria-hidden="true" />
-                  <span className="text-[10.5px] font-bold leading-none tabular-nums">
-                    {feat.codeBn}
-                  </span>
-                </div>
-
-                <div className="flex-1 min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug">
-                      {feat.titleBn}
-                    </h3>
-                    <span className="text-sm font-semibold text-secondary whitespace-nowrap">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="w-11 h-11 rounded-xl bg-[#0074D9]/[0.09] border border-[#0074D9]/25 text-[#102A78] dark:text-[#38A3FF] group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                      <Icon className="size-5" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs font-semibold text-secondary whitespace-nowrap">
                       {feat.labelBn}
                     </span>
                   </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {feat.descBn}
-                  </p>
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug">
+                      {feat.titleBn}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {feat.descBn}
+                    </p>
+                  </div>
                 </div>
-              </article>
+
+                <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:text-secondary transition-colors">
+                  <span>বিস্তারিত দেখুন</span>
+                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </span>
+              </Link>
             );
           })}
+        </div>
+      </div>
+
+      {/* Digital Attendance & Guardian Notification Workflow */}
+      <div
+        onMouseEnter={() => setIsRfidPaused(true)}
+        onMouseLeave={() => setIsRfidPaused(false)}
+        className="bg-surface border border-border rounded-2xl p-5 sm:p-7 space-y-6 shadow-xs"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <span className="inline-flex items-center gap-2 text-primary dark:text-[#38A3FF] font-bold text-sm sm:text-base tracking-wide">
+              <span className="w-6 h-0.5 rounded-full bg-[#C4A449]" aria-hidden="true" />
+              {'ডিজিটাল হাজিরা ও অভিভাবক সংযোগ'}
+            </span>
+            <h3 className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight mt-1.5">
+              {'কার্ড স্ক্যান থেকে পোর্টাল—ডিজিটাল হাজিরার সম্পূর্ণ প্রক্রিয়া'}
+            </h3>
+            <p className="text-sm sm:text-base text-muted-foreground mt-1 max-w-2xl leading-relaxed">
+              {'RFID-ভিত্তিক হাজিরা ব্যবস্থায় একটি স্ক্যান কীভাবে যাচাই, রেকর্ড, SMS এবং পোর্টাল পর্যবেক্ষণের ধাপে এগোয় তা দেখুন।'}
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:underline whitespace-nowrap shrink-0"
+          >
+            <span>{'অভিভাবক ও শিক্ষক পোর্টাল'}</span>
+            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {RFID_WORKFLOW_STEPS.map((step, idx) => {
+            const StepIcon = step.icon;
+            const isActive = activeRfidStep === idx;
+            return (
+              <button
+                key={step.id}
+                type="button"
+                onClick={() => {
+                  setActiveRfidStep(idx);
+                  setIsRfidPaused(false);
+                }}
+                className={`relative p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3.5 cursor-pointer group ${
+                  isActive
+                    ? 'bg-[#102A78]/[0.07] dark:bg-[#38A3FF]/15 border-[#102A78] dark:border-[#38A3FF] shadow-xs'
+                    : 'bg-surface-muted/60 hover:bg-surface border-border hover:border-secondary'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div
+                    className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
+                      isActive
+                        ? 'bg-[#102A78] text-white'
+                        : 'bg-[#0074D9]/[0.1] text-[#102A78] dark:text-[#38A3FF] group-hover:bg-[#102A78] group-hover:text-white'
+                    }`}
+                  >
+                    <StepIcon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <span
+                    className={`text-sm font-bold px-3 py-1 rounded-full border ${
+                      isActive
+                        ? 'bg-[#102A78] text-[#E2C15A] border-[#C4A449]/40'
+                        : 'bg-surface text-foreground/80 border-border'
+                    }`}
+                  >
+                    {`ধাপ ${step.stepBn}`}
+                  </span>
+                </div>
+                <div>
+                  <p className={`text-base font-bold leading-tight ${isActive ? 'text-primary dark:text-[#38A3FF]' : 'text-foreground'}`}>
+                    {step.titleBn}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1 font-medium">
+                    {step.subtitleBn}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="bg-surface-muted/80 border border-border rounded-xl p-4 text-center text-sm sm:text-base text-foreground flex flex-col sm:flex-row items-center justify-center gap-2 shadow-2xs">
+          <span className="font-bold text-primary dark:text-[#38A3FF] text-base whitespace-nowrap">
+            {`ধাপ ${RFID_WORKFLOW_STEPS[activeRfidStep].stepBn} —`}
+          </span>
+          <span className="text-foreground/90 text-base leading-relaxed">
+            {RFID_WORKFLOW_STEPS[activeRfidStep].noteBn}
+          </span>
         </div>
       </div>
     </section>
@@ -272,17 +394,17 @@ export function FacultyStaffSliderSection({
                 className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="relative h-48 bg-surface-muted overflow-hidden">
-                  <img
-                    src={resolveMediaUrl(teacher.photo) || SCHOOL_INFO.assets.teacherMaleScience}
+                  {teacher.photo ? <img
+                    src={resolveMediaUrl(teacher.photo)}
                     alt={teacher.nameBn || teacher.name}
                     className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
+                  /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
                   <div
                     className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
                     aria-hidden="true"
                   />
                   <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
-                    {teacher.designation || 'শিক্ষক'}
+                    {teacher.designation}
                   </p>
                 </div>
 
@@ -295,13 +417,13 @@ export function FacultyStaffSliderSection({
                       {teacher.designation}
                     </p>
                     <p className="text-sm text-muted-foreground truncate">
-                      {teacher.qualification || ('department' in teacher ? teacher.department?.name : undefined) || teacher.email}
+                      {teacher.qualification}
                     </p>
                   </div>
 
                   <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
                     <span className="text-sm font-normal text-muted-foreground tabular-nums">
-                      {teacher.employeeId || teacher.id.slice(0, 8)}
+                      {teacher.employeeId}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <span>প্রোফাইল</span>
@@ -318,17 +440,17 @@ export function FacultyStaffSliderSection({
                 className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
                 <div className="relative h-48 bg-surface-muted overflow-hidden">
-                  <img
-                    src={resolveMediaUrl(member.photo) || SCHOOL_INFO.assets.staffOffice}
+                  {member.photo ? <img
+                    src={resolveMediaUrl(member.photo)}
                     alt={member.nameBn || member.name}
                     className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-                  />
+                  /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
                   <div
                     className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
                     aria-hidden="true"
                   />
                   <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
-                    {member.designation || 'প্রশাসনিক শাখা'}
+                    {member.designation}
                   </p>
                 </div>
 
@@ -338,9 +460,9 @@ export function FacultyStaffSliderSection({
                       {member.nameBn || member.name}
                     </h3>
                     <p className="text-sm font-medium text-foreground/85 truncate">{member.designation}</p>
-                    <p className="text-sm text-muted-foreground tabular-nums truncate">
-                      আইডি: {member.employeeId || member.id.slice(0, 8)}
-                    </p>
+                    {member.employeeId && <p className="text-sm text-muted-foreground tabular-nums truncate">
+                      আইডি: {member.employeeId}
+                    </p>}
                   </div>
 
                   <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">

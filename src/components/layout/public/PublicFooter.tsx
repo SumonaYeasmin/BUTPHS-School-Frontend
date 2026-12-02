@@ -1,15 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { Mail, MapPin, Phone } from 'lucide-react';
+import { ArrowRight, ExternalLink, Mail, MapPin, Phone } from 'lucide-react';
 import { publicLayoutIdentity as identity } from '@/src/config/public-layout';
 
 export function PublicFooter() {
   const { address: addressBn, phone: contactPhone, email: contactEmail, mottoBn } = identity;
-  const hasContact = Boolean(addressBn || contactPhone || contactEmail);
+  const hasContact = Boolean(addressBn || contactPhone || contactEmail || identity.officialWebsite);
 
   return (
-    <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">
+    <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
           {/* School Identity */}
@@ -56,12 +56,9 @@ export function PublicFooter() {
           <div>
             <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
             <ul className="space-y-2 text-sm text-white/85 font-bn">
-              <li><Link href="/others/online-admission" className="hover:text-[#38A3FF] transition-colors">অনলাইন ভর্তি আবেদন ২০২৭</Link></li>
+              <li><Link href="/admission" className="hover:text-[#38A3FF] transition-colors">ভর্তি নির্দেশিকা</Link></li>
               <li><Link href="/others/fees" className="hover:text-[#38A3FF] transition-colors">বেতন ও ফি কাঠামো</Link></li>
-              <li><Link href="/sys-gate-113585" className="hover:text-[#38A3FF] transition-colors">প্রশাসনিক (অ্যাডমিন) গেটওয়ে</Link></li>
-              <li><Link href="/teacher-login" className="hover:text-[#38A3FF] transition-colors">শিক্ষক পোর্টাল লগইন</Link></li>
-              <li><Link href="/accountant-login" className="hover:text-[#38A3FF] transition-colors">হিসাবরক্ষক পোর্টাল লগইন</Link></li>
-              <li><Link href="/parent-login" className="hover:text-[#38A3FF] transition-colors">অভিভাবক পোর্টাল লগইন</Link></li>
+              <li><Link href="/login" className="hover:text-[#38A3FF] transition-colors">শিক্ষক ও অভিভাবক পোর্টাল লগইন</Link></li>
             </ul>
           </div>
 
@@ -86,8 +83,18 @@ export function PublicFooter() {
                   <span>ইমেইল{contactEmail.example && ' (উদাহরণ)'} · {contactEmail.value}</span>
                 </p>
               )}
-              <a href={identity.officialWebsite} className="inline-block hover:text-[#38A3FF]">
-                শিক্ষা বোর্ডে বিদ্যালয়ের ওয়েবসাইট
+              <Link href="/contact" className="inline-flex items-center gap-1.5 text-[#E2C15A] hover:underline font-medium">
+                <span>অফিস ফোন, ইমেইল ও ম্যাপ দেখুন</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+              <a
+                href={identity.officialWebsite}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 hover:text-[#38A3FF] transition-colors"
+              >
+                <span>শিক্ষা বোর্ডে বিদ্যালয়ের পোর্টাল</span>
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
               </a>
 
             </div>
@@ -99,17 +106,6 @@ export function PublicFooter() {
             © {new Date().getFullYear()} {identity.nameBn}. সর্বস্বত্ব সংরক্ষিত।
           </p>
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-1.5">
-            {(identity.eiin || identity.schoolCode) && (
-              <>
-                <span className="tabular-nums text-white/70">
-                  {[
-                    identity.eiin ? `EIIN: ${identity.eiin}` : null,
-                    identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
-                  ].filter(Boolean).join(' · ')}
-                </span>
-                <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>
-              </>
-            )}
             <p className="font-bn text-white/80">
               ডিজাইন ও উন্নয়নে:{' '}
               <a

@@ -112,6 +112,10 @@ export function HomeCampusLifeSection({
     return combined;
   }, [galleries, galleryMedia]);
 
+  if (galleryShowcase.length === 0) {
+    return null;
+  }
+
   return (
     <>
       <motion.section

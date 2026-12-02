@@ -18,7 +18,10 @@ import {
   Images,
   Link2,
   Lock,
+  Mail,
+  MapPin,
   Pencil,
+  Phone,
   Plus,
   Save,
   Search,
@@ -141,13 +144,9 @@ export function AdminWebsiteHomePage({
     nameEn: '',
     motto: '',
     description: '',
-    website: '',
     eiin: '',
     schoolCode: '',
     establishedYear: '1898',
-    phone: '',
-    email: '',
-    address: '',
   });
 
   // Contact & Map State
@@ -191,13 +190,9 @@ export function AdminWebsiteHomePage({
         nameEn: db.schoolProfile.nameEn ?? 'Bijhari Upashi Tara Prasanna High School',
         motto: db.schoolProfile.motto ?? '',
         description: db.schoolProfile.description ?? '',
-        website: db.schoolProfile.website ?? '',
         eiin: db.schoolProfile.eiin ?? '',
         schoolCode: db.schoolProfile.schoolCode ?? '',
         establishedYear: String(db.schoolProfile.establishedYear ?? 1898),
-        phone: db.schoolProfile.phone ?? '',
-        email: db.schoolProfile.email ?? '',
-        address: db.schoolProfile.address ?? '',
       });
     }
     if (db.contactInfo) {
@@ -221,10 +216,6 @@ export function AdminWebsiteHomePage({
       await updateProfile({
         motto: profileForm.motto.trim() || null,
         description: profileForm.description.trim() || null,
-        website: profileForm.website.trim() || null,
-        phone: profileForm.phone.trim() || null,
-        email: profileForm.email.trim() || null,
-        address: profileForm.address.trim(),
       }).unwrap();
       toast.success('প্রতিষ্ঠানের ব্র্যান্ডিং ও প্রোফাইল সংরক্ষিত হয়েছে।');
     } catch (error) {
@@ -372,7 +363,7 @@ export function AdminWebsiteHomePage({
               <div>
                 <p className="font-bold text-base text-foreground">{db.schoolProfile?.name ?? profileForm.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {'অফিসিয়াল BUTPHS মনোগ্রাম ও ব্র্যান্ডিং — হেডার, ফুটার, লগইন পেজ এবং প্রিন্টযোগ্য সকল ডকুমেন্টে প্রদর্শিত হয়।'}
+                  {'অফিশিয়াল BUTPHS পরিচিতি ও প্রিন্টযোগ্য ডকুমেন্ট ব্র্যান্ডিং — পরিচিতি (/about), ইতিহাস ও প্রিন্টযোগ্য ডকুমেন্টে প্রদর্শিত হয়।'}
                 </p>
               </div>
             </div>
@@ -400,33 +391,36 @@ export function AdminWebsiteHomePage({
                   className="bg-surface-muted/60 opacity-80 cursor-not-allowed"
                 />
               </FormField>
-              <FormField label={'বিদ্যালয়ের মূলমন্ত্র (Motto)'}>
-                <Input placeholder="বিদ্যালয়ের মূলমন্ত্র (Motto) লিখুন" value={profileForm.motto} onChange={(e) => setProfileForm({ ...profileForm, motto: e.target.value })} />
-              </FormField>
-              <FormField label={'ওয়েবসাইট URL'}>
-                <Input placeholder="https://example.edu.bd" value={profileForm.website} onChange={(e) => setProfileForm({ ...profileForm, website: e.target.value })} />
-              </FormField>
-              <FormField label={'অফিস ফোন'}>
-                <Input placeholder="মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)" value={profileForm.phone} onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })} />
-              </FormField>
-              <FormField label={'অফিস ইমেইল'}>
-                <Input placeholder="ইমেইল ঠিকানা লিখুন" value={profileForm.email} onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })} />
-              </FormField>
               <div className="sm:col-span-2">
-                <FormField label={'সম্পূর্ণ ঠিকানা'} required>
-                  <Input placeholder="সম্পূর্ণ ঠিকানা লিখুন" value={profileForm.address} onChange={(e) => setProfileForm({ ...profileForm, address: e.target.value })} />
+                <FormField
+                  label={'বিদ্যালয়ের মূলমন্ত্র (Motto)'}
+                  hint={'পরিচিতি (/about), ইতিহাস (/about/history) ও প্রিন্টযোগ্য ডকুমেন্ট/অ্যাডমিট কার্ডে প্রদর্শিত হয়।'}
+                >
+                  <Input placeholder="বিদ্যালয়ের মূলমন্ত্র (Motto) লিখুন" value={profileForm.motto} onChange={(e) => setProfileForm({ ...profileForm, motto: e.target.value })} />
                 </FormField>
               </div>
               <div className="sm:col-span-2">
-                <FormField label={'সংক্ষিপ্ত প্রতিষ্ঠান বিবরণ'}>
-                  <Textarea rows={2} placeholder="বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি..." value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} />
+                <FormField
+                  label={'সংক্ষিপ্ত প্রতিষ্ঠান বিবরণ'}
+                  hint={'পরিচিতি (/about) ও ইতিহাস (/about/history) পেজে প্রদর্শিত হয়।'}
+                >
+                  <Textarea rows={3} placeholder="বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি..." value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} />
                 </FormField>
               </div>
             </div>
-            <Button type="submit" variant="primary" disabled={savingProfile}>
-              <Save className="w-4 h-4" />
-              {savingProfile ? 'সংরক্ষণ হচ্ছে...' : 'ব্র্যান্ডিং সংরক্ষণ করুন'}
-            </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <Button type="submit" variant="primary" disabled={savingProfile}>
+                <Save className="w-4 h-4" />
+                {savingProfile ? 'সংরক্ষণ হচ্ছে...' : 'ব্র্যান্ডিং সংরক্ষণ করুন'}
+              </Button>
+              <button
+                type="button"
+                onClick={() => setTab('contact')}
+                className="text-sm font-medium text-primary hover:underline cursor-pointer"
+              >
+                {'ফোন, ইমেইল ও ঠিকানা পরিবর্তন করতে "যোগাযোগ ও ম্যাপ" ট্যাবে যান →'}
+              </button>
+            </div>
           </form>
         </Card>
       )}
@@ -589,40 +583,80 @@ export function AdminWebsiteHomePage({
       )}
 
       {tab === 'contact' && (
-        <Card className="p-6">
-          <form onSubmit={handleSaveContact} className="space-y-5 max-w-2xl">
-            <div className="flex items-center justify-between gap-3 pb-3 border-b border-border">
-              <div>
-                <h3 className="text-base font-bold text-foreground">
-                  {'যোগাযোগ ও ক্যাম্পাস ম্যাপ তথ্য'}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {'এখানে আপডেট করলে যোগাযোগ পেজ এবং ওয়েবসাইট ফুটারে সাথে সাথে পরিবর্তন হবে।'}
-                </p>
+        <Card className="p-6 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+            <div>
+              <h3 className="text-base font-bold text-foreground">
+                {'যোগাযোগ ও ক্যাম্পাস ম্যাপ তথ্য'}
+              </h3>
+              <p className="text-sm text-muted-foreground">
+                {'এখানে আপডেট করলে হোমপেজের যোগাযোগ কার্ড এবং যোগাযোগ (/contact) পেজে সাথে সাথে পরিবর্তন হবে।'}
+              </p>
+            </div>
+            <Link href="/contact" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline whitespace-nowrap">
+              <span>{'যোগাযোগ পেজ দেখুন'}</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <form onSubmit={handleSaveContact} className="lg:col-span-7 space-y-5">
+              <FormField label={'বিদ্যালয়ের ঠিকানা'} required>
+                <Textarea placeholder="বিদ্যালয়ের ঠিকানা লিখুন..." rows={3} value={contactForm.address} onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })} />
+              </FormField>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <FormField label={'অফিস হেল্পলাইন নম্বর'}>
+                  <Input placeholder="মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)" value={contactForm.phone} onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })} />
+                </FormField>
+                <FormField label={'অফিসিয়াল ইমেইল'}>
+                  <Input placeholder="ইমেইল ঠিকানা লিখুন" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} />
+                </FormField>
               </div>
-              <Link href="/contact" target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline whitespace-nowrap">
-                {'যোগাযোগ পেজ ↗'}
-              </Link>
-            </div>
-            <FormField label={'বিদ্যালয়ের ঠিকানা'} required>
-              <Textarea placeholder="বিদ্যালয়ের ঠিকানা লিখুন..." rows={2} value={contactForm.address} onChange={(e) => setContactForm({ ...contactForm, address: e.target.value })} />
-            </FormField>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label={'অফিস হেল্পলাইন নম্বর'}>
-                <Input placeholder="মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)" value={contactForm.phone} onChange={(e) => setContactForm({ ...contactForm, phone: e.target.value })} />
+              <FormField label={'Google Maps ডিরেকশন লিংক'}>
+                <Input placeholder="সঠিক লিংক (URL) লিখুন" value={contactForm.mapUrl} onChange={(e) => setContactForm({ ...contactForm, mapUrl: e.target.value })} />
               </FormField>
-              <FormField label={'অফিসিয়াল ইমেইল'}>
-                <Input placeholder="ইমেইল ঠিকানা লিখুন" value={contactForm.email} onChange={(e) => setContactForm({ ...contactForm, email: e.target.value })} />
-              </FormField>
+              <Button type="submit" variant="primary" disabled={savingContact}>
+                <Save className="w-4 h-4" />
+                {savingContact ? 'সংরক্ষণ হচ্ছে...' : 'যোগাযোগ তথ্য সংরক্ষণ করুন'}
+              </Button>
+            </form>
+
+            <div className="lg:col-span-5 rounded-xl border border-border bg-surface-muted/40 p-5 space-y-4">
+              <div className="flex items-center justify-between gap-2 pb-3 border-b border-border/70">
+                <span className="text-sm font-bold text-primary">{'পাবলিক কার্ড প্রিভিউ'}</span>
+                <span className="text-xs font-medium text-muted-foreground">{'লাইভ প্রদর্শনী'}</span>
+              </div>
+              <div className="space-y-3 text-sm">
+                <div className="flex items-start gap-2.5 text-foreground">
+                  <MapPin className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                  <span>{contactForm.address.trim() || 'ঠিকানা যুক্ত করা হয়নি'}</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-foreground tabular-nums">
+                  <Phone className="w-4 h-4 text-primary shrink-0" />
+                  <span>{contactForm.phone.trim() || 'ফোন নম্বর যুক্ত করা হয়নি'}</span>
+                </div>
+                <div className="flex items-center gap-2.5 text-foreground break-all">
+                  <Mail className="w-4 h-4 text-primary shrink-0" />
+                  <span>{contactForm.email.trim() || 'ইমেইল যুক্ত করা হয়নি'}</span>
+                </div>
+              </div>
+              {safeWebsiteUrl(contactForm.mapUrl) ? (
+                <a
+                  href={safeWebsiteUrl(contactForm.mapUrl)!}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline pt-2 border-t border-border/70 w-full"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span>{'Google Maps লিংক পরীক্ষা করুন'}</span>
+                </a>
+              ) : (
+                <p className="text-xs text-muted-foreground pt-2 border-t border-border/70">
+                  {'বৈধ http/https Google Maps লিংক দিলে পাবলিক সাইটে ম্যাপ বাটন সক্রিয় হবে।'}
+                </p>
+              )}
             </div>
-            <FormField label={'Google Maps ডিরেকশন লিংক'}>
-              <Input placeholder="সঠিক লিংক (URL) লিখুন" value={contactForm.mapUrl} onChange={(e) => setContactForm({ ...contactForm, mapUrl: e.target.value })} />
-            </FormField>
-            <Button type="submit" variant="primary" disabled={savingContact}>
-              <Save className="w-4 h-4" />
-              {savingContact ? 'সংরক্ষণ হচ্ছে...' : 'যোগাযোগ তথ্য সংরক্ষণ করুন'}
-            </Button>
-          </form>
+          </div>
         </Card>
       )}
 

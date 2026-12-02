@@ -180,11 +180,9 @@ export function PublicHeader({
             <span className="block text-sm sm:text-base font-bold text-primary leading-tight truncate font-bn">
               {identity.nameBn}
             </span>
-            <span className="hidden sm:block text-sm text-muted-foreground truncate">{identity.nameEn}</span>
-            <span className="hidden sm:block text-sm text-muted-foreground leading-tight truncate tabular-nums">
+            <span className="hidden sm:block text-xs text-muted-foreground leading-tight mt-0.5 truncate tabular-nums">
               {[
                 identity.eiin ? `EIIN: ${identity.eiin}` : null,
-                identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
                 `স্থাপিত ${identity.establishedBn}`,
               ].filter(Boolean).join(' · ')}
             </span>
@@ -441,30 +439,12 @@ export function PublicHeader({
               );
             })}
 
-            <div className="pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 font-bn">
+            <div className="pt-3 font-bn">
               <Link
-                href="/sys-gate-113585"
-                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
+                href={isAuthenticated ? dashboardPath : '/login'}
+                className="block text-center py-2.5 px-3 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors"
               >
-                অ্যাডমিন
-              </Link>
-              <Link
-                href="/teacher-login"
-                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
-              >
-                শিক্ষক
-              </Link>
-              <Link
-                href="/accountant-login"
-                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
-              >
-                হিসাবরক্ষক
-              </Link>
-              <Link
-                href="/parent-login"
-                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
-              >
-                অভিভাবক
+                {isAuthenticated ? 'ড্যাশবোর্ড' : 'শিক্ষক ও অভিভাবক পোর্টাল লগইন'}
               </Link>
             </div>
           </nav>

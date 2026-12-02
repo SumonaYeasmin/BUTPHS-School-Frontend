@@ -79,8 +79,7 @@ export function AdmissionApplyPage() {
     classSubjects: catalogData.classSubjects ?? [],
     admissionContent: {
       ...(catalogData.admissionContent ?? {}),
-      admissionStatus: catalogData.admissionContent?.admissionStatus ?? 'OPEN',
-      academicSession: catalogData.admissionContent?.academicSession ?? '২০২৭',
+      admissionStatus: catalogData.admissionContent?.admissionStatus ?? 'CLOSED',
       schoolNameBn: isButphsProfile
         ? (catalogData.admissionContent?.schoolNameBn ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়')
         : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
@@ -92,13 +91,13 @@ export function AdmissionApplyPage() {
   };
 
   const admissionContent = db.admissionContent ?? {};
-  const cycleStatus = admissionContent.admissionStatus ?? 'OPEN';
+  const cycleStatus = admissionContent.admissionStatus ?? 'CLOSED';
   if (cycleStatus !== 'OPEN') {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12 space-y-6">
         <PageHeader
           title={'অনলাইন ভর্তি আবেদন'}
-          description={`${admissionContent.schoolNameBn ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'} · ${'শিক্ষাবর্ষ:'} ${admissionContent.academicSession ?? '২০২৭'}`}
+          description={[admissionContent.schoolNameBn, admissionContent.academicSession].filter(Boolean).join(' · ')}
         />
         <Card className="p-6 sm:p-8 space-y-4">
           <h2 className="text-lg font-bold text-foreground">
@@ -306,8 +305,8 @@ export function AdmissionApplyPage() {
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
       <PageHeader
-        title={'অনলাইন ভর্তি আবেদন ফরম (৬ষ্ঠ – ১০ম শ্রেণি)'}
-        description={`${admissionContent.schoolNameBn ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'} · শিক্ষাবর্ষ ${admissionContent.academicSession ?? '২০২৭'} · জন্ম নিবন্ধন ও এনআইডি অনুযায়ী তথ্য পূরণ করুন।`}
+        title="অনলাইন ভর্তি আবেদন ফরম"
+        description={[admissionContent.schoolNameBn, admissionContent.academicSession, 'জন্ম নিবন্ধন ও এনআইডি অনুযায়ী তথ্য পূরণ করুন।'].filter(Boolean).join(' · ')}
       />
 
       <UnifiedAdmissionForm
