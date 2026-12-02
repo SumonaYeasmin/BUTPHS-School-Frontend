@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Clock, Mail, MapPin, Phone } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
 import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
 
@@ -14,7 +14,6 @@ export function PublicFooter() {
   const addressBn = contactInfo?.address || profile?.address || '';
   const contactPhone = contactInfo?.phone || profile?.phone || '';
   const contactEmail = contactInfo?.email || profile?.email || '';
-  const officeHoursBn = (contactInfo as { officeHours?: string | null } | null)?.officeHours || '';
 
   return (
     <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">
@@ -73,20 +72,14 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          {/* Address & Office Hours */}
+          {/* Official contact information */}
           <div>
-            <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ ও অফিস সময়</h3>
+            <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ</h3>
             <div className="space-y-2.5 text-xs text-white/85 leading-relaxed font-bn">
               {addressBn && (
                 <p className="flex items-start gap-2">
                   <MapPin className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
                   <span>{addressBn}</span>
-                </p>
-              )}
-              {officeHoursBn && (
-                <p className="flex items-start gap-2">
-                  <Clock className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
-                  <span>{officeHoursBn}</span>
                 </p>
               )}
               {contactPhone && (
