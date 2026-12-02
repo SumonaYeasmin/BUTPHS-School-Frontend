@@ -31,7 +31,7 @@
 
 | রোল / পোর্টাল | লগইন রুট (BUTPHS) | ইমেইল / মোবাইল | পাসওয়ার্ড | অতিরিক্ত কী | API ভেরিফিকেশন |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **ADMIN** | `/sys-gate-113585` | `bhs@admin.com` / `01700000000` (বিকল্প: `bhs@dev.com` / `01834140688`) | `12345678` | Gate Key: `BHS-CTRL-113587` | ✅ `200 OK` |
+| **ADMIN** | `/sys-gate-113585` | `butphs@admin.com` / `01700000000` (বিকল্প: `butphs@dev.com` / `01834140688`) | ENV (`ADMIN_PASSWORD`) | Gate Key: ENV (`ADMIN_GATE_KEY`) | ✅ `200 OK` |
 | **TEACHER** | `/login` অথবা `/teacher-login` | `teacher@example.com` / `01711111111` | `teacherpassword` | — | ✅ `200 OK` |
 | **PARENT (Guardian)** | `/login` অথবা `/parent-login` | `parent@example.com` / `01822222222` | `parentpassword` | — | ✅ `200 OK` |
 | **ACCOUNTANT** | `/login` অথবা `/accountant-login` | `accountant@example.com` / `01933333333` | `accountantpassword` | — | ✅ সিডেড (`seedDemoUsers`) |
