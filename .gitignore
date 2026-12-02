@@ -13,3 +13,6 @@ coverage/
 *.tsbuildinfo
 tsconfig.tsbuildinfo
 config.bat
+.vercel/
+.vercel
+.env*

@@ -119,6 +119,23 @@ export interface PublicWebsiteTeachersData {
   departments: Department[];
 }
 
+export interface InstitutionStar {
+  id: string;
+  nameBn: string;
+  nameEn?: string | null;
+  profession: string;
+  achievement: string;
+  passingYear?: number | null;
+  photoUrl: string;
+  profileUrl?: string | null;
+  sortOrder: number;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+type StarInput = Omit<InstitutionStar, 'id' | 'createdAt' | 'updatedAt'>;
+
 export interface CmsMediaUploadResult {
   key: string;
   url: string;
@@ -156,7 +173,7 @@ const LIVE_COLLECTION_ROUTES: Record<LiveCollection, CollectionRouteSpec> = {
     basePath: '/cms/banners',
     reorderPath: '/cms/banners/reorder',
     hasToggle: true,
-    allowedFields: ['title', 'subtitle', 'image', 'link', 'sortOrder', 'isActive'],
+    allowedFields: ['title', 'subtitle', 'image', 'link', 'ctaLabel', 'sortOrder', 'isActive'],
   },
   quickLinks: {
     basePath: '/quick-links',
@@ -167,7 +184,7 @@ const LIVE_COLLECTION_ROUTES: Record<LiveCollection, CollectionRouteSpec> = {
   leadershipMessages: {
     basePath: '/cms/leadership',
     hasToggle: true,
-    allowedFields: ['personName', 'designation', 'photo', 'message', 'type', 'isPublished'],
+    allowedFields: ['personName', 'designation', 'photo', 'message', 'type', 'sortOrder', 'isPublished'],
   },
   managingCommittee: {
     basePath: '/cms/committee',
@@ -289,6 +306,29 @@ const PROFILE_ALLOWED_FIELDS = [
 
 export const contentApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
+    getPublicStars: builder.query<InstitutionStar[], void>({
+      query: () => ({ url: '/public/website/stars', method: 'GET' }),
+      transformResponse: (response: unknown) => unwrapResponse<InstitutionStar[]>(response),
+      providesTags: [{ type: 'Institution', id: 'STARS' }],
+    }),
+    getAdminStars: builder.query<InstitutionStar[], void>({
+      query: () => ({ url: '/cms/stars', method: 'GET' }),
+      transformResponse: (response: unknown) => unwrapResponse<InstitutionStar[]>(response),
+      providesTags: [{ type: 'Institution', id: 'STARS' }],
+    }),
+    saveStar: builder.mutation<unknown, { id?: string; values: Partial<StarInput> }>({
+      query: ({ id, values }) => ({
+        url: id ? `/cms/stars/${id}` : '/cms/stars',
+        method: id ? 'PATCH' : 'POST',
+        body: values,
+      }),
+      invalidatesTags: [{ type: 'Institution', id: 'STARS' }],
+    }),
+    deleteStar: builder.mutation<unknown, string>({
+      query: (id) => ({ url: `/cms/stars/${id}`, method: 'DELETE' }),
+      invalidatesTags: [{ type: 'Institution', id: 'STARS' }],
+    }),
+
     getPublicWebsiteLayout: builder.query<PublicWebsiteLayoutData, void>({
       query: () => ({ url: '/public/website/layout', method: 'GET' }),
       transformResponse: (res: unknown) => unwrapResponse<PublicWebsiteLayoutData>(res),
@@ -624,6 +664,10 @@ export const contentApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useGetPublicStarsQuery,
+  useGetAdminStarsQuery,
+  useSaveStarMutation,
+  useDeleteStarMutation,
   useGetPublicWebsiteLayoutQuery,
   useGetPublicWebsiteHomeQuery,
   useGetPublicWebsiteTeachersQuery,

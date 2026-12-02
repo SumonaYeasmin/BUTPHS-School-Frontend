@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { Award, BookMarked, Calendar, CheckCircle2, Clock, Compass, HeartHandshake, MapPin, Mic, Music, Palette, Trophy, Users } from 'lucide-react';
+import { BookMarked, Calendar, CheckCircle2, Clock, Compass, HeartHandshake, MapPin, Mic, Music, Palette, Trophy, Users } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
-import { INSTITUTION_STARS, type StarFieldCategory } from '@/src/data/institutionStars';
+import { useGetPublicStarsQuery } from '@/src/features/content/api/content.api';
+import { InstitutionStarsSliderSection } from '@/src/components/home/HomeShowcaseSliders';
 import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
 import { resolveMediaUrl } from '@/src/lib/media-url';
-import { useState } from 'react';
 
 const ACTIVITY_ITEMS: Record<string, {
   titleBn: string;
@@ -246,84 +246,16 @@ export function ButphsClubDetailView({ slug }: { slug: string }) {
 }
 
 export function ButphsStarsPage() {
-  const { data: homeData } = useGetPublicWebsiteHomeQuery();
-  const [category, setCategory] = useState<StarFieldCategory>('ALL');
-  const categories: StarFieldCategory[] = [
-    'ALL',
-    'চিকিৎসা ও গবেষণা',
-    'প্রকৌশল ও প্রযুক্তি',
-    'প্রশাসন ও ব্যাংকিং',
-    'শিক্ষা ও একাডেমিয়া',
-  ];
-  const cmsStars = (homeData?.achievements ?? []).map((a) => ({
-    id: `cms-${a.id}`,
-    nameBn: a.personName || a.title,
-    sscBatchBn: a.batch || (a.achievedAt ? String(new Date(a.achievedAt).getFullYear()) : a.type),
-    groupBn: a.type,
-    fieldCategory: 'শিক্ষা ও একাডেমিয়া' as StarFieldCategory,
-    currentPositionBn: a.title,
-    organizationBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-    quoteBn: a.description ?? '',
-    achievementBn: a.title,
-    photoUrl: resolveMediaUrl(a.image) || SCHOOL_INFO.assets.campusHero,
-  }));
-  const allStars = [...cmsStars, ...INSTITUTION_STARS];
-  const filtered = category === 'ALL'
-    ? allStars
-    : allStars.filter((s) => s.fieldCategory === category);
+  const { data: stars, isLoading, isError, refetch } = useGetPublicStarsQuery(undefined, { refetchOnMountOrArgChange: true });
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 font-bn">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <p className="text-sm font-semibold text-secondary">কৃতি শিক্ষার্থী ও অ্যালামনাই</p>
-          <h1 className="text-2xl sm:text-3xl font-bold text-primary mt-1">
-            আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ
-          </h1>
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {categories.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                category === cat
-                  ? 'bg-[#102A78] text-white'
-                  : 'bg-surface border border-border text-primary hover:border-secondary'
-              }`}
-            >
-              {cat === 'ALL' ? 'সকল ক্ষেত্র' : cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-        {filtered.map((star) => (
-          <article key={star.id} className="bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
-            <div className="h-52 bg-surface-muted relative">
-              <img src={star.photoUrl} alt={star.nameBn} className="w-full h-full object-cover object-top" />
-              <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#102A78]/90 text-[#E2C15A] text-sm font-semibold">
-                {star.sscBatchBn} · {star.groupBn}
-              </span>
-            </div>
-            <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-secondary">{star.fieldCategory}</p>
-                <h2 className="text-base font-bold text-primary">{star.nameBn}</h2>
-                <p className="text-sm font-medium text-foreground/85">{star.currentPositionBn}</p>
-                <p className="text-sm text-muted-foreground">{star.organizationBn}</p>
-                <p className="text-sm text-muted-foreground pt-2 italic">“{star.quoteBn}”</p>
-              </div>
-              <div className="pt-3 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
-                <Award className="w-4 h-4 text-[#C4A449] shrink-0 mt-0.5" />
-                <span>{star.achievementBn}</span>
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 font-bn">
+      <h1 className="text-2xl font-bold text-primary mb-4">কৃতি শিক্ষার্থী ও অ্যালামনাই</h1>
+      {isLoading && <p role="status">তথ্য লোড হচ্ছে…</p>}
+      {isError && <button type="button" onClick={() => refetch()}>আবার চেষ্টা করুন</button>}
+      {!isLoading && !isError && (stars?.length
+        ? <InstitutionStarsSliderSection stars={stars} directory />
+        : <p>প্রকাশিত তথ্য নেই।</p>)}
     </div>
   );
 }

@@ -78,6 +78,7 @@ export interface QuickLink {
   id: string;
   title: string;
   url: string;
+  icon?: string | null;
   isButton: boolean;
   sortOrder: number;
   isActive: boolean;

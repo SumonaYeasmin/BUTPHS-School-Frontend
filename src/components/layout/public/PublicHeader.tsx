@@ -45,8 +45,7 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { IMMUTABLE_BRANDING, SCHOOL_INFO } from '@/src/config/school';
-import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
+import { publicLayoutIdentity as identity } from '@/src/config/public-layout';
 import { PUBLIC_NAV_GROUPS, type NavIconKey } from '@/src/constants/butphs-navigation';
 import { useAppSelector } from '@/src/store/hooks';
 
@@ -105,9 +104,6 @@ export function PublicHeader({
 }: PublicHeaderProps) {
   const pathname = usePathname() || '/';
   const auth = useAppSelector((s) => s.auth);
-  const { data: layout, isError: layoutError } = useGetPublicWebsiteLayoutQuery();
-  const profile = layout?.schoolProfile;
-  const contactInfo = layout?.contactInfo;
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileExpanded, setMobileExpanded] = useState<string | null>('about');
@@ -164,9 +160,6 @@ export function PublicHeader({
 
   return (
     <header className="site-header no-print sticky top-0 z-40 bg-surface/95 dark:bg-[#0B142E]/95 backdrop-blur-md text-foreground border-b border-border shadow-xs">
-      {/* Official BUTPHS Crest Accent Bar: Royal Navy -> Laurel Cerulean -> Heritage Gold */}
-      <div className="h-[3px] w-full bg-gradient-to-r from-[#102A78] via-[#0074D9] to-[#C4A449]" />
-
       <div
         ref={navRef}
         className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-5"
@@ -178,23 +171,23 @@ export function PublicHeader({
         >
           <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#C4A449]/60 p-1 flex items-center justify-center shrink-0 shadow-xs">
             <img
-              src={SCHOOL_INFO.assets.logo}
-              alt="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় মনোগ্রাম"
+              src={identity.logo}
+              alt=""
               className="w-full h-full object-contain"
             />
           </span>
           <div className="min-w-0">
             <span className="block text-sm sm:text-base font-bold text-primary leading-tight truncate font-bn">
-              {profile?.name || IMMUTABLE_BRANDING.nameBn}
+              {identity.nameBn}
             </span>
-            {!layoutError && (profile?.eiin || profile?.establishedYear) && (
-              <span className="hidden sm:block text-sm text-muted-foreground leading-tight truncate tabular-nums">
-                {[
-                  profile?.eiin ? `EIIN: ${profile.eiin}` : null,
-                  profile?.establishedYear ? `স্থাপিত ${profile.establishedYear}` : null,
-                ].filter(Boolean).join(' · ')}
-              </span>
-            )}
+            <span className="hidden sm:block text-sm text-muted-foreground truncate">{identity.nameEn}</span>
+            <span className="hidden sm:block text-sm text-muted-foreground leading-tight truncate tabular-nums">
+              {[
+                identity.eiin ? `EIIN: ${identity.eiin}` : null,
+                identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
+                `স্থাপিত ${identity.establishedBn}`,
+              ].filter(Boolean).join(' · ')}
+            </span>
           </div>
         </Link>
 
@@ -375,11 +368,11 @@ export function PublicHeader({
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
         <div className="lg:hidden bg-surface text-foreground border-t border-border max-h-[calc(100vh-4.5rem)] overflow-y-auto shadow-xl">
-          {!layoutError && (contactInfo?.address || profile?.address || profile?.eiin) && (
+          {(identity.address || identity.eiin) && (
             <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-sm text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
-              <span>{contactInfo?.address || profile?.address || ''}</span>
-              {profile?.eiin && (
-                <span className="tabular-nums text-primary font-semibold">EIIN: {profile.eiin}</span>
+              <span>{identity.address}</span>
+              {identity.eiin && (
+                <span className="tabular-nums text-primary font-semibold">EIIN: {identity.eiin}</span>
               )}
             </div>
           )}

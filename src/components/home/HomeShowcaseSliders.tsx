@@ -14,7 +14,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
-import type { InstitutionStar } from '@/src/data/institutionStars';
+import { safeWebsiteUrl } from '@/src/lib/website-url';
+import type { InstitutionStar } from '@/src/features/content/api/content.api';
 import type { Staff } from '@/src/types/entities';
 import type { PublicStaffSummary } from '@/src/features/content/api/content.api';
 import { resolveMediaUrl } from '@/src/lib/media-url';
@@ -359,7 +360,7 @@ export function FacultyStaffSliderSection({
   );
 }
 
-export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionStar[] }) {
+export function InstitutionStarsSliderSection({ stars, directory = false }: { stars: InstitutionStar[]; directory?: boolean }) {
   const railRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(true);
@@ -387,7 +388,7 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
 
   return (
     <section id="our-stars" className="scroll-mt-24 space-y-4">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
+      {!directory && <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
         <div>
           <p className="text-sm font-semibold text-secondary tracking-wide">
             কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট
@@ -427,56 +428,53 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
           </Link>
         </div>
-      </div>
+      </div>}
 
       <div
         ref={railRef}
         onScroll={updateScrollButtons}
-        className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className={directory
+          ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+          : 'flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
       >
-        {stars.map((star) => (
-          <Link
-            key={star.id}
-            href="/about/stars"
-            className="group snap-start shrink-0 w-[264px] sm:w-[280px] lg:w-[296px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-          >
-            <div className="relative h-48 bg-surface-muted overflow-hidden">
-              <img
-                src={star.photoUrl}
-                alt={`${star.nameBn} — ${star.sscBatchBn}`}
-                className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
-              />
-              <div
-                className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/85 to-transparent"
-                aria-hidden="true"
-              />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-sm text-white">
-                <span className="font-semibold text-[#E2C15A] tabular-nums">{star.sscBatchBn}</span>
-                <span className="text-white/85 truncate">{star.groupBn}</span>
-              </div>
-            </div>
-
-            <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-secondary truncate">
-                  {star.fieldCategory}
-                </p>
-                <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
-                  {star.nameBn}
-                </h3>
-                <p className="text-sm font-medium text-foreground/85 truncate">
-                  {star.currentPositionBn}
-                </p>
-                <p className="text-sm text-muted-foreground truncate">{star.organizationBn}</p>
+        {stars.map((star) => {
+          const href = safeWebsiteUrl(star.profileUrl) || (directory ? '' : '/about/stars');
+          const Heading = directory ? 'h2' : 'h3';
+          return (
+            <article
+              key={star.id}
+              className={`relative group bg-surface border border-border rounded-2xl overflow-hidden flex flex-col ${directory ? '' : 'snap-start shrink-0 w-[264px] sm:w-[280px] lg:w-[296px]'} ${href ? 'hover:border-secondary transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md' : ''}`}
+            >
+              <div className="relative h-48 bg-surface-muted overflow-hidden">
+                <img
+                  src={resolveMediaUrl(star.photoUrl)}
+                  alt={star.nameBn}
+                  className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+                {star.passingYear && (
+                  <div className="absolute inset-x-0 bottom-0 h-16 flex items-end px-3 pb-2.5 bg-gradient-to-t from-[#081642]/85 to-transparent">
+                    <span className="text-sm font-semibold text-[#E2C15A] tabular-nums">{star.passingYear}</span>
+                  </div>
+                )}
               </div>
 
-              <div className="pt-2.5 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
-                <Award className="w-3.5 h-3.5 text-[#C4A449] shrink-0 mt-0.5" aria-hidden="true" />
-                <span className="line-clamp-2 leading-relaxed">{star.achievementBn}</span>
+              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div className="space-y-1">
+                  <Heading className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                    {star.nameBn}
+                  </Heading>
+                  <p className="text-sm font-medium text-foreground/85 truncate">{star.profession}</p>
+                  {star.nameEn && <p className="text-sm text-muted-foreground truncate">{star.nameEn}</p>}
+                </div>
+                <div className="pt-2.5 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
+                  <Award className="w-3.5 h-3.5 text-[#C4A449] shrink-0 mt-0.5" aria-hidden="true" />
+                  <span className={directory ? 'leading-relaxed' : 'line-clamp-2 leading-relaxed'}>{star.achievement}</span>
+                </div>
               </div>
-            </div>
-          </Link>
-        ))}
+              {href && <Link href={href} aria-label={star.nameBn} className="absolute inset-0 focus-visible:outline-2 focus-visible:-outline-offset-2" />}
+            </article>
+          );
+        })}
       </div>
     </section>
   );

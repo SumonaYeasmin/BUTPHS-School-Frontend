@@ -128,9 +128,9 @@ test('Item 5 & 6: PublicLayout, PublicFaqView, HomePage, and SCHOOL_INFO do not 
   assert.equal(SCHOOL_INFO.contactPlaceholders.officePhone, '');
   assert.equal(SCHOOL_INFO.contactPlaceholders.email, '');
 
-  const layout = readSrc('src/components/layout/PublicLayout.tsx');
-  assert.match(layout, /layoutError/);
-  assert.match(layout, /refetchLayout/);
+  for (const file of ['PublicLayout.tsx', 'public/PublicHeader.tsx', 'public/PublicFooter.tsx']) {
+    assert.doesNotMatch(readSrc(`src/components/layout/${file}`), /useGetPublicWebsiteLayoutQuery/);
+  }
 
   const faq = readSrc('src/components/public/PublicFaqView.tsx');
   assert.match(faq, /layoutError/);

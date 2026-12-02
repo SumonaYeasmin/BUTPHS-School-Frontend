@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { safeWebsiteUrl } from '@/src/lib/website-url';
+import { AdminInstitutionStars } from './AdminInstitutionStars';
 import { toast } from 'sonner';
 import {
   AlertCircle,
@@ -121,7 +123,7 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
 export function AdminWebsiteHomePage({
   defaultTab = 'branding',
 }: {
-  defaultTab?: 'branding' | 'banners' | 'quick-links' | 'contact';
+  defaultTab?: 'branding' | 'banners' | 'quick-links' | 'contact' | 'stars';
 }) {
   const { data: db, isLoading } = useGetAdminCmsBundleQuery();
   const [updateProfile, { isLoading: savingProfile }] = useUpdateCmsProfileMutation();
@@ -164,7 +166,8 @@ export function AdminWebsiteHomePage({
     title: '',
     subtitle: '',
     image: 'campus-heritage',
-    link: '/about',
+    link: '',
+    ctaLabel: '',
     isActive: true,
   });
 
@@ -174,7 +177,8 @@ export function AdminWebsiteHomePage({
   const [linkForm, setLinkForm] = useState({
     id: '',
     title: '',
-    url: '/about',
+    url: '',
+    icon: '',
     isButton: false,
     isActive: true,
   });
@@ -249,7 +253,8 @@ export function AdminWebsiteHomePage({
       title: b?.title ?? '',
       subtitle: b?.subtitle ?? '',
       image: b?.image ?? 'campus-heritage',
-      link: b?.link ?? '/about',
+      link: b?.link ?? '',
+      ctaLabel: b?.ctaLabel ?? '',
       isActive: b?.isActive ?? true,
     });
     setBannerModalOpen(true);
@@ -261,6 +266,10 @@ export function AdminWebsiteHomePage({
       toast.error('ব্যানারের শিরোনাম লিখুন।');
       return;
     }
+    if ((bannerForm.link.trim() || bannerForm.ctaLabel.trim()) && !safeWebsiteUrl(bannerForm.link)) {
+      toast.error('বাটনের সঠিক গন্তব্য লিংক দিন।');
+      return;
+    }
     await upsertCms({
       collection: 'banners',
       item: {
@@ -268,7 +277,8 @@ export function AdminWebsiteHomePage({
         title: bannerForm.title.trim(),
         subtitle: bannerForm.subtitle.trim(),
         image: bannerForm.image,
-        link: bannerForm.link.trim() || '/about',
+        link: bannerForm.link.trim() || null,
+        ctaLabel: bannerForm.ctaLabel.trim() || null,
         isActive: bannerForm.isActive,
       },
     }).unwrap();
@@ -289,7 +299,8 @@ export function AdminWebsiteHomePage({
     setLinkForm({
       id: ql?.id ?? '',
       title: ql?.title ?? '',
-      url: ql?.url ?? '/about',
+      url: ql?.url ?? '',
+      icon: ql?.icon ?? '',
       isButton: ql?.isButton ?? false,
       isActive: ql?.isActive ?? true,
     });
@@ -298,7 +309,7 @@ export function AdminWebsiteHomePage({
 
   const handleSaveLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!linkForm.title.trim() || !linkForm.url.trim()) {
+    if (!linkForm.title.trim() || !safeWebsiteUrl(linkForm.url)) {
       toast.error('লিংকের শিরোনাম ও URL লিখুন।');
       return;
     }
@@ -308,6 +319,7 @@ export function AdminWebsiteHomePage({
         ...(linkForm.id ? { id: linkForm.id } : {}),
         title: linkForm.title.trim(),
         url: linkForm.url.trim(),
+        icon: linkForm.icon || null,
         isButton: linkForm.isButton,
         isActive: linkForm.isActive,
       },
@@ -346,6 +358,7 @@ export function AdminWebsiteHomePage({
         items={[
           { value: 'branding', label: 'বিদ্যালয় প্রোফাইল ও ব্র্যান্ডিং' },
           { value: 'banners', label: 'হিরো ব্যানার স্লাইডার', count: db.banners.length },
+          { value: 'stars', label: 'কৃতি শিক্ষার্থী ও অ্যালামনাই' },
           { value: 'quick-links', label: 'দ্রুত লিংক', count: db.quickLinks.length },
           { value: 'contact', label: 'যোগাযোগ ও ম্যাপ' },
         ]}
@@ -450,7 +463,7 @@ export function AdminWebsiteHomePage({
                   <div className="min-w-0">
                     <p className="text-base font-bold text-foreground truncate">{b.title}</p>
                     <p className="text-sm text-muted-foreground truncate">{b.subtitle}</p>
-                    <p className="text-sm font-mono text-primary mt-0.5">{b.link ?? '/about'}</p>
+                    <p className="text-sm font-mono text-primary mt-0.5">{b.link}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -496,6 +509,8 @@ export function AdminWebsiteHomePage({
           </Card>
         </div>
       )}
+
+      {tab === 'stars' && <AdminInstitutionStars />}
 
       {tab === 'quick-links' && (
         <div className="space-y-4">
@@ -625,16 +640,12 @@ export function AdminWebsiteHomePage({
           <FormField label={'উপ-শিরোনাম / বিবরণ'}>
             <Textarea placeholder="উপ-শিরোনাম / বিবরণ লিখুন..." rows={2} value={bannerForm.subtitle} onChange={(e) => setBannerForm({ ...bannerForm, subtitle: e.target.value })} />
           </FormField>
+          <FormField label="বাটনের নাম">
+            <Input maxLength={120} value={bannerForm.ctaLabel} onChange={(e) => setBannerForm({ ...bannerForm, ctaLabel: e.target.value })} />
+          </FormField>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <FormField label={'বাটনের গন্তব্য লিংক'}>
-              <Select value={bannerForm.link} onChange={(e) => setBannerForm({ ...bannerForm, link: e.target.value })}>
-                <option value="/about">{'/about — বিদ্যালয় পরিচিতি'}</option>
-                <option value="/results">{'/results — অনলাইন ফলাফল'}</option>
-                <option value="/academics/resources">{'/academics/resources — ডিজিটাল রিসোর্স'}</option>
-                <option value="/about/facilities">{'/about/facilities — ল্যাব ও সুবিধা'}</option>
-                <option value="/academics/library">{'/academics/library — পাঠাগার'}</option>
-                <option value="/admission">{'/admission — ভর্তি তথ্য'}</option>
-              </Select>
+              <Input value={bannerForm.link} onChange={(e) => setBannerForm({ ...bannerForm, link: e.target.value })} />
             </FormField>
             <FormField label={'ক্যাম্পাস ছবি (প্রিসেট)'}>
               <Select
@@ -709,6 +720,14 @@ export function AdminWebsiteHomePage({
           </FormField>
           <FormField label={'লিংক পাথ / URL'} required>
             <Input value={linkForm.url} onChange={(e) => setLinkForm({ ...linkForm, url: e.target.value })} placeholder="/academics/syllabus" />
+          </FormField>
+          <FormField label="আইকন">
+            <Select value={linkForm.icon} onChange={(e) => setLinkForm({ ...linkForm, icon: e.target.value })}>
+              <option value="">আইকন ছাড়া</option>
+              {['clipboard-check', 'award', 'calendar', 'book', 'globe', 'external-link', 'download'].map((icon) => (
+                <option key={icon} value={icon}>{icon}</option>
+              ))}
+            </Select>
           </FormField>
           <div className="flex items-center justify-between pt-2">
             <Switch

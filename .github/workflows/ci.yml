@@ -1,4 +1,4 @@
-name: Continuous Integration
+name: CI/CD — Verify & Deploy to Vercel
 
 on:
   push:
@@ -30,8 +30,112 @@ jobs:
       - name: Unit & Integration tests
         run: npm test
 
+      - name: Production env validation
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://butphs-edu-backend.onrender.com/api/v1' }}
+          NEXT_PUBLIC_USE_MOCK_API: 'false'
+        run: npm run check-prod-env
+
       - name: Next.js Production Build
+        env:
+          NODE_ENV: production
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://butphs-edu-backend.onrender.com/api/v1' }}
+          NEXT_PUBLIC_USE_MOCK_API: 'false'
+          NEXT_PUBLIC_ENABLE_FUTURE_MODULES: ${{ vars.NEXT_PUBLIC_ENABLE_FUTURE_MODULES || 'false' }}
+          NEXT_PUBLIC_ENABLE_STUDENT_PORTAL: ${{ vars.NEXT_PUBLIC_ENABLE_STUDENT_PORTAL || 'false' }}
+          NEXT_PUBLIC_ENABLE_DEMO_LOGIN: 'false'
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ vars.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '' }}
         run: npm run build
 
       - name: Bundle budget check
         run: node scripts/check-bundle-budget.mjs
+
+  deploy_preview:
+    name: Vercel Preview Deploy
+    needs: verify
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Vercel CI secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel preview environment
+        run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build preview artifacts
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://butphs-edu-backend.onrender.com/api/v1' }}
+          NEXT_PUBLIC_USE_MOCK_API: 'false'
+        run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy preview to Vercel
+        run: vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }}
+
+  deploy_production:
+    name: Vercel Production Deploy
+    needs: verify
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/masud')
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify Vercel CI secrets
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ] || [ -z "$VERCEL_ORG_ID" ] || [ -z "$VERCEL_PROJECT_ID" ]; then
+            echo "::error::Missing VERCEL_TOKEN, VERCEL_ORG_ID, or VERCEL_PROJECT_ID in GitHub Repository Secrets."
+            exit 1
+          fi
+
+      - name: Setup Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Pull Vercel production environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build production artifacts
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL || 'https://butphs-edu-backend.onrender.com/api/v1' }}
+          NEXT_PUBLIC_USE_MOCK_API: 'false'
+          NEXT_PUBLIC_ENABLE_FUTURE_MODULES: ${{ vars.NEXT_PUBLIC_ENABLE_FUTURE_MODULES || 'false' }}
+          NEXT_PUBLIC_ENABLE_STUDENT_PORTAL: ${{ vars.NEXT_PUBLIC_ENABLE_STUDENT_PORTAL || 'false' }}
+          NEXT_PUBLIC_ENABLE_DEMO_LOGIN: 'false'
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy production to Vercel
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}

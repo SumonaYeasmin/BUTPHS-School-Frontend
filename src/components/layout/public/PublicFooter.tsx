@@ -2,18 +2,11 @@
 
 import Link from 'next/link';
 import { Mail, MapPin, Phone } from 'lucide-react';
-import { SCHOOL_INFO } from '@/src/config/school';
-import { useGetPublicWebsiteLayoutQuery } from '@/src/store/api';
+import { publicLayoutIdentity as identity } from '@/src/config/public-layout';
 
 export function PublicFooter() {
-  const { data: layout, isError } = useGetPublicWebsiteLayoutQuery();
-  const profile = layout?.schoolProfile;
-  const contactInfo = layout?.contactInfo;
-
-  const mottoBn = profile?.motto || '';
-  const addressBn = contactInfo?.address || profile?.address || '';
-  const contactPhone = contactInfo?.phone || profile?.phone || '';
-  const contactEmail = contactInfo?.email || profile?.email || '';
+  const { address: addressBn, phone: contactPhone, email: contactEmail, mottoBn } = identity;
+  const hasContact = Boolean(addressBn || contactPhone || contactEmail);
 
   return (
     <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">
@@ -23,25 +16,25 @@ export function PublicFooter() {
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <img
-                src={SCHOOL_INFO.assets.logo}
+                src={identity.logo}
                 alt="বিদ্যালয় মনোগ্রাম"
                 className="w-12 h-12 object-contain bg-white rounded-lg p-1 ring-1 ring-[#C4A449]/60 shrink-0"
               />
               <div>
-                <p className="text-sm font-semibold font-bn leading-snug">{profile?.name || SCHOOL_INFO.nameBn}</p>
-                <p className="text-sm text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
+                <p className="text-sm font-semibold font-bn leading-snug">{identity.nameBn}</p>
+                <p className="text-sm text-white/75">{identity.nameEn}</p>
               </div>
             </div>
             {mottoBn && (
               <p className="text-sm text-white/85 leading-relaxed font-bn">
-                {mottoBn} {profile?.establishedYear ? `· স্থাপিতঃ ${profile.establishedYear}` : (!isError ? `· স্থাপিতঃ ${SCHOOL_INFO.establishedBn}` : '')}
+                {mottoBn} · স্থাপিতঃ {identity.establishedBn}
               </p>
             )}
-            {!isError && (profile?.eiin || profile?.schoolCode) && (
+            {(identity.eiin || identity.schoolCode) && (
               <p className="text-sm text-[#E2C15A] font-medium tabular-nums">
                 {[
-                  profile?.eiin ? `EIIN: ${profile.eiin}` : null,
-                  profile?.schoolCode ? `স্কুল কোড: ${profile.schoolCode}` : null,
+                  identity.eiin ? `EIIN: ${identity.eiin}` : null,
+                  identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
                 ].filter(Boolean).join(' · ')}
               </p>
             )}
@@ -72,8 +65,7 @@ export function PublicFooter() {
             </ul>
           </div>
 
-          {/* Official contact information */}
-          <div>
+          {hasContact && <div>
             <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ</h3>
             <div className="space-y-2.5 text-sm text-white/85 leading-relaxed font-bn">
               {addressBn && (
@@ -85,35 +77,34 @@ export function PublicFooter() {
               {contactPhone && (
                 <p className="flex items-center gap-2 tabular-nums">
                   <Phone className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
-                  <span>{contactPhone}</span>
+                  <span>ফোন{contactPhone.example && ' (উদাহরণ)'} · {contactPhone.value}</span>
                 </p>
               )}
               {contactEmail && (
                 <p className="flex items-center gap-2">
                   <Mail className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
-                  <span>{contactEmail}</span>
+                  <span>ইমেইল{contactEmail.example && ' (উদাহরণ)'} · {contactEmail.value}</span>
                 </p>
               )}
-              {!addressBn && !contactPhone && !contactEmail && (
-                <p className="text-white/70">
-                  {isError ? 'সার্ভার থেকে যোগাযোগের তথ্য লোড করা যায়নি।' : 'যোগাযোগের তথ্য এখনো দেওয়া হয়নি।'}
-                </p>
-              )}
+              <a href={identity.officialWebsite} className="inline-block hover:text-[#38A3FF]">
+                শিক্ষা বোর্ডে বিদ্যালয়ের ওয়েবসাইট
+              </a>
+
             </div>
-          </div>
+          </div>}
         </div>
 
         <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-white/75">
           <p className="font-bn text-center md:text-left">
-            © {new Date().getFullYear()} {profile?.name || SCHOOL_INFO.nameBn}. সর্বস্বত্ব সংরক্ষিত।
+            © {new Date().getFullYear()} {identity.nameBn}. সর্বস্বত্ব সংরক্ষিত।
           </p>
           <div className="flex flex-wrap items-center justify-center md:justify-end gap-x-4 gap-y-1.5">
-            {!isError && (profile?.eiin || profile?.schoolCode) && (
+            {(identity.eiin || identity.schoolCode) && (
               <>
                 <span className="tabular-nums text-white/70">
                   {[
-                    profile?.eiin ? `EIIN: ${profile.eiin}` : null,
-                    profile?.schoolCode ? `স্কুল কোড: ${profile.schoolCode}` : null,
+                    identity.eiin ? `EIIN: ${identity.eiin}` : null,
+                    identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
                   ].filter(Boolean).join(' · ')}
                 </span>
                 <span className="text-white/30 hidden sm:inline" aria-hidden="true">|</span>

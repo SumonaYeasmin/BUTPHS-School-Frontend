@@ -11,6 +11,7 @@ export interface WebsiteBanner {
   subtitle?: string | null;
   image: string;
   link?: string | null;
+  ctaLabel?: string | null;
   sortOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -24,6 +25,7 @@ export interface LeadershipMessage {
   photo?: string | null;
   message: string;
   type: LeadershipType;
+  sortOrder?: number;
   isPublished: boolean;
   createdAt: string;
   updatedAt: string;

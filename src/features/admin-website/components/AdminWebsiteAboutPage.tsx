@@ -149,6 +149,7 @@ export function AdminWebsiteAboutPage({
   const [leaderForm, setLeaderForm] = useState({
     id: '',
     personName: '',
+    sortOrder: 0,
     designation: '',
     type: LeadershipType.PRINCIPAL,
     photo: '',
@@ -214,6 +215,7 @@ export function AdminWebsiteAboutPage({
     setLeaderForm({
       id: m?.id ?? '',
       personName: m?.personName ?? '',
+      sortOrder: m?.sortOrder ?? 0,
       designation: m?.designation ?? '',
       type: m?.type ?? LeadershipType.PRINCIPAL,
       photo: m?.photo ?? '',
@@ -577,6 +579,7 @@ export function AdminWebsiteAboutPage({
               item: {
                 ...(leaderForm.id ? { id: leaderForm.id } : {}),
                 personName: leaderForm.personName.trim(),
+                sortOrder: leaderForm.sortOrder,
                 designation: leaderForm.designation.trim(),
                 type: leaderForm.type,
                 photo: leaderForm.photo || null,
@@ -595,6 +598,9 @@ export function AdminWebsiteAboutPage({
             </FormField>
             <FormField label={'পদবি'} required>
               <Input placeholder="পদবি লিখুন" value={leaderForm.designation} onChange={(e) => setLeaderForm({ ...leaderForm, designation: e.target.value })} />
+            </FormField>
+            <FormField label="প্রদর্শনের ক্রম">
+              <Input type="number" min={0} value={leaderForm.sortOrder} onChange={(e) => setLeaderForm({ ...leaderForm, sortOrder: Number(e.target.value) })} />
             </FormField>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
