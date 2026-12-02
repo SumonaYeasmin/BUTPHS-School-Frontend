@@ -99,7 +99,7 @@ export function PublicManpowerPage() {
           <Card className="p-5 overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border text-left text-xs font-semibold text-muted-foreground">
+                <tr className="border-b border-border text-left text-sm font-semibold text-muted-foreground">
                   <th className="py-2.5 pr-3">{'পদবি'}</th>
                   <th className="py-2.5 pr-3">{'শ্রেণি / ধরন'}</th>
                   <th className="py-2.5 pr-3 text-center">{'অনুমোদিত পদ'}</th>
@@ -142,10 +142,10 @@ export function PublicManpowerPage() {
                 </div>
               </div>
               {person.department?.name && (
-                <p className="text-xs text-muted-foreground">{`বিভাগ: ${person.department.name}`}</p>
+                <p className="text-sm text-muted-foreground">{`বিভাগ: ${person.department.name}`}</p>
               )}
               {person.qualification && (
-                <p className="text-xs text-muted-foreground">{`যোগ্যতা: ${person.qualification}`}</p>
+                <p className="text-sm text-muted-foreground">{`যোগ্যতা: ${person.qualification}`}</p>
               )}
             </Card>
           ))}

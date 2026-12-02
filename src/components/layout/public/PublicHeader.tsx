@@ -169,7 +169,7 @@ export function PublicHeader({
 
       <div
         ref={navRef}
-        className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-5"
+        className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-5"
       >
         {/* Zone 1: Institutional Crest & Name */}
         <Link
@@ -184,15 +184,14 @@ export function PublicHeader({
             />
           </span>
           <div className="min-w-0">
-            <span className="block text-[13px] sm:text-[15px] font-bold text-primary leading-tight truncate font-bn">
+            <span className="block text-sm sm:text-base font-bold text-primary leading-tight truncate font-bn">
               {profile?.name || IMMUTABLE_BRANDING.nameBn}
             </span>
-            {!layoutError && (profile?.eiin || profile?.establishedYear || contactInfo?.address) && (
-              <span className="hidden sm:block text-[11px] text-muted-foreground leading-tight truncate tabular-nums">
+            {!layoutError && (profile?.eiin || profile?.establishedYear) && (
+              <span className="hidden sm:block text-sm text-muted-foreground leading-tight truncate tabular-nums">
                 {[
                   profile?.eiin ? `EIIN: ${profile.eiin}` : null,
                   profile?.establishedYear ? `স্থাপিত ${profile.establishedYear}` : null,
-                  contactInfo?.address || profile?.address || null,
                 ].filter(Boolean).join(' · ')}
               </span>
             )}
@@ -251,12 +250,12 @@ export function PublicHeader({
                     <div className="bg-surface rounded-2xl border border-border shadow-2xl shadow-[#102A78]/15 overflow-hidden">
                       <div className="px-5 py-3 bg-surface-muted/80 border-b border-border flex items-center justify-between">
                         <div>
-                          <p className="text-xs font-semibold text-primary font-bn">
+                          <p className="text-sm font-semibold text-primary font-bn">
                             {group.labelBn}
                           </p>
-                          <p className="text-[11px] text-muted-foreground font-bn">{group.taglineBn}</p>
+                          <p className="text-sm text-muted-foreground font-bn">{group.taglineBn}</p>
                         </div>
-                        <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C4A449]/20 text-[#7C5E10] dark:text-[#E2C15A]">
+                        <span className="text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C4A449]/20 text-[#7C5E10] dark:text-[#E2C15A]">
                           BUTPHS
                         </span>
                       </div>
@@ -288,7 +287,7 @@ export function PublicHeader({
                               </span>
                               <div className="min-w-0">
                                 <span
-                                  className={`block text-[13px] font-semibold leading-snug font-bn ${
+                                  className={`block text-sm font-semibold leading-snug font-bn ${
                                     active
                                       ? 'text-secondary'
                                       : 'text-primary group-hover/item:text-secondary'
@@ -296,7 +295,7 @@ export function PublicHeader({
                                 >
                                   {item.labelBn}
                                 </span>
-                                <span className="block text-[11px] text-muted-foreground leading-snug mt-0.5 font-bn line-clamp-1">
+                                <span className="block text-sm text-muted-foreground leading-snug mt-0.5 font-bn line-clamp-1">
                                   {item.description}
                                 </span>
                               </div>
@@ -345,7 +344,7 @@ export function PublicHeader({
           {isAuthenticated ? (
             <Link
               href={dashboardPath}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
             >
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
               <span>ড্যাশবোর্ড</span>
@@ -353,7 +352,7 @@ export function PublicHeader({
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
               <span className="sm:hidden">লগইন</span>
@@ -377,7 +376,7 @@ export function PublicHeader({
       {mobileOpen && (
         <div className="lg:hidden bg-surface text-foreground border-t border-border max-h-[calc(100vh-4.5rem)] overflow-y-auto shadow-xl">
           {!layoutError && (contactInfo?.address || profile?.address || profile?.eiin) && (
-            <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-xs text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
+            <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-sm text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
               <span>{contactInfo?.address || profile?.address || ''}</span>
               {profile?.eiin && (
                 <span className="tabular-nums text-primary font-semibold">EIIN: {profile.eiin}</span>
@@ -452,25 +451,25 @@ export function PublicHeader({
             <div className="pt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 font-bn">
               <Link
                 href="/sys-gate-113585"
-                className="text-center py-2.5 px-2 text-xs font-medium text-primary bg-surface-muted border border-border rounded-lg"
+                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
               >
                 অ্যাডমিন
               </Link>
               <Link
                 href="/teacher-login"
-                className="text-center py-2.5 px-2 text-xs font-medium text-primary bg-surface-muted border border-border rounded-lg"
+                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
               >
                 শিক্ষক
               </Link>
               <Link
                 href="/accountant-login"
-                className="text-center py-2.5 px-2 text-xs font-medium text-primary bg-surface-muted border border-border rounded-lg"
+                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
               >
                 হিসাবরক্ষক
               </Link>
               <Link
                 href="/parent-login"
-                className="text-center py-2.5 px-2 text-xs font-medium text-primary bg-surface-muted border border-border rounded-lg"
+                className="text-center py-2.5 px-2 text-sm font-medium text-primary bg-surface-muted border border-border rounded-lg"
               >
                 অভিভাবক
               </Link>

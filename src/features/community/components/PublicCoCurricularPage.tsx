@@ -117,7 +117,7 @@ export function PublicCoCurricularPage() {
           {filteredEvents.map((ev) => (
             <Card key={ev.id} className="p-5 flex flex-col justify-between gap-3">
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-primary font-semibold">
+                <div className="flex items-center justify-between text-sm text-primary font-semibold">
                   <span>{ev.category?.name || 'কার্যক্রম'}</span>
                   {ev.startDate && (
                     <span className="inline-flex items-center gap-1 text-muted-foreground">

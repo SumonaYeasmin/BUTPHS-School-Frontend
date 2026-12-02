@@ -40,14 +40,7 @@ import { useGetPublicNoticesQuery } from '@/src/features/notices/api/notices.api
 import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
 import { useGetPublicAcademicEventsQuery } from '@/src/services/academic/academic-event.api';
 import { resolveMediaUrl } from '@/src/lib/media-url';
-import {
-  filterNoticesByTabAndQuery,
-  formatBanglaCalendarTile,
-  getNoticeCategoryBn,
-  getNoticeMemoNo,
-  toBanglaDigits,
-  type NoticeFilterTab,
-} from '@/src/utils/butphs-notice-utils';
+import { formatBanglaCalendarTile, toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 import type { Notice } from '@/src/types/entities';
 import { StaffStatus, StaffType } from '@/src/types/enums';
 
@@ -151,11 +144,11 @@ const HERO_QUICK_LINKS = [
   },
 ];
 
-const NOTICE_TABS: Array<{ id: NoticeFilterTab; labelBn: string }> = [
+type HomeNoticeTab = 'all' | 'urgent';
+
+const NOTICE_TABS: Array<{ id: HomeNoticeTab; labelBn: string }> = [
   { id: 'all', labelBn: 'সব' },
   { id: 'urgent', labelBn: 'জরুরি' },
-  { id: 'exam', labelBn: 'পরীক্ষা' },
-  { id: 'admission_academic', labelBn: 'ভর্তি ও একাডেমিক' },
 ];
 
 const STRUCTURAL_OVERVIEW = [
@@ -186,16 +179,36 @@ const INSTITUTIONAL_ACHIEVEMENTS = [
 ];
 
 export function HomePage() {
-  const { data: noticePage } = useGetPublicNoticesQuery({ limit: 25 });
+  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
+  const [sliderPaused, setSliderPaused] = useState(false);
+  const [noticeTab, setNoticeTab] = useState<HomeNoticeTab>('all');
+  const [noticeQuery, setNoticeQuery] = useState('');
+  const [debouncedNoticeQuery, setDebouncedNoticeQuery] = useState('');
+  const [viewerNotice, setViewerNotice] = useState<Notice | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedNoticeQuery(noticeQuery.trim());
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [noticeQuery]);
+
+  const { data: tickerNoticePage } = useGetPublicNoticesQuery({ limit: 6 });
+  const {
+    data: noticePage,
+    isLoading: noticesLoading,
+    isFetching: noticesFetching,
+    isError: noticesError,
+    refetch: refetchNotices,
+  } = useGetPublicNoticesQuery({
+    limit: 5,
+    urgent: noticeTab === 'urgent' ? true : undefined,
+    search: debouncedNoticeQuery || undefined,
+  });
   const { data: homeData, isError: homeError, refetch: refetchHome } = useGetPublicWebsiteHomeQuery();
   const { data: academicEvents = [] } = useGetPublicAcademicEventsQuery();
   const profile = homeData?.schoolProfile;
   const contactInfo = homeData?.contactInfo;
-
-  const [activeSlideIdx, setActiveSlideIdx] = useState(0);
-  const [sliderPaused, setSliderPaused] = useState(false);
-  const [noticeTab, setNoticeTab] = useState<NoticeFilterTab>('all');
-  const [viewerNotice, setViewerNotice] = useState<Notice | null>(null);
 
   const heroSlides = HERO_SLIDES;
 
@@ -207,16 +220,11 @@ export function HomePage() {
     return () => window.clearInterval(timer);
   }, [sliderPaused, heroSlides.length]);
 
-  const publishedNotices = useMemo(() => noticePage?.items ?? homeData?.notices ?? [], [noticePage, homeData?.notices]);
-
-  const filteredNotices = useMemo(
-    () => filterNoticesByTabAndQuery(publishedNotices, noticeTab, ''),
-    [publishedNotices, noticeTab]
-  );
+  const latestNotices = useMemo(() => noticePage?.items ?? [], [noticePage?.items]);
 
   const marqueeNotices = useMemo(() => {
     const items: Array<{ key: string; text: string; notice?: Notice }> = [];
-    publishedNotices.slice(0, 6).forEach((n) => {
+    (tickerNoticePage?.items ?? []).slice(0, 6).forEach((n) => {
       items.push({ key: n.id, text: n.title, notice: n });
     });
     if (items.length === 0) {
@@ -226,9 +234,7 @@ export function HomePage() {
       });
     }
     return items;
-  }, [publishedNotices]);
-
-  const shouldScrollNoticesVertically = filteredNotices.length >= 3;
+  }, [tickerNoticePage?.items]);
 
   const allStaff = useMemo(() => homeData?.staff ?? [], [homeData?.staff]);
 
@@ -265,66 +271,50 @@ export function HomePage() {
     setActiveSlideIdx((prev) => (prev + 1) % heroSlides.length);
   };
 
-  const renderNoticeRow = (notice: Notice, keyPrefix: string, index: number) => {
-    const dateTile = formatBanglaCalendarTile(notice.publishedAt || notice.createdAt);
-    const memoNo = getNoticeMemoNo(notice, index + 1);
-    return (
-      <div
-        key={`${keyPrefix}-${notice.id}`}
-        className="px-4 py-3 border-b border-border hover:bg-surface-muted/70 transition-colors flex items-center justify-between gap-3"
-      >
-        <div className="flex items-start gap-3 min-w-0">
-          <div className="w-12 shrink-0 rounded-lg bg-surface-muted border border-border py-1.5 px-1 text-center">
-            <span className="block text-sm font-bold text-primary leading-none tabular-nums">
-              {dateTile.dayBn}
-            </span>
-            <span className="block text-[10px] text-secondary font-semibold mt-0.5">
-              {dateTile.monthBn}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-x-2 text-[11px]">
-              {notice.isUrgent && <span className="font-semibold text-destructive">জরুরি</span>}
-              <span className="font-semibold text-secondary">
-                {getNoticeCategoryBn(notice)}
-              </span>
-              <span className="text-border" aria-hidden="true">|</span>
-              <span className="text-muted-foreground tabular-nums">{memoNo}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setViewerNotice(notice)}
-              className="text-left text-xs sm:text-sm font-semibold text-primary hover:text-secondary transition-colors leading-snug line-clamp-2 mt-0.5 cursor-pointer"
-            >
-              {notice.title}
-            </button>
-          </div>
-        </div>
+  const renderNoticeRow = (notice: Notice, keyPrefix: string) => {
+    const pubDate = new Date(notice.publishedAt ?? notice.createdAt);
+    const isRecent = Date.now() - pubDate.getTime() < 14 * 24 * 60 * 60 * 1000;
+    const showNewBadge = notice.isUrgent || isRecent;
+    const day = String(pubDate.getDate()).padStart(2, '0');
+    const month = String(pubDate.getMonth() + 1).padStart(2, '0');
+    const year = pubDate.getFullYear();
+    const formattedDate = toBanglaDigits(`${day}-${month}-${year}`);
 
-        <div className="flex items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            onClick={() => setViewerNotice(notice)}
-            aria-label={`${notice.title} দেখুন`}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-          >
-            <Eye className="w-3.5 h-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">দেখুন</span>
-          </button>
-          {notice.attachmentUrl && (
-            <a
-              href={notice.attachmentUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={() => toast.success('বিজ্ঞপ্তি ডাউনলোড হচ্ছে')}
-              aria-label={`${notice.title} ডাউনলোড করুন`}
-              className="inline-flex items-center justify-center w-8 h-8 text-muted-foreground hover:text-secondary bg-surface border border-border hover:border-secondary rounded-lg transition-colors cursor-pointer"
-            >
-              <Download className="w-3.5 h-3.5" aria-hidden="true" />
-            </a>
-          )}
+    return (
+      <Link
+        key={`${keyPrefix}-${notice.id}`}
+        href={`/notices/${notice.id}`}
+        className="group flex items-start gap-3.5 px-4 sm:px-5 py-3.5 border-b border-border last:border-b-0 hover:bg-surface-muted/60 transition-colors cursor-pointer"
+      >
+        <span className="w-2.5 h-2.5 rounded-full bg-[#102A78] shrink-0 mt-2" />
+        <div className="flex-1 min-w-0 space-y-1.5">
+          <h3 className="text-base font-normal text-foreground group-hover:text-[#102A78] transition-colors leading-snug line-clamp-2">
+            {notice.title}
+          </h3>
+          <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <span className="inline-flex items-center gap-1 tabular-nums font-medium">
+              <Calendar className="w-3.5 h-3.5 text-primary" aria-hidden="true" />
+              <span>{formattedDate}</span>
+            </span>
+            {showNewBadge && (
+              <span className="px-1.5 py-0.5 rounded-sm bg-[#D32F2F] text-white text-sm font-bold leading-none">
+                {'নতুন'}
+              </span>
+            )}
+            <span className="px-2 py-0.5 rounded-sm bg-surface-muted border border-border text-sm font-medium text-foreground">
+              {notice.isUrgent ? 'জরুরি' : 'সাধারণ'}
+            </span>
+            {notice.memoNo && (
+              <span className="text-sm text-muted-foreground font-mono">
+                {notice.memoNo}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+        <div className="shrink-0 self-center pl-2 text-muted-foreground group-hover:text-[#102A78] group-hover:translate-x-0.5 transition-all">
+          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+        </div>
+      </Link>
     );
   };
 
@@ -333,7 +323,7 @@ export function HomePage() {
       {homeError && (
         <div
           role="alert"
-          className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-center gap-3"
+          className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800 px-4 py-2 text-sm text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-center gap-3"
         >
           <span>{'লাইভ সার্ভার থেকে সর্বশেষ তথ্য লোড করা যায়নি। সংরক্ষিত তথ্য প্রদর্শিত হচ্ছে।'}</span>
           <button
@@ -347,14 +337,14 @@ export function HomePage() {
       )}
       {/* TOP SCROLLING LATEST NOTICE MARQUEE */}
       <div className="bg-[#102A78] dark:bg-[#0B173D] text-white border-b border-[#C4A449]/30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E2C15A] shrink-0 whitespace-nowrap pr-3 border-r border-white/15">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-3">
+          <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#E2C15A] shrink-0 whitespace-nowrap pr-3 border-r border-white/15">
             <Bell className="w-3.5 h-3.5" aria-hidden="true" />
             <span>সাম্প্রতিক নোটিশ</span>
           </span>
 
           <div className="flex-1 overflow-hidden relative" aria-label="সাম্প্রতিক বিজ্ঞপ্তি স্ক্রল">
-            <div className="butphs-ticker-track items-center gap-8 text-xs">
+            <div className="butphs-ticker-track items-center gap-8 text-sm">
               {[0, 1].map((dupIdx) => (
                 <div key={dupIdx} className="flex items-center gap-8 shrink-0 pr-8">
                   {marqueeNotices.map((item) =>
@@ -383,7 +373,7 @@ export function HomePage() {
 
           <a
             href="#notice-board"
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-medium text-[#E2C15A] hover:underline shrink-0 whitespace-nowrap pl-3 border-l border-white/15"
+            className="hidden sm:inline-flex items-center gap-1 text-sm font-medium text-[#E2C15A] hover:underline shrink-0 whitespace-nowrap pl-3 border-l border-white/15"
           >
             <span>সব নোটিশ</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -423,9 +413,9 @@ export function HomePage() {
             aria-hidden="true"
           />
 
-          <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-12 sm:pb-24 lg:pt-14 lg:pb-28">
+          <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20 sm:pt-12 sm:pb-24 lg:pt-14 lg:pb-28">
             <div className="max-w-2xl space-y-4">
-              <p className="text-xs sm:text-[13px] font-semibold text-[#E2C15A] tracking-wide tabular-nums drop-shadow-xs">
+              <p className="text-sm font-semibold text-[#E2C15A] tracking-wide tabular-nums drop-shadow-xs">
                 {activeSlide.kicker}
               </p>
 
@@ -433,7 +423,7 @@ export function HomePage() {
                 <h1 className="text-2xl sm:text-3xl lg:text-[40px] font-semibold text-white leading-[1.3] drop-shadow-sm">
                   {activeSlide.headlineBn}
                 </h1>
-                <p className="text-sm sm:text-[15px] text-white/95 leading-[1.7] max-w-xl drop-shadow-xs">
+                <p className="text-base text-white/95 leading-[1.7] max-w-xl drop-shadow-xs">
                   {activeSlide.subtitleBn}
                 </p>
               </div>
@@ -474,8 +464,8 @@ export function HomePage() {
                         isActive ? 'text-white' : 'text-white/65 hover:text-white/95'
                       }`}
                     >
-                      <span className="flex items-center gap-2 text-xs font-medium whitespace-nowrap">
-                        <span className="tabular-nums text-[11px] text-[#E2C15A]">
+                      <span className="flex items-center gap-2 text-sm font-medium whitespace-nowrap">
+                        <span className="tabular-nums text-sm text-[#E2C15A]">
                           ০{toBanglaDigits(idx + 1)}
                         </span>
                         <span>{slide.labelBn}</span>
@@ -513,7 +503,7 @@ export function HomePage() {
         </div>
 
         {/* 4 Floating Elevated Quick Links */}
-        <div className="relative z-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-14">
+        <div className="relative z-20 max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 -mt-12 sm:-mt-14">
           <nav
             aria-label="দ্রুত প্রবেশ লিংক"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4"
@@ -531,15 +521,15 @@ export function HomePage() {
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <h2 className="text-sm sm:text-[15px] font-semibold text-primary group-hover:text-secondary transition-colors leading-snug">
+                      <h2 className="text-base font-semibold text-primary group-hover:text-secondary transition-colors leading-snug">
                         {item.titleBn}
                       </h2>
-                      <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed line-clamp-1">
+                      <p className="text-sm text-muted-foreground mt-0.5 leading-relaxed line-clamp-1">
                         {item.descBn}
                       </p>
                     </div>
                   </div>
-                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-xs font-semibold text-secondary">
+                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
                     <span>প্রবেশ করুন</span>
                     <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden="true" />
                   </div>
@@ -551,83 +541,113 @@ export function HomePage() {
       </div>
 
       {/* MAIN HOMEPAGE CONTENT SECTIONS */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10 sm:space-y-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-10 sm:space-y-12">
         {/* SECTION 1: NOTICE BOARD + CHAIRMAN & HEAD TEACHER MESSAGES */}
         <section id="notice-board" className="scroll-mt-24">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-            <div className="lg:col-span-7 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
-              <div className="px-4 sm:px-5 py-3.5 border-b border-border flex flex-wrap items-center justify-between gap-2.5 bg-surface">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+            <div className="lg:col-span-8 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
+              <div className="px-4 sm:px-5 py-3.5 border-b border-border flex items-center justify-between gap-3 bg-surface">
                 <div className="flex items-center gap-2">
                   <Bell className="w-4 h-4 text-secondary" aria-hidden="true" />
-                  <h2 className="text-base sm:text-lg font-semibold text-primary">
+                  <h2 className="text-lg sm:text-xl font-bold text-primary">
                     ডিজিটাল নোটিশ বোর্ড
                   </h2>
+                  {!noticesLoading && !noticesError && (
+                    <span className="text-sm font-semibold text-[#102A78] bg-[#102A78]/10 border border-[#102A78]/20 px-2 py-0.5 rounded-full tabular-nums">
+                      {toBanglaDigits(latestNotices.length)}
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <div role="tablist" aria-label="নোটিশ বিভাগ" className="inline-flex bg-surface-muted p-0.5 rounded-lg">
-                    {NOTICE_TABS.map((tab) => {
-                      const active = noticeTab === tab.id;
-                      return (
-                        <button
-                          key={tab.id}
-                          type="button"
-                          role="tab"
-                          aria-selected={active}
-                          onClick={() => setNoticeTab(tab.id)}
-                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            active
-                              ? 'bg-[#102A78] text-white'
-                              : 'text-muted-foreground hover:text-primary'
-                          }`}
-                        >
-                          {tab.labelBn}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <Link
-                    href="/academics/notices"
-                    className="text-xs font-semibold text-primary hover:text-secondary inline-flex items-center gap-0.5 pl-1 whitespace-nowrap"
-                  >
-                    <span>সব</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                  </Link>
+                <Link
+                  href="/notices"
+                  className="text-sm font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  <span>সকল নোটিশ</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+              </div>
+
+              <div className="px-4 sm:px-5 py-2.5 bg-surface-muted/30 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div role="tablist" aria-label="নোটিশ বিভাগ" className="inline-flex bg-surface-muted p-0.5 rounded-lg self-start">
+                  {NOTICE_TABS.map((tab) => {
+                    const active = noticeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setNoticeTab(tab.id)}
+                        className={`px-3 py-1.5 rounded-md text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-[#102A78] text-white shadow-xs'
+                            : 'text-muted-foreground hover:text-primary'
+                        }`}
+                      >
+                        {tab.id === 'all' ? 'সব বিজ্ঞপ্তি' : tab.labelBn}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="relative w-full sm:w-56">
+                  <input
+                    type="text"
+                    value={noticeQuery}
+                    onChange={(e) => setNoticeQuery(e.target.value)}
+                    placeholder="স্মারক বা বিষয় খুঁজুন..."
+                    aria-label="স্মারক বা বিষয় খুঁজুন"
+                    className="w-full h-8 px-3 text-sm bg-surface border border-border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary"
+                  />
                 </div>
               </div>
 
-              {filteredNotices.length === 0 ? (
-                <div className="h-[320px] flex flex-col items-center justify-center p-6 text-center space-y-2">
-                  <p className="text-sm text-muted-foreground">এই বিভাগে কোনো প্রকাশিত বিজ্ঞপ্তি নেই।</p>
+              {noticesLoading || (noticesFetching && latestNotices.length === 0) ? (
+                <div className="p-5 space-y-3">
+                  {Array.from({ length: 5 }).map((_, idx) => (
+                    <div key={idx} className="h-14 rounded-xl bg-surface-muted animate-pulse" />
+                  ))}
+                </div>
+              ) : noticesError ? (
+                <div className="min-h-[280px] flex flex-col items-center justify-center p-6 text-center space-y-3">
+                  <p className="text-sm font-medium text-destructive">
+                    {'সার্ভার থেকে নোটিশ লোড করতে সমস্যা হয়েছে।'}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => setNoticeTab('all')}
-                    className="text-xs font-semibold text-secondary hover:underline cursor-pointer"
+                    onClick={() => void refetchNotices()}
+                    className="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-[#102A78] text-white hover:bg-[#0074D9] transition-colors cursor-pointer"
                   >
-                    সব বিজ্ঞপ্তি দেখুন
+                    {'পুনরায় চেষ্টা করুন'}
                   </button>
                 </div>
+              ) : latestNotices.length === 0 ? (
+                <div className="min-h-[280px] flex flex-col items-center justify-center p-6 text-center space-y-2">
+                  <p className="text-sm text-muted-foreground">
+                    {noticeTab === 'urgent'
+                      ? 'বর্তমানে কোনো জরুরি বিজ্ঞপ্তি প্রকাশিত নেই।'
+                      : 'বর্তমানে কোনো প্রকাশিত বিজ্ঞপ্তি নেই।'}
+                  </p>
+                  {noticeTab === 'urgent' && (
+                    <button
+                      type="button"
+                      onClick={() => setNoticeTab('all')}
+                      className="text-sm font-semibold text-secondary hover:underline cursor-pointer"
+                    >
+                      সব বিজ্ঞপ্তি দেখুন
+                    </button>
+                  )}
+                </div>
               ) : (
-                <div
-                  className="relative h-[320px] sm:h-[348px] overflow-hidden bg-surface"
-                  aria-label="চলমান বিজ্ঞপ্তি তালিকা"
-                >
-                  <div className={shouldScrollNoticesVertically ? 'butphs-notice-vertical-track' : 'flex flex-col'}>
-                    <div>{filteredNotices.map((n, i) => renderNoticeRow(n, 'a', i))}</div>
-                    {shouldScrollNoticesVertically && (
-                      <div aria-hidden="true">{filteredNotices.map((n, i) => renderNoticeRow(n, 'b', i))}</div>
-                    )}
-                  </div>
-                  <div
-                    className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-surface to-transparent"
-                    aria-hidden="true"
-                  />
+                <div className={noticesFetching ? 'bg-surface opacity-70 transition-opacity' : 'bg-surface'}>
+                  {latestNotices.slice(0, 5).map((n) => renderNoticeRow(n, 'latest'))}
                 </div>
               )}
             </div>
 
-            <div className="lg:col-span-5 flex flex-col gap-4 justify-between">
-              <article className="flex-1 bg-surface border border-border border-t-[3px] border-t-[#C4A449] rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
+            <div className="lg:col-span-4 flex flex-col gap-4">
+              <article className="flex-1 bg-surface border border-border rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
                 <div className="w-20 h-24 rounded-xl overflow-hidden bg-surface-muted border border-border shrink-0">
                   <img
                     src={resolveMediaUrl(chairmanMsg?.photo) || SCHOOL_INFO.assets.chairmanPortrait}
@@ -637,21 +657,21 @@ export function HomePage() {
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between h-full space-y-2">
                   <div>
-                    <p className="text-[11px] font-semibold text-secondary">সভাপতির বাণী</p>
-                    <h3 className="text-sm sm:text-[15px] font-semibold text-primary leading-snug truncate">
+                    <p className="text-sm font-semibold text-secondary">সভাপতির বাণী</p>
+                    <h3 className="text-base font-semibold text-primary leading-snug truncate">
                       {chairmanMsg?.personName || 'মোঃ সাইফুল ইসলাম'}
                     </h3>
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-sm text-muted-foreground truncate">
                       {chairmanMsg?.designation || 'সভাপতি, বিদ্যালয় পরিচালনা পর্ষদ'}
                     </p>
                   </div>
-                  <p className="text-xs text-foreground/85 leading-relaxed line-clamp-3">
+                  <p className="text-sm text-foreground/85 leading-relaxed line-clamp-3">
                     “{chairmanMsg?.message || '১৮৯৮ সালে প্রতিষ্ঠিত এই ঐতিহ্যবাহী বিদ্যাপীঠকে আধুনিক ডিজিটাল ও নৈতিক শিক্ষার আদর্শ কেন্দ্র হিসেবে গড়ে তুলতে আমরা বদ্ধপরিকর।'}”
                   </p>
                   <div className="pt-1">
                     <Link
                       href="/about/chairman-message"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-secondary transition-colors"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-secondary transition-colors"
                     >
                       <span>সম্পূর্ণ বাণী পড়ুন</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -660,7 +680,7 @@ export function HomePage() {
                 </div>
               </article>
 
-              <article className="flex-1 bg-surface border border-border border-t-[3px] border-t-[#0074D9] rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
+              <article className="flex-1 bg-surface border border-border rounded-2xl p-4 sm:p-5 flex gap-4 items-start shadow-xs">
                 <div className="w-20 h-24 rounded-xl overflow-hidden bg-surface-muted border border-border shrink-0">
                   <img
                     src={resolveMediaUrl(principalMsg?.photo || headTeacher?.photo) || SCHOOL_INFO.assets.headTeacher}
@@ -670,28 +690,28 @@ export function HomePage() {
                 </div>
                 <div className="flex-1 min-w-0 flex flex-col justify-between h-full space-y-2">
                   <div>
-                    <p className="text-[11px] font-semibold text-secondary">প্রধান শিক্ষকের বাণী</p>
-                    <h3 className="text-sm sm:text-[15px] font-semibold text-primary leading-snug truncate">
+                    <p className="text-sm font-semibold text-secondary">প্রধান শিক্ষকের বাণী</p>
+                    <h3 className="text-base font-semibold text-primary leading-snug truncate">
                       {principalMsg?.personName || headTeacher?.nameBn || headTeacher?.name || 'প্রধান শিক্ষক'}
                     </h3>
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-sm text-muted-foreground truncate">
                       {principalMsg?.designation || headTeacher?.designation || 'প্রধান শিক্ষক, বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
                     </p>
                   </div>
-                  <p className="text-xs text-foreground/85 leading-relaxed line-clamp-3">
+                  <p className="text-sm text-foreground/85 leading-relaxed line-clamp-3">
                     “{principalMsg?.message || 'শিক্ষার্থীদের সুপ্ত প্রতিভা বিকাশ, নিয়মিত পাঠদান ও আধুনিক প্রযুক্তির সমন্বয়ে মানবিক ও দক্ষ নাগরিক গড়ে তোলাই আমাদের মূল লক্ষ্য।'}”
                   </p>
                   <div className="pt-1 flex items-center justify-between gap-2">
                     <Link
                       href="/about/head-teacher-message"
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:text-secondary transition-colors"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:text-secondary transition-colors"
                     >
                       <span>সম্পূর্ণ বাণী পড়ুন</span>
                       <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                     </Link>
                     <Link
                       href="/about/management-committee"
-                      className="text-[11px] font-medium text-muted-foreground hover:text-secondary transition-colors"
+                      className="text-sm font-medium text-muted-foreground hover:text-secondary transition-colors"
                     >
                       পরিচালনা পর্ষদ →
                     </Link>
@@ -710,11 +730,11 @@ export function HomePage() {
           <div className="bg-surface border border-border rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-border">
               <div>
-                <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug">
+                <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
                   ভবন, জমি, শ্রেণিকক্ষ, ল্যাব, মাল্টিমিডিয়া কক্ষ ও গ্রন্থাগার
                 </h2>
               </div>
-              <div className="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
                 <Link
                   href="/others/media"
                   className="text-primary hover:text-secondary inline-flex items-center gap-1 whitespace-nowrap"
@@ -747,7 +767,7 @@ export function HomePage() {
                       <p className="text-sm font-bold text-primary tabular-nums leading-tight">
                         {spec.valueBn}
                       </p>
-                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">{spec.labelBn}</p>
+                      <p className="text-sm text-muted-foreground truncate mt-0.5">{spec.labelBn}</p>
                     </div>
                   </div>
                 );
@@ -760,13 +780,13 @@ export function HomePage() {
         <section id="school-calculation" className="scroll-mt-24 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-border">
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug">
+              <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
                 শ্রেণি, শিক্ষার্থী ও বোর্ড ফলাফল পরিসংখ্যান
               </h2>
             </div>
             <Link
               href="/about/students"
-              className="text-xs sm:text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+              className="text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
             >
               <span>শ্রেণিভিত্তিক শিক্ষার্থী তথ্য</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -782,12 +802,12 @@ export function HomePage() {
         {/* SECTION 6: EVENTS, ACHIEVEMENTS & ACADEMIC CALENDAR */}
         <section id="events-achievements" className="scroll-mt-24 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 pb-3 border-b border-border">
-            <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug">
+            <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
               প্রাতিষ্ঠানিক অর্জন, সাম্প্রতিক অনুষ্ঠান ও একাডেমিক সূচি
             </h2>
             <Link
               href="/academics/calendar"
-              className="text-xs sm:text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+              className="text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
             >
               <span>সম্পূর্ণ ক্যালেন্ডার</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -800,14 +820,14 @@ export function HomePage() {
                 key={ach.titleBn}
                 className="bg-surface border border-border border-l-4 border-l-[#C4A449] rounded-xl p-4 space-y-1 shadow-xs"
               >
-                <div className="flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center justify-between gap-2 text-sm">
                   <span className="font-semibold text-secondary inline-flex items-center gap-1">
                     <Trophy className="w-3.5 h-3.5 text-[#C4A449]" aria-hidden="true" />
                     <span>{ach.yearBn}</span>
                   </span>
                   <span className="font-bold text-primary tabular-nums">{ach.metricBn}</span>
                 </div>
-                <h3 className="text-xs sm:text-sm font-semibold text-primary leading-snug">
+                <h3 className="text-base font-bold text-primary leading-snug">
                   {ach.titleBn}
                 </h3>
               </article>
@@ -826,16 +846,16 @@ export function HomePage() {
                 </div>
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-secondary tabular-nums">
+                    <p className="text-sm font-semibold text-secondary tabular-nums">
                       ক্রীড়া ও সহশিক্ষা
                     </p>
-                    <h3 className="text-sm font-semibold text-primary leading-snug line-clamp-2">
+                    <h3 className="text-base font-bold text-primary leading-snug line-clamp-2">
                       বার্ষিক ক্রীড়া প্রতিযোগিতা ও পুরস্কার বিতরণী অনুষ্ঠান
                     </h3>
                   </div>
                   <Link
                     href="/activities/sports"
-                    className="text-xs font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 pt-1.5 border-t border-border"
+                    className="text-sm font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 pt-1.5 border-t border-border"
                   >
                     <span>বিস্তারিত দেখুন</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -853,16 +873,16 @@ export function HomePage() {
                 </div>
                 <div className="p-4 flex-1 flex flex-col justify-between space-y-2">
                   <div className="space-y-1">
-                    <p className="text-[11px] font-semibold text-secondary tabular-nums">
+                    <p className="text-sm font-semibold text-secondary tabular-nums">
                       বিতর্ক ও বক্তৃতা ক্লাব
                     </p>
-                    <h3 className="text-sm font-semibold text-primary leading-snug line-clamp-2">
+                    <h3 className="text-base font-bold text-primary leading-snug line-clamp-2">
                       আন্তঃশ্রেণি বিতর্ক, বিজ্ঞান মেলা ও সাংস্কৃতিক উৎসব
                     </h3>
                   </div>
                   <Link
                     href="/clubs/debate-speech"
-                    className="text-xs font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 pt-1.5 border-t border-border"
+                    className="text-sm font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 pt-1.5 border-t border-border"
                   >
                     <span>বিস্তারিত দেখুন</span>
                     <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -873,11 +893,11 @@ export function HomePage() {
 
             <div className="lg:col-span-5 bg-surface border border-border rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between pb-2.5 border-b border-border">
-                <h3 className="text-sm font-semibold text-primary">আসন্ন একাডেমিক সূচি</h3>
+                <h3 className="text-base font-bold text-primary">আসন্ন একাডেমিক সূচি</h3>
                 <Calendar className="w-4 h-4 text-secondary" aria-hidden="true" />
               </div>
               {academicEvents.length === 0 ? (
-                <div className="flex-1 flex items-center justify-center py-8 text-xs text-muted-foreground">
+                <div className="flex-1 flex items-center justify-center py-8 text-sm text-muted-foreground">
                   একাডেমিক ইভেন্ট সূচি লোড হচ্ছে বা নির্ধারিত হয়নি।
                 </div>
               ) : (
@@ -887,16 +907,16 @@ export function HomePage() {
                     return (
                       <li key={cal.id} className="py-2 flex items-center gap-3">
                         <div className="w-11 shrink-0 text-center bg-surface-muted border border-border rounded-lg py-1">
-                          <span className="block text-xs font-bold text-primary tabular-nums leading-none">
+                          <span className="block text-sm font-bold text-primary tabular-nums leading-none">
                             {tile.dayBn}
                           </span>
-                          <span className="block text-[10px] text-secondary mt-0.5">{tile.monthBn}</span>
+                          <span className="block text-sm text-secondary mt-0.5">{tile.monthBn}</span>
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs sm:text-[13px] font-semibold text-primary truncate">
+                          <p className="text-sm font-semibold text-primary truncate">
                             {cal.title}
                           </p>
-                          <p className="text-[11px] text-muted-foreground truncate">{cal.description || cal.eventType}</p>
+                          <p className="text-sm text-muted-foreground truncate">{cal.description || cal.eventType}</p>
                         </div>
                       </li>
                     );
@@ -915,36 +935,36 @@ export function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
             <div className="lg:col-span-6 flex flex-col gap-4">
               <div className="bg-gradient-to-br from-[#102A78] to-[#081642] text-white rounded-2xl p-5 sm:p-6 space-y-3 border border-[#C4A449]/35">
-                <p className="text-xs font-semibold tracking-wide text-[#E2C15A]">
+                <p className="text-sm font-semibold tracking-wide text-[#E2C15A]">
                   ভর্তি কার্যক্রম ২০২৭ শিক্ষাবর্ষ
                 </p>
                 <h2 className="text-xl font-semibold leading-snug">
                   ৬ষ্ঠ থেকে ৯ম শ্রেণিতে ২০২৭ শিক্ষাবর্ষে ভর্তি চলছে
                 </h2>
-                <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+                <p className="text-sm text-white/85 leading-relaxed">
                   অনলাইনে প্রাথমিক আবেদন সম্পন্ন করুন অথবা বিদ্যালয় অফিস থেকে প্রিন্টেড ফরম সংগ্রহ করুন।
                 </p>
                 <div className="flex flex-wrap items-center gap-2.5 pt-1">
                   <Link
                     href="/others/online-admission"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-xl transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-xl transition-colors"
                   >
                     <span>অনলাইন আবেদন করুন</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                   <Link
                     href="/others/admission-form"
-                    className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-white/10 hover:bg-white/20 rounded-xl transition-colors"
                   >
                     <span>ভর্তি ফরম প্রিন্ট</span>
                   </Link>
                 </div>
               </div>
 
-              <div className="bg-surface border border-border rounded-2xl p-5 space-y-2.5 text-xs sm:text-sm flex-1 shadow-xs">
-                <h3 className="text-sm sm:text-base font-semibold text-primary">যোগাযোগ ও অফিস সময়</h3>
+              <div className="bg-surface border border-border rounded-2xl p-5 space-y-2.5 text-sm flex-1 shadow-xs">
+                <h3 className="text-base sm:text-lg font-bold text-primary">যোগাযোগ ও অফিস সময়</h3>
                 {homeError ? (
-                  <p className="text-destructive text-xs">
+                  <p className="text-destructive text-sm">
                     {'সার্ভার থেকে যোগাযোগের তথ্য লোড করা যায়নি।'}
                   </p>
                 ) : (
@@ -977,14 +997,14 @@ export function HomePage() {
             {!homeError && contactInfo?.mapUrl && (
               <div className="lg:col-span-6 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col min-h-[300px] shadow-xs">
                 <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
-                  <span className="text-xs sm:text-sm font-semibold text-primary">
+                  <span className="text-sm font-semibold text-primary">
                     {'বিদ্যালয়ের অবস্থান'}
                   </span>
                   <a
                     href={contactInfo.mapUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs font-medium text-secondary hover:underline whitespace-nowrap"
+                    className="text-sm font-medium text-secondary hover:underline whitespace-nowrap"
                   >
                     গুগল ম্যাপে দেখুন →
                   </a>
@@ -1009,7 +1029,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => setViewerNotice(null)}
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-surface-muted hover:bg-border text-foreground cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-surface-muted hover:bg-border text-foreground cursor-pointer"
               >
                 বন্ধ করুন
               </button>

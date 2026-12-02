@@ -166,16 +166,16 @@ export function ButphsActivityDetailView({ slug }: { slug: string }) {
       }
     : base;
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
       <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
         <div className="lg:col-span-5 h-64 lg:h-auto bg-surface-muted">
           <img src={item.image} alt={item.titleBn} className="w-full h-full object-cover" />
         </div>
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-          <p className="text-xs font-semibold text-secondary">{item.kicker}</p>
+          <p className="text-sm font-semibold text-secondary">{item.kicker}</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-primary">{item.titleBn}</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">{item.descriptionBn}</p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-xs">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 text-sm">
             <div className="bg-surface-muted border border-border rounded-xl p-3 flex items-center gap-2.5">
               <Clock className="w-4 h-4 text-secondary shrink-0" />
               <span>{item.scheduleBn}</span>
@@ -214,16 +214,16 @@ export function ButphsClubDetailView({ slug }: { slug: string }) {
       }
     : base;
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8 font-bn">
       <div className="bg-surface border border-border rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-xs">
         <div className="lg:col-span-5 h-64 lg:h-auto bg-surface-muted">
           <img src={club.image} alt={club.titleBn} className="w-full h-full object-cover" />
         </div>
         <div className="lg:col-span-7 p-6 sm:p-8 space-y-4">
-          <p className="text-xs font-semibold text-secondary">শিক্ষার্থী সহশিক্ষা ক্লাব</p>
+          <p className="text-sm font-semibold text-secondary">শিক্ষার্থী সহশিক্ষা ক্লাব</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-primary">{club.titleBn}</h1>
           <p className="text-sm text-muted-foreground leading-relaxed">{club.descriptionBn}</p>
-          <div className="flex flex-wrap gap-3 text-xs">
+          <div className="flex flex-wrap gap-3 text-sm">
             <span className="px-3 py-1.5 rounded-lg bg-tint-blue text-primary font-semibold">
               {club.membersCountBn}
             </span>
@@ -273,10 +273,10 @@ export function ButphsStarsPage() {
     : allStars.filter((s) => s.fieldCategory === category);
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 font-bn">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6 font-bn">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-border pb-4">
         <div>
-          <p className="text-xs font-semibold text-secondary">কৃতি শিক্ষার্থী ও অ্যালামনাই</p>
+          <p className="text-sm font-semibold text-secondary">কৃতি শিক্ষার্থী ও অ্যালামনাই</p>
           <h1 className="text-2xl sm:text-3xl font-bold text-primary mt-1">
             আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ
           </h1>
@@ -287,7 +287,7 @@ export function ButphsStarsPage() {
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                 category === cat
                   ? 'bg-[#102A78] text-white'
                   : 'bg-surface border border-border text-primary hover:border-secondary'
@@ -304,19 +304,19 @@ export function ButphsStarsPage() {
           <article key={star.id} className="bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
             <div className="h-52 bg-surface-muted relative">
               <img src={star.photoUrl} alt={star.nameBn} className="w-full h-full object-cover object-top" />
-              <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#102A78]/90 text-[#E2C15A] text-xs font-semibold">
+              <span className="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-md bg-[#102A78]/90 text-[#E2C15A] text-sm font-semibold">
                 {star.sscBatchBn} · {star.groupBn}
               </span>
             </div>
             <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
               <div className="space-y-1">
-                <p className="text-xs font-semibold text-secondary">{star.fieldCategory}</p>
+                <p className="text-sm font-semibold text-secondary">{star.fieldCategory}</p>
                 <h2 className="text-base font-bold text-primary">{star.nameBn}</h2>
-                <p className="text-xs font-medium text-foreground/85">{star.currentPositionBn}</p>
-                <p className="text-xs text-muted-foreground">{star.organizationBn}</p>
-                <p className="text-xs text-muted-foreground pt-2 italic">“{star.quoteBn}”</p>
+                <p className="text-sm font-medium text-foreground/85">{star.currentPositionBn}</p>
+                <p className="text-sm text-muted-foreground">{star.organizationBn}</p>
+                <p className="text-sm text-muted-foreground pt-2 italic">“{star.quoteBn}”</p>
               </div>
-              <div className="pt-3 border-t border-border flex items-start gap-1.5 text-xs text-muted-foreground">
+              <div className="pt-3 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
                 <Award className="w-4 h-4 text-[#C4A449] shrink-0 mt-0.5" />
                 <span>{star.achievementBn}</span>
               </div>

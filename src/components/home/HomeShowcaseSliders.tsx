@@ -8,9 +8,9 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
-  FlaskConical,
   GraduationCap,
   Landmark,
+  FlaskConical,
   ShieldCheck,
 } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
@@ -60,16 +60,16 @@ export function WhyStudyShowcaseSection() {
     <section id="why-study-butphs" className="scroll-mt-24 space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
         <div className="space-y-1">
-          <p className="text-xs font-semibold text-secondary tabular-nums">
+          <p className="text-sm font-semibold text-secondary tabular-nums">
             আমাদের বৈশিষ্ট্য · স্থাপিত {SCHOOL_INFO.establishedBn}
           </p>
-          <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug">
+          <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
             কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?
           </h2>
         </div>
         <Link
           href="/about/mission-vision"
-          className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
+          className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
         >
           <span>লক্ষ্য ও উদ্দেশ্য দেখুন</span>
           <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -88,26 +88,26 @@ export function WhyStudyShowcaseSection() {
             aria-hidden="true"
           />
           <div className="relative z-10 p-6 sm:p-7 space-y-3 text-white">
-            <p className="text-xs font-semibold text-[#E2C15A] tabular-nums">
+            <p className="text-sm font-semibold text-[#E2C15A] tabular-nums">
               {SCHOOL_INFO.mottoBn}
             </p>
             <h3 className="text-lg sm:text-xl font-semibold leading-snug">
               নৈতিক মূল্যবোধ, আধুনিক বিজ্ঞান ও ডিজিটাল শিক্ষার সমন্বয়
             </h3>
-            <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+            <p className="text-sm text-white/85 leading-relaxed">
               প্রতিটি শিক্ষার্থীর মেধা, শৃঙ্খলা ও সৃজনশীলতা বিকাশে অভিভাবক ও শিক্ষকদের যৌথ প্রচেষ্টায় আমরা গড়ি আলোকিত ভবিষ্যৎ।
             </p>
             <div className="pt-2 flex flex-wrap gap-2.5">
               <Link
                 href="/others/online-admission"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-lg transition-colors"
               >
                 <span>ভর্তি আবেদন ২০২৭</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
               <Link
                 href="/academics/results"
-                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-white/15 hover:bg-white/25 border border-white/25 rounded-lg transition-colors"
               >
                 <span>এসএসসি ফলাফল</span>
               </Link>
@@ -132,14 +132,14 @@ export function WhyStudyShowcaseSection() {
 
                 <div className="flex-1 min-w-0 space-y-1">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                    <h3 className="text-sm sm:text-[15px] font-semibold text-primary group-hover:text-secondary transition-colors leading-snug">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug">
                       {feat.titleBn}
                     </h3>
-                    <span className="text-[11px] font-semibold text-secondary whitespace-nowrap">
+                    <span className="text-sm font-semibold text-secondary whitespace-nowrap">
                       {feat.labelBn}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-[13px] text-muted-foreground leading-relaxed">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {feat.descBn}
                   </p>
                 </div>
@@ -193,8 +193,8 @@ export function FacultyStaffSliderSection({
     <section id="faculty-staff" className="scroll-mt-24 space-y-4">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-border">
         <div>
-          <p className="text-xs font-semibold text-secondary">মানবসম্পদ ও পাঠদান নেতৃত্ব</p>
-          <h2 className="text-lg sm:text-xl font-semibold text-primary leading-snug mt-0.5">
+          <p className="text-sm font-semibold text-secondary">মানবসম্পদ ও পাঠদান নেতৃত্ব</p>
+          <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug mt-0.5">
             শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ
           </h2>
         </div>
@@ -204,7 +204,7 @@ export function FacultyStaffSliderSection({
             <button
               type="button"
               onClick={() => setPeopleTab('teachers')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 peopleTab === 'teachers'
                   ? 'bg-[#102A78] text-white'
                   : 'text-muted-foreground hover:text-primary'
@@ -216,7 +216,7 @@ export function FacultyStaffSliderSection({
             <button
               type="button"
               onClick={() => setPeopleTab('staff')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                 peopleTab === 'staff'
                   ? 'bg-[#102A78] text-white'
                   : 'text-muted-foreground hover:text-primary'
@@ -250,7 +250,7 @@ export function FacultyStaffSliderSection({
 
           <Link
             href={peopleTab === 'teachers' ? '/about/teachers' : '/about/staff'}
-            className="text-xs font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
+            className="text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
           >
             <span>সকল তালিকা</span>
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -280,26 +280,26 @@ export function FacultyStaffSliderSection({
                     className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
                     aria-hidden="true"
                   />
-                  <p className="absolute bottom-2.5 left-3 right-3 text-[11px] font-medium text-[#E2C15A] truncate">
+                  <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
                     {teacher.designation || 'শিক্ষক'}
                   </p>
                 </div>
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1">
-                    <h3 className="text-[15px] font-semibold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
                       {teacher.nameBn || teacher.name}
                     </h3>
-                    <p className="text-xs font-medium text-foreground/85 truncate">
+                    <p className="text-sm font-medium text-foreground/85 truncate">
                       {teacher.designation}
                     </p>
-                    <p className="text-[11px] text-muted-foreground truncate">
+                    <p className="text-sm text-muted-foreground truncate">
                       {teacher.qualification || ('department' in teacher ? teacher.department?.name : undefined) || teacher.email}
                     </p>
                   </div>
 
-                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-xs font-semibold text-secondary">
-                    <span className="text-[11px] font-normal text-muted-foreground tabular-nums">
+                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
+                    <span className="text-sm font-normal text-muted-foreground tabular-nums">
                       {teacher.employeeId || teacher.id.slice(0, 8)}
                     </span>
                     <span className="inline-flex items-center gap-1">
@@ -326,24 +326,24 @@ export function FacultyStaffSliderSection({
                     className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
                     aria-hidden="true"
                   />
-                  <p className="absolute bottom-2.5 left-3 right-3 text-[11px] font-medium text-[#E2C15A] truncate">
+                  <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
                     {member.designation || 'প্রশাসনিক শাখা'}
                   </p>
                 </div>
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div className="space-y-1">
-                    <h3 className="text-[15px] font-semibold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
                       {member.nameBn || member.name}
                     </h3>
-                    <p className="text-xs font-medium text-foreground/85 truncate">{member.designation}</p>
-                    <p className="text-[11px] text-muted-foreground tabular-nums truncate">
+                    <p className="text-sm font-medium text-foreground/85 truncate">{member.designation}</p>
+                    <p className="text-sm text-muted-foreground tabular-nums truncate">
                       আইডি: {member.employeeId || member.id.slice(0, 8)}
                     </p>
                   </div>
 
-                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-xs font-semibold text-secondary">
-                    <span className="text-[11px] font-normal text-muted-foreground truncate">
+                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
+                    <span className="text-sm font-normal text-muted-foreground truncate">
                       প্রশাসনিক কার্যালয়
                     </span>
                     <span className="inline-flex items-center gap-1 shrink-0">
@@ -389,10 +389,10 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
     <section id="our-stars" className="scroll-mt-24 space-y-4">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
         <div>
-          <p className="text-xs font-semibold text-secondary tracking-wide">
+          <p className="text-sm font-semibold text-secondary tracking-wide">
             কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট
           </p>
-          <h2 className="text-lg sm:text-xl font-semibold text-primary mt-0.5 leading-snug">
+          <h2 className="text-2xl sm:text-3xl font-bold text-primary mt-0.5 leading-snug">
             আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ (কৃতি প্রাক্তন শিক্ষার্থী)
           </h2>
         </div>
@@ -421,7 +421,7 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
 
           <Link
             href="/about/stars"
-            className="inline-flex items-center gap-1 text-xs sm:text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
+            className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
           >
             <span>সকল নক্ষত্র দেখুন</span>
             <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -450,7 +450,7 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
                 className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/85 to-transparent"
                 aria-hidden="true"
               />
-              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-[11px] text-white">
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between gap-2 text-sm text-white">
                 <span className="font-semibold text-[#E2C15A] tabular-nums">{star.sscBatchBn}</span>
                 <span className="text-white/85 truncate">{star.groupBn}</span>
               </div>
@@ -458,19 +458,19 @@ export function InstitutionStarsSliderSection({ stars }: { stars: InstitutionSta
 
             <div className="p-4 flex-1 flex flex-col justify-between gap-3">
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold text-secondary truncate">
+                <p className="text-sm font-semibold text-secondary truncate">
                   {star.fieldCategory}
                 </p>
-                <h3 className="text-[15px] font-semibold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
                   {star.nameBn}
                 </h3>
-                <p className="text-xs font-medium text-foreground/85 truncate">
+                <p className="text-sm font-medium text-foreground/85 truncate">
                   {star.currentPositionBn}
                 </p>
-                <p className="text-[11px] text-muted-foreground truncate">{star.organizationBn}</p>
+                <p className="text-sm text-muted-foreground truncate">{star.organizationBn}</p>
               </div>
 
-              <div className="pt-2.5 border-t border-border flex items-start gap-1.5 text-[11px] text-muted-foreground">
+              <div className="pt-2.5 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
                 <Award className="w-3.5 h-3.5 text-[#C4A449] shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="line-clamp-2 leading-relaxed">{star.achievementBn}</span>
               </div>

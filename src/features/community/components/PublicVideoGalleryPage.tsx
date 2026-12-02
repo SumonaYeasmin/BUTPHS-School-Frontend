@@ -51,7 +51,7 @@ export function PublicVideoGalleryPage() {
           {videos.map((v) => (
             <Card key={v.id} className="p-5 flex flex-col justify-between gap-3">
               <div className="space-y-2">
-                <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+                <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
                   <Film className="w-4 h-4" />
                   {v.gallery?.title || 'ভিডিও গ্যালারি'}
                 </div>

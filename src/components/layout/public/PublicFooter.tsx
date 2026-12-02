@@ -17,7 +17,7 @@ export function PublicFooter() {
 
   return (
     <footer className="site-footer no-print bg-gradient-to-b from-[#0E2469] to-[#081642] text-white mt-16 border-t-4 border-[#C4A449]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
           {/* School Identity */}
           <div className="space-y-3">
@@ -29,16 +29,16 @@ export function PublicFooter() {
               />
               <div>
                 <p className="text-sm font-semibold font-bn leading-snug">{profile?.name || SCHOOL_INFO.nameBn}</p>
-                <p className="text-xs text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
+                <p className="text-sm text-white/75">{profile?.nameEn || SCHOOL_INFO.nameEn}</p>
               </div>
             </div>
             {mottoBn && (
-              <p className="text-xs text-white/85 leading-relaxed font-bn">
+              <p className="text-sm text-white/85 leading-relaxed font-bn">
                 {mottoBn} {profile?.establishedYear ? `· স্থাপিতঃ ${profile.establishedYear}` : (!isError ? `· স্থাপিতঃ ${SCHOOL_INFO.establishedBn}` : '')}
               </p>
             )}
             {!isError && (profile?.eiin || profile?.schoolCode) && (
-              <p className="text-xs text-[#E2C15A] font-medium tabular-nums">
+              <p className="text-sm text-[#E2C15A] font-medium tabular-nums">
                 {[
                   profile?.eiin ? `EIIN: ${profile.eiin}` : null,
                   profile?.schoolCode ? `স্কুল কোড: ${profile.schoolCode}` : null,
@@ -49,8 +49,8 @@ export function PublicFooter() {
 
           {/* Academic Links */}
           <div>
-            <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
-            <ul className="space-y-2 text-xs text-white/85 font-bn">
+            <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
+            <ul className="space-y-2 text-sm text-white/85 font-bn">
               <li><Link href="/academics/notices" className="hover:text-[#38A3FF] transition-colors">প্রাতিষ্ঠানিক নোটিশ বোর্ড</Link></li>
               <li><Link href="/academics/results" className="hover:text-[#38A3FF] transition-colors">অনলাইন ফলাফল ও মার্কশিট</Link></li>
               <li><Link href="/academics/class-routine" className="hover:text-[#38A3FF] transition-colors">সাপ্তাহিক ক্লাস রুটিন</Link></li>
@@ -61,8 +61,8 @@ export function PublicFooter() {
 
           {/* Admission & Portals */}
           <div>
-            <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
-            <ul className="space-y-2 text-xs text-white/85 font-bn">
+            <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
+            <ul className="space-y-2 text-sm text-white/85 font-bn">
               <li><Link href="/others/online-admission" className="hover:text-[#38A3FF] transition-colors">অনলাইন ভর্তি আবেদন ২০২৭</Link></li>
               <li><Link href="/others/fees" className="hover:text-[#38A3FF] transition-colors">বেতন ও ফি কাঠামো</Link></li>
               <li><Link href="/sys-gate-113585" className="hover:text-[#38A3FF] transition-colors">প্রশাসনিক (অ্যাডমিন) গেটওয়ে</Link></li>
@@ -74,8 +74,8 @@ export function PublicFooter() {
 
           {/* Official contact information */}
           <div>
-            <h3 className="text-sm font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ</h3>
-            <div className="space-y-2.5 text-xs text-white/85 leading-relaxed font-bn">
+            <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ</h3>
+            <div className="space-y-2.5 text-sm text-white/85 leading-relaxed font-bn">
               {addressBn && (
                 <p className="flex items-start gap-2">
                   <MapPin className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
@@ -103,7 +103,7 @@ export function PublicFooter() {
           </div>
         </div>
 
-        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-white/75">
+        <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-white/75">
           <p className="font-bn text-center md:text-left">
             © {new Date().getFullYear()} {profile?.name || SCHOOL_INFO.nameBn}. সর্বস্বত্ব সংরক্ষিত।
           </p>
