@@ -393,27 +393,25 @@ export function FacultyStaffSliderSection({
                 href={`/about/teachers/${teacher.id}`}
                 className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="relative h-48 bg-surface-muted overflow-hidden">
+                <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
                   {teacher.photo ? <img
                     src={resolveMediaUrl(teacher.photo)}
                     alt={teacher.nameBn || teacher.name}
-                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
-                  <div
-                    className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
-                    {teacher.designation}
-                  </p>
+                  {teacher.designation && (
+                    <span className="absolute bottom-2 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] shadow-xs">
+                      {teacher.designation}
+                    </span>
+                  )}
                 </div>
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
                       {teacher.nameBn || teacher.name}
                     </h3>
-                    <p className="text-sm font-medium text-foreground/85 truncate">
+                    <p className="text-sm font-medium text-foreground/85 line-clamp-2">
                       {teacher.designation}
                     </p>
                     <p className="text-sm text-muted-foreground truncate">
@@ -439,27 +437,25 @@ export function FacultyStaffSliderSection({
                 href={`/about/staff/${member.id}`}
                 className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
               >
-                <div className="relative h-48 bg-surface-muted overflow-hidden">
+                <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
                   {member.photo ? <img
                     src={resolveMediaUrl(member.photo)}
                     alt={member.nameBn || member.name}
-                    className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                    className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                   /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
-                  <div
-                    className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#081642]/80 to-transparent"
-                    aria-hidden="true"
-                  />
-                  <p className="absolute bottom-2.5 left-3 right-3 text-sm font-medium text-[#E2C15A] truncate">
-                    {member.designation}
-                  </p>
+                  {member.designation && (
+                    <span className="absolute bottom-2 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] shadow-xs">
+                      {member.designation}
+                    </span>
+                  )}
                 </div>
 
                 <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                  <div className="space-y-1 min-w-0">
+                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
                       {member.nameBn || member.name}
                     </h3>
-                    <p className="text-sm font-medium text-foreground/85 truncate">{member.designation}</p>
+                    <p className="text-sm font-medium text-foreground/85 line-clamp-2">{member.designation}</p>
                     {member.employeeId && <p className="text-sm text-muted-foreground tabular-nums truncate">
                       আইডি: {member.employeeId}
                     </p>}
@@ -567,16 +563,16 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
               key={star.id}
               className={`relative group bg-surface border border-border rounded-2xl overflow-hidden flex flex-col ${directory ? '' : 'snap-start shrink-0 w-[264px] sm:w-[280px] lg:w-[296px]'} ${href ? 'hover:border-secondary transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md' : ''}`}
             >
-              <div className="relative h-48 bg-surface-muted overflow-hidden">
+              <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
                 <img
                   src={resolveMediaUrl(star.photoUrl)}
                   alt={star.nameBn}
-                  className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                  className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
                 />
                 {star.passingYear && (
-                  <div className="absolute inset-x-0 bottom-0 h-16 flex items-end px-3 pb-2.5 bg-gradient-to-t from-[#081642]/85 to-transparent">
-                    <span className="text-sm font-semibold text-[#E2C15A] tabular-nums">{star.passingYear}</span>
-                  </div>
+                  <span className="absolute bottom-2 left-2.5 rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] tabular-nums shadow-xs">
+                    {star.passingYear}
+                  </span>
                 )}
               </div>
 

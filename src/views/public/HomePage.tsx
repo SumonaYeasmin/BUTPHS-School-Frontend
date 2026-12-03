@@ -730,7 +730,7 @@ export function HomePage() {
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between">
+            <div className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between">
               <div className="space-y-3">
                 <h3 className="text-base font-bold text-primary">প্রাতিষ্ঠানিক অর্জন</h3>
                 {homeLoading || homeError || !(homeData?.achievements?.some((item) => item.isPublished)) ? (
@@ -754,7 +754,7 @@ export function HomePage() {
               </Link>
             </div>
 
-            <div className="space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between">
+            <div className="min-w-0 space-y-3 rounded-xl border border-border bg-surface p-4 sm:p-5 flex flex-col justify-between">
               <div className="space-y-3">
                 <h3 className="text-base font-bold text-primary">সাম্প্রতিক অনুষ্ঠান</h3>
                 {homeLoading || homeError || !(homeData?.events?.some((item) => item.isPublished)) ? (
@@ -777,7 +777,7 @@ export function HomePage() {
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
-            <div className="bg-surface border border-border rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-xs">
+            <div className="min-w-0 bg-surface border border-border rounded-xl p-4 sm:p-5 flex flex-col justify-between shadow-xs">
               <div className="flex items-center justify-between pb-2.5 border-b border-border">
                 <h3 className="text-base font-bold text-primary">আসন্ন একাডেমিক সূচি</h3>
                 <Calendar className="w-4 h-4 text-secondary" aria-hidden="true" />
@@ -792,7 +792,7 @@ export function HomePage() {
                     const tile = formatBanglaCalendarTile(cal.startDate);
                     return (
                       <li key={cal.id} className="py-2 flex items-center gap-3">
-                        <div className="w-11 shrink-0 text-center bg-surface-muted border border-border rounded-lg py-1">
+                        <div className="min-w-[58px] px-1.5 shrink-0 text-center bg-surface-muted border border-border rounded-lg py-1">
                           <span className="block text-sm font-bold text-primary tabular-nums leading-none">
                             {tile.dayBn}
                           </span>
