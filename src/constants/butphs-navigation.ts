@@ -287,9 +287,16 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
       {
         label: 'Online Admission',
         labelBn: 'অনলাইন ভর্তি আবেদন',
-        href: '/others/online-admission',
+        href: '/admission/apply',
         description: '৬ষ্ঠ–৯ম শ্রেণিতে অনলাইন আবেদন ফরম',
         icon: 'admission',
+      },
+      {
+        label: 'Admission Status',
+        labelBn: 'আবেদনের অবস্থা যাচাই',
+        href: '/admission/status',
+        description: 'আবেদন নম্বর বা জন্ম সনদ দিয়ে অবস্থা ও প্রবেশপত্র দেখুন',
+        icon: 'guidelines',
       },
       {
         label: 'Printable Form',
