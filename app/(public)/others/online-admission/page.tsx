@@ -1,2 +1,5 @@
-import { AdmissionApplyPage } from '@/src/views/public/AdmissionPages';
-export default function Page() { return <AdmissionApplyPage />; }
+import { redirect } from 'next/navigation';
+
+export default function Page() {
+  redirect('/admission/apply');
+}

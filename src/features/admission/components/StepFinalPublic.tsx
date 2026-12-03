@@ -1,8 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
-import { CheckCircle2, FileUp, Trash2 } from 'lucide-react';
+import { CheckCircle2, ChevronDown, FileUp, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import type { MockDatabase } from '@/src/mocks/seed';
 import { getRequiredDocumentChecklist } from '../rules';
@@ -31,6 +31,12 @@ export function StepFinalPublic({
   } = form;
 
   const values = watch();
+  const hasAnyAttachment = Boolean(
+    values.attachments?.birthCertificate ||
+      values.attachments?.parentsNid ||
+      values.attachments?.previousRecordOrTc
+  );
+  const [showOptionalUploads, setShowOptionalUploads] = useState(hasAnyAttachment);
   const selectedClass = db.classes.find((c) => c.id === values.targetClassId);
   const numericClass = selectedClass?.numericValue ?? 6;
   const hasDeceasedParent = !values.fatherAlive || !values.motherAlive;
@@ -96,59 +102,76 @@ export function StepFinalPublic({
 
   return (
     <div className="space-y-7">
-      {/* 1. Compact Optional Supporting Document Upload Strip */}
-      <div className="space-y-3.5">
-        <AdmissionSectionHeader
-          title={'১. কাগজপত্র সংযোজন (ঐচ্ছিক)'}
-          subtitle={'অনলাইনে সংযোজন ঐচ্ছিক; তবে চূড়ান্ত ভর্তির সময় নিচের মূল কাগজপত্র বিদ্যালয় অফিসে জমা দিতে হবে।'}
-        />
+      {/* 1. Compact Collapsible Optional Supporting Document Upload Strip */}
+      <div className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
+        <button
+          type="button"
+          onClick={() => setShowOptionalUploads((prev) => !prev)}
+          className="w-full flex items-center justify-between gap-3 text-left cursor-pointer"
+        >
+          <div>
+            <p className="text-sm font-semibold text-foreground">
+              {'১. কাগজপত্র সংযোজন (ঐচ্ছিক — চাইলে স্ক্যান কপি দিতে পারেন)'}
+            </p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              {'অনলাইনে সংযোজন বাধ্যতামূলক নয়; চূড়ান্ত ভর্তির সময় মূল কাগজপত্র বিদ্যালয় অফিসে জমা দিতে হবে।'}
+            </p>
+          </div>
+          <ChevronDown
+            className={`w-4 h-4 shrink-0 text-muted-foreground transition-transform ${
+              showOptionalUploads ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-          {docSlots.map((slot) => {
-            const current = values.attachments?.[slot.key];
-            return (
-              <div
-                key={slot.key}
-                className="p-3.5 rounded-2xl border border-border/80 bg-surface space-y-2.5 shadow-xs"
-              >
-                <p className="text-sm font-semibold text-foreground">
-                  {slot.labelBn}
-                </p>
-                {current ? (
-                  <div className="flex items-center justify-between gap-2 text-sm text-success bg-success/5 border border-success/30 rounded-xl px-3 py-2">
-                    <span className="truncate font-medium">{current.name}</span>
-                    <button
-                      type="button"
-                      onClick={() => setValue(`attachments.${slot.key}`, null)}
-                      className="text-destructive hover:opacity-80 shrink-0 cursor-pointer"
-                      aria-label={'অপসারণ'}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                ) : (
-                  <label className="flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground border border-dashed border-border rounded-xl py-2.5 px-3 cursor-pointer transition-colors hover:bg-surface-muted/40">
-                    <FileUp className="w-4 h-4" />
-                    <span>{'ফাইল নির্বাচন করুন (JPG/PDF)'}</span>
-                    <input
-                      type="file"
-                      accept="image/*,application/pdf"
-                      className="hidden"
-                      onChange={(e) => handleUploadDoc(slot.key, e)}
-                    />
-                  </label>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        {showOptionalUploads && (
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
+            {docSlots.map((slot) => {
+              const current = values.attachments?.[slot.key];
+              return (
+                <div
+                  key={slot.key}
+                  className="p-3.5 rounded-2xl border border-border/80 bg-surface space-y-2.5 shadow-xs"
+                >
+                  <p className="text-sm font-semibold text-foreground">
+                    {slot.labelBn}
+                  </p>
+                  {current ? (
+                    <div className="flex items-center justify-between gap-2 text-sm text-success bg-success/5 border border-success/30 rounded-xl px-3 py-2">
+                      <span className="truncate font-medium">{current.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => setValue(`attachments.${slot.key}`, null)}
+                        className="text-destructive hover:opacity-80 shrink-0 cursor-pointer"
+                        aria-label={'অপসারণ'}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    <label className="flex items-center justify-center gap-2 text-sm font-medium text-muted-foreground hover:text-foreground border border-dashed border-border rounded-xl py-2.5 px-3 cursor-pointer transition-colors hover:bg-surface-muted/40">
+                      <FileUp className="w-4 h-4" />
+                      <span>{'ফাইল নির্বাচন করুন (JPG/PDF)'}</span>
+                      <input
+                        type="file"
+                        accept="image/*,application/pdf"
+                        className="hidden"
+                        onChange={(e) => handleUploadDoc(slot.key, e)}
+                      />
+                    </label>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
 
-      {/* 2. Full Official Application Form Preview (Single Unified Institutional Sheet) */}
+      {/* 2. Full Official Application Form Preview (Exact Same 13-Point A4 Form + Admit Card) */}
       <div className="space-y-3.5">
         <AdmissionSectionHeader
-          title={'২. পূর্ণাঙ্গ আবেদনপত্র প্রিভিউ'}
-          subtitle={'আবেদন চূড়ান্ত জমা দেওয়ার পূর্বে নিচের সকল তথ্য সতর্কতার সাথে মিলিয়ে নিন। কোনো সংশোধনের প্রয়োজন হলে সংশ্লিষ্ট অংশের "সংশোধন" বাটনে ক্লিক করুন।'}
+          title={'২. হুবহু অফিশিয়াল A4 আবেদনপত্র ও প্রবেশপত্র প্রিভিউ'}
+          subtitle={'আবেদন চূড়ান্ত জমা দেওয়ার পূর্বে নিচের ১৩-দফা অফিশিয়াল ফরমের সকল তথ্য মিলিয়ে নিন।'}
         />
 
         <AdmissionFormPreviewSheet

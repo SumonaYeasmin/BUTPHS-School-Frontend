@@ -1,6 +1,6 @@
-﻿'use client';
+'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Calendar,
@@ -79,6 +79,14 @@ export function DailyRegister({
   const [saveBatch, { isLoading: saving }] = useSaveAttendanceBatchMutation();
 
   const items = data?.items ?? [];
+  const knownItemsRef = useRef(new Map<string, (typeof items)[number]>());
+
+  useEffect(() => {
+    for (const item of items) {
+      knownItemsRef.current.set(item.studentEnrollmentId, item);
+    }
+  }, [items]);
+
   const stats = data?.stats ?? {
     total: 0,
     present: 0,
@@ -90,11 +98,15 @@ export function DailyRegister({
     manualCount: 0,
   };
 
-  const dirtyCount = Object.keys(drafts).length + Object.keys(remarksDrafts).length;
+  const dirtyCount = new Set([
+    ...Object.keys(drafts),
+    ...Object.keys(remarksDrafts),
+  ]).size;
 
   function clearDrafts() {
     setDrafts({});
     setRemarksDrafts({});
+    knownItemsRef.current.clear();
   }
 
   function stepDate(delta: -1 | 1) {
@@ -121,10 +133,12 @@ export function DailyRegister({
     ]);
     if (enrollmentIds.size === 0) return;
 
-    const itemMap = new Map(items.map((i) => [i.studentEnrollmentId, i]));
+    const currentItemMap = new Map(items.map((i) => [i.studentEnrollmentId, i]));
     const entries = Array.from(enrollmentIds)
       .map((enrollmentId) => {
-        const existing = itemMap.get(enrollmentId);
+        const existing =
+          knownItemsRef.current.get(enrollmentId) ??
+          currentItemMap.get(enrollmentId);
         const status = drafts[enrollmentId] ?? existing?.attendance?.status;
         if (!status) return null;
         return {

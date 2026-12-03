@@ -1,113 +1,167 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  ArrowRight,
-  CheckCircle2,
-  Download,
-  Loader2,
-  Printer,
-  Search,
-  FileText,
-} from 'lucide-react';
+import { ArrowRight, Download, Loader2, Printer } from 'lucide-react';
 import { toast } from 'sonner';
-import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
-import { resolveMediaUrl } from '@/src/lib/media-url';
-import { formatBdt, formatDateLong } from '@/src/lib/formatters';
-import { ErrorState, LoadingSkeleton, PageHeader, SchoolEmblem } from '@/src/components/shared/Feedback';
-import { Button, Card, Input } from '@/src/components/ui/primitives';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { PrintableAdmissionAdmitCard } from '@/src/components/print/PrintDocuments';
-import type { OnlineAdmissionApplication } from '@/src/types/proposed/future';
-import {
-  printDocumentNode,
-  triggerPrint,
-  type CertificatePrintPayload,
-} from '@/src/lib/utils/cn';
+import { useGetPublicAdmissionCatalogQuery } from '@/src/features/admission/api/admission.api';
+import { ErrorState, LoadingSkeleton, PageHeader } from '@/src/components/shared/Feedback';
+import { Button } from '@/src/components/ui/primitives';
+import { triggerPrint } from '@/src/lib/utils/cn';
 import { exportNodeToA4Pdf } from '@/src/lib/utils/pdfExport';
-import { UnifiedAdmissionForm } from '@/src/features/admission/components/UnifiedAdmissionForm';
-import {
-  AdmissionFormPreviewSheet,
-  buildAdmissionFormPrintData,
-} from '@/src/features/admission/components/AdmissionFormPreviewSheet';
-import { buildDefaultAdmissionValues } from '@/src/features/admission/mappers';
+import { PrintableBlankAdmissionForm } from './PrintableBlankAdmissionForm';
+import type { SchoolClass } from '@/src/types/entities';
+
+const FALLBACK_CLASSES: Array<Pick<SchoolClass, 'id' | 'name' | 'nameBn' | 'numericValue'>> = [
+  { id: 'fallback-6', name: 'Class 6', nameBn: '৬ষ্ঠ শ্রেণি', numericValue: 6 },
+  { id: 'fallback-7', name: 'Class 7', nameBn: '৭ম শ্রেণি', numericValue: 7 },
+  { id: 'fallback-8', name: 'Class 8', nameBn: '৮ম শ্রেণি', numericValue: 8 },
+  { id: 'fallback-9', name: 'Class 9', nameBn: '৯ম শ্রেণি', numericValue: 9 },
+  { id: 'fallback-10', name: 'Class 10', nameBn: '১০ম শ্রেণি', numericValue: 10 },
+];
 
 export function AdmissionDownloadFormPage() {
-  const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
-  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
-  if (isError || !db || !db.admissionContent) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
+  const { data: catalog, isLoading, isError, refetch } = useGetPublicAdmissionCatalogQuery();
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
 
-  const adm = db.admissionContent;
-  const isButphsProfile = db.schoolProfile?.eiin === '113585';
-  const schoolNameBn = isButphsProfile ? adm.schoolNameBn : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
-  const schoolNameEn = isButphsProfile ? adm.schoolNameEn : 'Bijhari Upashi Tara Prasanna High School';
-  const schoolAddress = isButphsProfile ? adm.schoolAddress : 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
-  const eiin = isButphsProfile ? adm.eiin : '113585';
-  const schoolCode = isButphsProfile ? adm.schoolCode : '6102';
-  const pdfHref = adm.formPdfUrl && !adm.formPdfUrl.startsWith('#') ? resolveMediaUrl(adm.formPdfUrl) : '';
+  const classes = useMemo(() => {
+    const live = catalog?.classes ?? [];
+    return live.length > 0
+      ? [...live].sort((a, b) => a.numericValue - b.numericValue)
+      : FALLBACK_CLASSES;
+  }, [catalog?.classes]);
+
+  const selectedClass = useMemo(
+    () => classes.find((c) => c.id === selectedClassId) ?? classes[0],
+    [classes, selectedClassId]
+  );
+
+  if (isLoading) {
+    return (
+      <div className="max-w-[1440px] mx-auto p-6">
+        <LoadingSkeleton />
+      </div>
+    );
+  }
+
+  if (isError || !catalog) {
+    return (
+      <div className="max-w-[1440px] mx-auto p-6">
+        <ErrorState onRetry={refetch} />
+      </div>
+    );
+  }
+
+  const adm = catalog.admissionContent ?? {};
+  const isButphsProfile = catalog.schoolProfile?.eiin === '113585';
+  const schoolNameBn = isButphsProfile
+    ? adm.schoolNameBn || 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'
+    : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolNameEn = isButphsProfile
+    ? adm.schoolNameEn || 'BIJHARI UPASHI T.P. HIGH SCHOOL'
+    : 'BIJHARI UPASHI T.P. HIGH SCHOOL';
+  const schoolAddress = isButphsProfile
+    ? adm.schoolAddress || 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর'
+    : 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর';
+  const eiin = isButphsProfile ? adm.eiin || '113585' : '113585';
+  const schoolCode = isButphsProfile ? adm.schoolCode || '6102' : '6102';
+  const districtCode = adm.districtCode || '30';
+  const thanaCode = adm.thanaCode || '241';
+  const academicSession = adm.academicSession || '২০২৭';
+
+  const handleDownloadPdf = async () => {
+    if (!sheetRef.current || downloadingPdf) return;
+    setDownloadingPdf(true);
+    try {
+      const ok = await exportNodeToA4Pdf(
+        sheetRef.current,
+        `BUTPHS-Admission-Form-Class-${selectedClass.numericValue}.pdf`
+      );
+      if (ok) {
+        toast.success(`${selectedClass.nameBn}-এর ভর্তি ফরম PDF ডাউনলোড হয়েছে`);
+      } else {
+        toast.error('PDF তৈরি করা যায়নি। অনুগ্রহ করে প্রিন্ট বাটন ব্যবহার করুন।');
+      }
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 no-print">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 no-print">
         <PageHeader
-          title={'মুদ্রণযোগ্য ভর্তি ফরম (১৩-দফা)'}
-          description={'সরাসরি A4 কাগজে প্রিন্ট করে বিদ্যালয় অফিসে জমা দিন অথবা অনলাইনে আবেদন করুন।'}
+          title="ভর্তির আবেদন ফরম ও ভর্তি পরীক্ষার প্রবেশপত্র"
+          description="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ের মূল মুদ্রিত ফরমের হুবহু A4 ডিজিটাল সংস্করণ। শ্রেণি নির্বাচন করে সরাসরি প্রিন্ট বা PDF ডাউনলোড করুন।"
         />
-        <div className="flex items-center gap-2">
-          {pdfHref && (
-            <a href={pdfHref} target="_blank" rel="noopener noreferrer">
-              <Button variant="outline">
-                <Download className="w-4 h-4" /> {'PDF ডাউনলোড'}
-              </Button>
-            </a>
-          )}
-          <Button variant="primary" onClick={triggerPrint}>
-            <Printer className="w-4 h-4" /> {'প্রিন্ট / পিডিএফ'}
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={handleDownloadPdf}
+            disabled={downloadingPdf}
+          >
+            {downloadingPdf ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4" />
+            )}
+            {'ফরম ডাউনলোড'}
           </Button>
+          <Button variant="primary" onClick={triggerPrint}>
+            <Printer className="w-4 h-4" /> {'প্রিন্ট করুন (A4)'}
+          </Button>
+          <Link href="/admission/apply">
+            <Button variant="ghost">
+              {'অনলাইন আবেদন'} <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
         </div>
       </div>
 
-      <Card className="print-sheet p-8 space-y-5">
-        <div className="flex items-center justify-center gap-4 border-b-2 border-primary pb-4 text-center">
-          <SchoolEmblem size={66} />
-          <div>
-            <h2 className="text-xl font-bold text-primary">{schoolNameBn}</h2>
-            <p className="text-sm font-bold text-secondary">{schoolNameEn}</p>
-            <p className="text-sm text-muted-foreground">{schoolAddress}</p>
-            <p className="text-sm tabular-nums">
-              EIIN: {eiin} · বিদ্যালয় কোড: {schoolCode} · জেলা কোড: {adm.districtCode} · থানা কোড: {adm.thanaCode}
-            </p>
-          </div>
-        </div>
-        <h3 className="text-center font-bold text-base">
-          {adm.title} — শিক্ষাবর্ষ {adm.academicSession}
-        </h3>
-        <ol className="space-y-3 text-sm">
-          {[
-            adm.studentNameNotice,
-            adm.fatherInfoNotice,
-            adm.motherInfoNotice,
-            adm.addressInfoNotice,
-            adm.dobNotice,
-            adm.birthCertificateNotice,
-            adm.religionNotice,
-            adm.prevExamNotice,
-            adm.prevSchoolNotice,
-            adm.admissionTypeNotice,
-            adm.classesAndSections,
-            adm.availableGroups,
-            adm.optionalSubjects,
-          ].map((item, idx) => (
-            <li key={idx} className="pb-2 border-b border-dashed border-border">
-              {item}
-            </li>
-          ))}
-        </ol>
-        <div className="p-4 border border-border rounded text-sm leading-relaxed">
-          <strong>অঙ্গীকারনামা:</strong> {adm.declarationText}
-        </div>
-      </Card>
+      {/* Class-wise selector */}
+      <div className="no-print flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card p-3">
+        <span className="text-sm font-semibold text-foreground mr-1">
+          শ্রেণি নির্বাচন করুন:
+        </span>
+        {classes.map((cls) => {
+          const active = cls.id === selectedClass.id;
+          return (
+            <button
+              key={cls.id}
+              type="button"
+              onClick={() => setSelectedClassId(cls.id)}
+              className={`px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors cursor-pointer ${
+                active
+                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  : 'bg-muted/60 text-foreground hover:bg-muted'
+              }`}
+            >
+              {cls.nameBn}
+            </button>
+          );
+        })}
+      </div>
+
+      <div ref={sheetRef}>
+        <PrintableBlankAdmissionForm
+          selectedClass={selectedClass}
+          allClasses={classes}
+          academicGroups={catalog.academicGroups ?? []}
+          optionalSubjects={catalog.classSubjects ?? []}
+          schoolNameBn={schoolNameBn}
+          schoolNameEn={schoolNameEn}
+          schoolAddress={schoolAddress}
+          eiin={eiin}
+          schoolCode={schoolCode}
+          districtCode={districtCode}
+          thanaCode={thanaCode}
+          academicSession={academicSession}
+          admissionTestDate={adm.admissionTestDate}
+          declarationText={adm.declarationText}
+        />
+      </div>
     </div>
   );
 }
-

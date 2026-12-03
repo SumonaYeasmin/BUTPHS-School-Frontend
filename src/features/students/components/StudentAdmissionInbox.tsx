@@ -115,6 +115,7 @@ export function StudentAdmissionInbox({
   const [verifiedDocs, setVerifiedDocs] = useState<Record<string, boolean>>({});
   const [reportingStartDate, setReportingStartDate] = useState('');
   const [reportingEndDate, setReportingEndDate] = useState('');
+  const [approvalDateError, setApprovalDateError] = useState<string | null>(null);
   const [fullFormApp, setFullFormApp] = useState<OnlineAdmissionApplication | null>(null);
   const [admittedResult, setAdmittedResult] = useState<AdminAdmissionResult | null>(null);
 
@@ -182,6 +183,7 @@ export function StudentAdmissionInbox({
     setReportingEndDate(
       found?.reportingEndDate ? String(found.reportingEndDate).slice(0, 10) : ''
     );
+    setApprovalDateError(null);
   };
 
   const handleSectionChange = (nextSectionId: string) => {
@@ -191,17 +193,18 @@ export function StudentAdmissionInbox({
 
   const act = async (status: 'APPROVED' | 'REJECTED' | 'ADMITTED') => {
     if (!app) return;
+    setApprovalDateError(null);
     if (status === 'APPROVED') {
       if (!reportingEndDate) {
-        toast.error(
-          'প্রাথমিক অনুমোদনের জন্য বিদ্যালয়ে উপস্থিতির শেষ তারিখ দিন।'
-        );
+        const msg = 'প্রাথমিক অনুমোদনের জন্য বিদ্যালয়ে উপস্থিতির শেষ তারিখ দিন।';
+        setApprovalDateError(msg);
+        toast.error(msg);
         return;
       }
       if (reportingStartDate && reportingStartDate > reportingEndDate) {
-        toast.error(
-          'শুরুর তারিখ শেষ তারিখের পরের হতে পারবে না।'
-        );
+        const msg = 'শুরুর তারিখ শেষ তারিখের পরের হতে পারবে না।';
+        setApprovalDateError(msg);
+        toast.error(msg);
         return;
       }
     }
@@ -833,7 +836,10 @@ export function StudentAdmissionInbox({
                   <Input
                     type="date"
                     value={reportingStartDate}
-                    onChange={(e) => setReportingStartDate(e.target.value)}
+                    onChange={(e) => {
+                      setReportingStartDate(e.target.value);
+                      setApprovalDateError(null);
+                    }}
                     className="h-9"
                   />
                 </FormField>
@@ -841,11 +847,20 @@ export function StudentAdmissionInbox({
                   <Input
                     type="date"
                     value={reportingEndDate}
-                    onChange={(e) => setReportingEndDate(e.target.value)}
+                    onChange={(e) => {
+                      setReportingEndDate(e.target.value);
+                      setApprovalDateError(null);
+                    }}
                     className="h-9"
                   />
                 </FormField>
               </div>
+
+              {approvalDateError && (
+                <p className="text-xs font-semibold text-destructive" role="alert">
+                  {approvalDateError}
+                </p>
+              )}
 
               <p className="text-sm text-destructive font-medium">
                 {'বিঃদ্রঃ নির্ধারিত তারিখের মধ্যে নিচের মূল কাগজপত্র ও ভর্তি ফি নিয়ে স্বশরীরে বিদ্যালয়ে উপস্থিত না হলে প্রাথমিক অনুমোদন বাতিল বলে গণ্য হবে।'}
@@ -979,10 +994,10 @@ export function StudentAdmissionInbox({
                     {'সরাসরি পূর্ণ ফর্মে ভর্তি'}
                   </Button>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" disabled={isLoading} onClick={() => act('REJECTED')}>
+                    <Button type="button" variant="outline" size="sm" disabled={isLoading} onClick={() => act('REJECTED')}>
                       {'বাতিল করুন'}
                     </Button>
-                    <Button variant="primary" size="sm" disabled={isLoading} onClick={() => act('APPROVED')}>
+                    <Button type="button" variant="primary" size="sm" disabled={isLoading} onClick={() => act('APPROVED')}>
                       {'প্রাথমিক অনুমোদন দিন'}
                     </Button>
                   </div>
