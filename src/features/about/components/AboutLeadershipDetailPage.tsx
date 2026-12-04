@@ -38,7 +38,11 @@ import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
 
-export function AboutLeadershipDetailPage() {
+export function AboutLeadershipDetailPage({
+  leaderType,
+}: {
+  leaderType?: 'CHAIRMAN' | 'PRINCIPAL';
+} = {}) {
   const { id } = useParams();
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
   if (isLoading) {
@@ -58,16 +62,29 @@ export function AboutLeadershipDetailPage() {
   }
 
   const published = db.leadershipMessages.filter((m) => m.isPublished);
-  const msg = published.find((m) => m.id === id);
+  const msg = leaderType
+    ? published.find((m) => m.type === leaderType)
+    : published.find((m) => m.id === id);
 
   if (!msg) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12 space-y-4">
-        <Link href="/about/leadership" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        <Link
+          href={leaderType ? '/' : '/about/leadership'}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
           <ArrowLeft className="w-4 h-4" />
-          <span>{'সকল বাণীতে ফিরে যান'}</span>
+          <span>{leaderType ? 'হোমপেজে ফিরে যান' : 'সকল বাণীতে ফিরে যান'}</span>
         </Link>
-        <EmptyState />
+        <EmptyState
+          title={
+            leaderType === 'PRINCIPAL'
+              ? 'প্রধান শিক্ষকের বাণী এখনো প্রকাশিত হয়নি'
+              : leaderType === 'CHAIRMAN'
+                ? 'সভাপতির বাণী এখনো প্রকাশিত হয়নি'
+                : undefined
+          }
+        />
       </div>
     );
   }
@@ -108,27 +125,35 @@ export function AboutLeadershipDetailPage() {
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
       {/* Top Breadcrumb & Print Action */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <Link href="/" className="hover:text-primary transition-colors">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+          <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
             {'হোম'}
           </Link>
-          <span aria-hidden="true">/</span>
-          <Link href="/about/leadership" className="hover:text-primary transition-colors">
-            {'নেতৃত্বের বাণী'}
-          </Link>
-          <span aria-hidden="true">/</span>
-          <span className="text-foreground font-medium">{roleTitle}</span>
-        </div>
+          {!leaderType && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground">/</span>
+              <Link href="/about/leadership" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+                {'নেতৃত্বের বাণী'}
+              </Link>
+            </>
+          )}
+          <span aria-hidden="true" className="text-muted-foreground">/</span>
+          <span className="text-foreground font-bold">{roleTitle}</span>
+        </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href="/about/leadership"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{'সব বাণী'}</span>
-          </Link>
-          <span className="text-border" aria-hidden="true">|</span>
+          {!leaderType && (
+            <>
+              <Link
+                href="/about/leadership"
+                className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+              >
+                <ArrowLeft className="w-4 h-4" />
+                <span>{'সব বাণী'}</span>
+              </Link>
+              <span className="text-border" aria-hidden="true">|</span>
+            </>
+          )}
           <button
             type="button"
             onClick={triggerPrint}
@@ -409,7 +434,7 @@ export function AboutLeadershipDetailPage() {
           </Card>
 
           {/* Other Leadership Message Navigation */}
-          {otherLeaders.length > 0 && (
+          {!leaderType && otherLeaders.length > 0 && (
             <Card className="p-5 space-y-3.5">
               <h3 className="text-base font-bold text-foreground">
                 {'অন্যান্য নেতৃত্বের বাণী'}

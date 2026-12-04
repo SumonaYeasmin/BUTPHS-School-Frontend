@@ -38,6 +38,7 @@ import { ErrorState,
 import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { getYouTubeEmbedUrl, isDirectVideoSource } from '@/src/features/community/utils/media';
+import { getEnumMeta } from '@/src/lib/constants/enums';
 import { getTodayWeekDay, PERIOD_META } from '@/src/lib/classRoutine';
 import { triggerPrint } from '@/src/lib/utils/cn';
 import {
@@ -216,15 +217,48 @@ export function PublicResourcesPage() {
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [search, setSearch] = useState('');
 
+  const availableSubjects = useMemo(() => {
+    if (!db) return [];
+    if (classFilter === 'ALL') return db.subjects;
+
+    const currentYearId = db.academicYears?.find((y) => y.isActive)?.id;
+    const yearScoped = currentYearId
+      ? db.classSubjects.filter(
+          (cs) => cs.classId === classFilter && cs.academicYearId === currentYearId
+        )
+      : [];
+    const classMappings =
+      yearScoped.length > 0
+        ? yearScoped
+        : db.classSubjects.filter((cs) => cs.classId === classFilter);
+
+    const mappedIds = new Set(classMappings.map((cs) => cs.subjectId));
+    for (const res of db.digitalResources) {
+      if (res.isPublished && res.classId === classFilter && res.subjectId) {
+        mappedIds.add(res.subjectId);
+      }
+    }
+
+    if (mappedIds.size > 0) {
+      return db.subjects.filter((s) => mappedIds.has(s.id));
+    }
+    return db.classSubjects.length === 0 ? db.subjects : [];
+  }, [db, classFilter]);
+
   if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
   const activeClassrooms = db.digitalClassrooms.filter((dc) => dc.isActive);
   const published = db.digitalResources.filter((r) => r.isPublished);
+  const effectiveSubjectFilter =
+    subjectFilter !== 'ALL' && availableSubjects.some((s) => s.id === subjectFilter)
+      ? subjectFilter
+      : 'ALL';
+
   const q = search.trim().toLowerCase();
   const list = published.filter((r) => {
     const clsOk = classFilter === 'ALL' || r.classId === classFilter;
-    const subOk = subjectFilter === 'ALL' || r.subjectId === subjectFilter;
+    const subOk = effectiveSubjectFilter === 'ALL' || r.subjectId === effectiveSubjectFilter;
     const typeOk = typeFilter === 'ALL' || r.resourceType === typeFilter;
     const qOk =
       !q ||
@@ -237,14 +271,29 @@ export function PublicResourcesPage() {
   const countByType = (type: ResourceType) =>
     published.filter((r) => r.resourceType === type).length;
 
-  const scrollToSection = (id: string, nextType?: ResourceType) => {
-    if (nextType) {
-      setTypeFilter(nextType);
-    }
-    if (typeof document !== 'undefined') {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }
+  const handleClassChange = (nextClassId: string) => {
+    setClassFilter(nextClassId);
+    setSubjectFilter('ALL');
   };
+
+  const summaryCards = [
+    {
+      title: 'মাল্টিমিডিয়া ক্লাসরুম',
+      subtitle: `${formatNumber(activeClassrooms.length, 'bn')}টি সক্রিয় ডিজিটাল কক্ষ ও ল্যাব`,
+    },
+    {
+      title: 'স্মার্ট ক্লাসের ভিডিও',
+      subtitle: `${formatNumber(countByType(ResourceType.SMART_CLASS_VIDEO), 'bn')}টি রেকর্ডেড স্মার্ট ক্লাস`,
+    },
+    {
+      title: 'অনলাইন ক্লাসের লিংক',
+      subtitle: `${formatNumber(countByType(ResourceType.ONLINE_CLASS_LINK), 'bn')}টি অনলাইন ক্লাস লিংক`,
+    },
+    {
+      title: 'বিষয়ভিত্তিক শিক্ষামূলক ভিডিও',
+      subtitle: `${formatNumber(countByType(ResourceType.EDUCATIONAL_VIDEO), 'bn')}টি বিষয়ভিত্তিক ভিডিও পাঠ`,
+    },
+  ];
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-10">
@@ -261,48 +310,14 @@ export function PublicResourcesPage() {
         description={'মাল্টিমিডিয়া ক্লাসরুম, স্মার্ট ক্লাসের ভিডিও, অনলাইন ক্লাসের লিংক ও বিষয়ভিত্তিক শিক্ষামূলক ভিডিও।'}
       />
 
-      {/* 4 Core Digital Education Pillars */}
+      {/* 4 Core Digital Education Summary Cards (non-interactive) */}
       <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <button
-          type="button"
-          onClick={() => scrollToSection('multimedia-classrooms')}
-          className="text-left rounded-2xl border border-border bg-surface p-4 hover:border-primary/50 transition-colors cursor-pointer space-y-1.5"
-        >
-          <p className="text-sm font-bold text-primary">{'মাল্টিমিডিয়া ক্লাসরুম'}</p>
-          <p className="text-xs text-muted-foreground">
-            {`${formatNumber(activeClassrooms.length, 'bn')}টি সক্রিয় ডিজিটাল কক্ষ ও ল্যাব`}
-          </p>
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('digital-materials', ResourceType.SMART_CLASS_VIDEO)}
-          className="text-left rounded-2xl border border-border bg-surface p-4 hover:border-primary/50 transition-colors cursor-pointer space-y-1.5"
-        >
-          <p className="text-sm font-bold text-primary">{'স্মার্ট ক্লাসের ভিডিও'}</p>
-          <p className="text-xs text-muted-foreground">
-            {`${formatNumber(countByType(ResourceType.SMART_CLASS_VIDEO), 'bn')}টি রেকর্ডেড স্মার্ট ক্লাস`}
-          </p>
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('digital-materials', ResourceType.ONLINE_CLASS_LINK)}
-          className="text-left rounded-2xl border border-border bg-surface p-4 hover:border-primary/50 transition-colors cursor-pointer space-y-1.5"
-        >
-          <p className="text-sm font-bold text-primary">{'অনলাইন ক্লাসের লিংক'}</p>
-          <p className="text-xs text-muted-foreground">
-            {`${formatNumber(countByType(ResourceType.ONLINE_CLASS_LINK), 'bn')}টি অনলাইন ক্লাস লিংক`}
-          </p>
-        </button>
-        <button
-          type="button"
-          onClick={() => scrollToSection('digital-materials', ResourceType.EDUCATIONAL_VIDEO)}
-          className="text-left rounded-2xl border border-border bg-surface p-4 hover:border-primary/50 transition-colors cursor-pointer space-y-1.5"
-        >
-          <p className="text-sm font-bold text-primary">{'বিষয়ভিত্তিক শিক্ষামূলক ভিডিও'}</p>
-          <p className="text-xs text-muted-foreground">
-            {`${formatNumber(countByType(ResourceType.EDUCATIONAL_VIDEO), 'bn')}টি বিষয়ভিত্তিক ভিডিও পাঠ`}
-          </p>
-        </button>
+        {summaryCards.map((item) => (
+          <Card key={item.title} className="p-4 space-y-1.5">
+            <p className="text-sm font-bold text-primary">{item.title}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{item.subtitle}</p>
+          </Card>
+        ))}
       </section>
 
       {/* Smart Classrooms & ICT Lab Showcase */}
@@ -366,7 +381,7 @@ export function PublicResourcesPage() {
               />
             </div>
             <div className="md:col-span-3">
-              <Select value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+              <Select value={classFilter} onChange={(e) => handleClassChange(e.target.value)}>
                 <option value="ALL">{'সকল শ্রেণি'}</option>
                 {db.classes.map((c) => (
                   <option key={c.id} value={c.id}>{c.nameBn}</option>
@@ -374,9 +389,9 @@ export function PublicResourcesPage() {
               </Select>
             </div>
             <div className="md:col-span-3">
-              <Select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+              <Select value={effectiveSubjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
                 <option value="ALL">{'সকল বিষয়'}</option>
-                {db.subjects.map((s) => (
+                {availableSubjects.map((s) => (
                   <option key={s.id} value={s.id}>{s.nameBn}</option>
                 ))}
               </Select>
@@ -389,22 +404,26 @@ export function PublicResourcesPage() {
               size="sm"
               variant={typeFilter === 'ALL' ? 'primary' : 'outline'}
               onClick={() => setTypeFilter('ALL')}
-              className="whitespace-nowrap"
+              className="whitespace-nowrap font-semibold"
             >
               {'সকল ধরন'}
             </Button>
-            {resourceTypes.map((rt) => (
-              <Button
-                key={rt}
-                type="button"
-                size="sm"
-                variant={typeFilter === rt ? 'primary' : 'outline'}
-                onClick={() => setTypeFilter(rt)}
-                className="whitespace-nowrap"
-              >
-                <StatusBadge enumName="ResourceType" value={rt} />
-              </Button>
-            ))}
+            {resourceTypes.map((rt) => {
+              const label = getEnumMeta('ResourceType', rt)?.bn ?? rt;
+              const isActive = typeFilter === rt;
+              return (
+                <Button
+                  key={rt}
+                  type="button"
+                  size="sm"
+                  variant={isActive ? 'primary' : 'outline'}
+                  onClick={() => setTypeFilter(rt)}
+                  className="whitespace-nowrap font-semibold"
+                >
+                  {label}
+                </Button>
+              );
+            })}
           </div>
         </Card>
 
