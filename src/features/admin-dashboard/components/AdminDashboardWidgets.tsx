@@ -8,7 +8,6 @@ import {
   ShieldCheck,
   Plus,
   ArrowRight,
-  ExternalLink,
 } from 'lucide-react';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
@@ -158,7 +157,7 @@ export function AdminDashboardWidgets({
 
         <div className="pt-3.5 border-t border-border mt-3">
           <Link
-            href="/admin/notices"
+            href="/admin/notices/create"
             className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
           >
             <span>{'নতুন নোটিশ তৈরি করুন'}</span>
@@ -204,15 +203,6 @@ export function AdminDashboardWidgets({
           </div>
         </div>
 
-        <div className="pt-3.5 border-t border-border mt-3">
-          <Link
-            href="/admin/audit-logs"
-            className="text-base font-semibold text-secondary hover:underline flex items-center justify-between"
-          >
-            <span>{'অডিট ইতিহাস পরীক্ষা করুন'}</span>
-            <ExternalLink className="w-4 h-4" />
-          </Link>
-        </div>
       </div>
     </div>
   );

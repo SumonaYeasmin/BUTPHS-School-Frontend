@@ -16,12 +16,9 @@ import { formatNumber } from '@/src/lib/formatters';
 import { cn } from '@/src/lib/utils/cn';
 
 const COLOR_PRIMARY = '#0074D9';
-const TINT_BLUE = '#E0F1FE';
 
 interface AdminDashboardAttendanceGenderChartsProps {
   attTrendData: { date: string; present: number; late: number; absent: number }[];
-  presentRate: number;
-  presentToday: number;
   timeRange: 'day' | 'week' | 'month';
   setTimeRange: (r: 'day' | 'week' | 'month') => void;
   genderData: { name: string; value: number; color: string }[];
@@ -33,8 +30,6 @@ interface AdminDashboardAttendanceGenderChartsProps {
 
 export function AdminDashboardAttendanceGenderCharts({
   attTrendData,
-  presentRate,
-  presentToday,
   timeRange,
   setTimeRange,
   genderData,
@@ -83,18 +78,6 @@ export function AdminDashboardAttendanceGenderCharts({
           </div>
         </div>
 
-        {/* Metric Highlight */}
-        <div className="flex items-center gap-3 my-3">
-          <span className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight tabular-nums">
-            {formatNumber(presentRate, 'bn')}% {'আজকের উপস্থিতি'}
-          </span>
-          <span
-            className="px-3 py-0.5 rounded-full text-xs font-semibold tabular-nums"
-            style={{ backgroundColor: TINT_BLUE, color: COLOR_PRIMARY }}
-          >
-            {`${formatNumber(presentToday, 'bn')} জন উপস্থিত`}
-          </span>
-        </div>
 
         {/* Area Chart with Gradient & Tooltip */}
         <div className="h-64 sm:h-72 w-full mt-2 relative">
@@ -163,9 +146,6 @@ export function AdminDashboardAttendanceGenderCharts({
               {`শিক্ষাবর্ষ ${activeYearName ?? '2026'}`}
             </p>
           </div>
-          <span className="px-3 py-1 rounded-full text-sm font-medium text-muted-foreground bg-surface-muted border border-border tabular-nums">
-            {formatNumber(totalStudentsCount, 'bn')} {'মোট'}
-          </span>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-6 my-auto py-4">
