@@ -315,7 +315,7 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
       {
         label: 'Media Gallery',
         labelBn: 'ফটো ও মিডিয়া গ্যালারি',
-        href: '/others/media',
+        href: '/gallery',
         description: 'ক্যাম্পাস, ল্যাব ও অনুষ্ঠানের আলোকচিত্র',
         icon: 'media',
       },

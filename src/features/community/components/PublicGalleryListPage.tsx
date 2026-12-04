@@ -8,6 +8,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Calendar,
+  Camera,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -84,6 +85,18 @@ export function PublicGalleryListPage() {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <Link href="/" className="hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <Link href="/about/facilities" className="hover:text-primary transition-colors">
+          {'ক্যাম্পাস সুবিধা'}
+        </Link>
+        <span aria-hidden="true">/</span>
+        <span className="text-foreground font-medium">{'গ্যালারি'}</span>
+      </nav>
+
       <PageHeader
         title={'ছবি ও ভিডিও গ্যালারি'}
         description={'বিদ্যালয়ের ক্যাম্পাস, বিজ্ঞান মেলা, ক্রীড়া ও সাংস্কৃতিক আয়োজনের নির্বাচিত অ্যালবামসমূহ।'}
@@ -127,7 +140,7 @@ export function PublicGalleryListPage() {
             const coverImage = media.find((m) => m.mediaType === MediaType.IMAGE);
             const videoCount = media.filter((m) => m.mediaType === MediaType.VIDEO).length;
             return (
-              <Link key={gal.id} href={`/gallery/${gal.id}`}>
+              <Link key={gal.id} href={`/gallery/${gal.id}`} className="group/card block h-full">
                 <Card className="overflow-hidden hover:border-primary/50 transition-colors h-full flex flex-col">
                   <div className="relative">
                     {!coverImage && videoCount > 0 ? (
@@ -152,12 +165,32 @@ export function PublicGalleryListPage() {
                         className="h-48 rounded-none"
                       />
                     )}
-                    <span className="absolute top-3 right-3 px-2.5 py-0.5 rounded bg-black/65 text-white text-xs font-medium tabular-nums inline-flex items-center gap-1.5">
-                      {formatNumber(media.length, 'bn')} {'টি মিডিয়া'}
-                      {videoCount > 0 && <Film className="w-3 h-3" />}
+                    <span className="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/65 backdrop-blur-xs text-white text-xs font-medium tabular-nums inline-flex items-center gap-1.5">
+                      {videoCount > 0 && !coverImage ? (
+                        <Film className="w-3.5 h-3.5" aria-hidden="true" />
+                      ) : (
+                        <Camera className="w-3.5 h-3.5" aria-hidden="true" />
+                      )}
+                      <span>
+                        {formatNumber(media.length, 'bn')} {'টি মিডিয়া'}
+                      </span>
+                      {coverImage && videoCount > 0 && <Film className="w-3 h-3" aria-hidden="true" />}
                     </span>
                   </div>
-                  <div className="p-4 text-sm text-muted-foreground flex-1">{gal.description}</div>
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                    {gal.description && (
+                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                        {gal.description}
+                      </p>
+                    )}
+                    <div className="pt-2 border-t border-border/60 flex items-center justify-between text-sm font-semibold text-primary group-hover/card:text-secondary transition-colors">
+                      <span>{'অ্যালবাম দেখুন'}</span>
+                      <ArrowRight
+                        className="w-4 h-4 transition-transform duration-200 group-hover/card:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </div>
+                  </div>
                 </Card>
               </Link>
             );
