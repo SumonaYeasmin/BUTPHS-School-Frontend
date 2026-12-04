@@ -199,13 +199,6 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'calendar',
       },
       {
-        label: 'School Library',
-        labelBn: 'গ্রন্থাগার (লাইব্রেরি)',
-        href: '/academics/library',
-        description: '৩,৫০০+ বইয়ের ডিজিটাল তালিকা ও অনুসন্ধান',
-        icon: 'library',
-      },
-      {
         label: 'Digital Education',
         labelBn: 'ডিজিটাল শিক্ষা',
         href: '/digital-learning',

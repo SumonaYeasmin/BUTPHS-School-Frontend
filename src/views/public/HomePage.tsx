@@ -617,13 +617,6 @@ export function HomePage() {
                   <span>সব সুবিধা ও ছবি দেখুন</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
-                <Link
-                  href="/academics/library"
-                  className="text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-                >
-                  <span>গ্রন্থাগার দেখুন</span>
-                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-                </Link>
               </div>
             </div>
 
