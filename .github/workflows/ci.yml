@@ -2,9 +2,9 @@ name: CI/CD — Verify & Deploy to Vercel
 
 on:
   push:
-    branches: [main, master, masud]
+    branches: [main]
   pull_request:
-    branches: [main, master, masud]
+    branches: [main]
 
 jobs:
   verify:
@@ -97,7 +97,7 @@ jobs:
   deploy_production:
     name: Vercel Production Deploy
     needs: verify
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/masud')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
