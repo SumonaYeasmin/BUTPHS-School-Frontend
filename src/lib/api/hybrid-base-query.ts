@@ -7,7 +7,7 @@ import {
   type AppRole,
 } from '@/src/store/slices/authSlice';
 
-import { env } from '@/src/lib/env';
+import { env, getRestApiBaseUrl } from '@/src/lib/env';
 
 export interface ApiRequest {
   url: string;
@@ -23,7 +23,7 @@ export interface ApiError {
 }
 
 const useMockApi = env.NEXT_PUBLIC_USE_MOCK_API;
-const apiBaseUrl = env.NEXT_PUBLIC_API_URL;
+const apiBaseUrl = getRestApiBaseUrl();
 
 function resolveAppRole(roles: string[] = []): AppRole | undefined {
   if (roles.includes('ADMIN')) return 'SUPER_ADMIN';

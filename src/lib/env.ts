@@ -33,3 +33,15 @@ export function parseEnv(customEnv?: Record<string, string | undefined>): AppEnv
 }
 
 export const env = parseEnv();
+
+/**
+ * Returns the same-origin `/api/proxy` path in browser sessions so auth cookies
+ * remain first-party across separate frontend/backend domains (e.g. Vercel + Render),
+ * while falling back to `NEXT_PUBLIC_API_URL` in SSR/Node contexts.
+ */
+export function getRestApiBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    return '/api/proxy';
+  }
+  return env.NEXT_PUBLIC_API_URL.replace(/\/+$/, '');
+}
