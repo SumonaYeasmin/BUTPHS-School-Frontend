@@ -79,7 +79,12 @@ export const publicResultsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getPublicResultsCatalog: builder.query<PublicResultsCatalogResponse, void>({
       query: () => ({ url: '/public/results/catalog', method: 'GET' }),
-      transformResponse: (res: { data: PublicResultsCatalogResponse }) => res.data,
+      transformResponse: (res: unknown): PublicResultsCatalogResponse => {
+        if (res && typeof res === 'object' && 'data' in res && (res as { data?: unknown }).data) {
+          return (res as { data: PublicResultsCatalogResponse }).data;
+        }
+        return res as PublicResultsCatalogResponse;
+      },
       providesTags: ['Academic'],
     }),
     searchPublicResult: builder.mutation<
@@ -91,6 +96,18 @@ export const publicResultsApi = baseApi.injectEndpoints({
         method: 'POST',
         body,
       }),
+      transformResponse: (res: unknown): PublicResultSearchResponse => {
+        if (
+          res &&
+          typeof res === 'object' &&
+          'success' in res &&
+          'data' in res &&
+          (res as { data?: unknown }).data
+        ) {
+          return (res as { data: PublicResultSearchResponse }).data;
+        }
+        return res as PublicResultSearchResponse;
+      },
     }),
   }),
 });

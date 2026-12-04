@@ -281,15 +281,6 @@ export function AcademicsOverviewPage() {
       descEn: 'Smart classrooms, ICT lab facilities, and curated multimedia lessons.',
       meta: `${formatNumber(publishedResources, 'bn')}টি ডিজিটাল পাঠ`,
     },
-    {
-      to: '/academics/library',
-      icon: Library,
-      titleBn: 'বিদ্যালয় গ্রন্থাগার',
-      titleEn: 'School Library',
-      descBn: 'পাঠকক্ষের সময়সূচি, অনুসন্ধানযোগ্য বইয়ের তালিকা ও পাঠ্যবই বিতরণ।',
-      descEn: 'Reading room schedule, searchable book catalog, and textbook distributions.',
-      meta: `${formatNumber(db.libraryBooks.length, 'bn')}টি তালিকাভুক্ত বই`,
-    },
   ];
 
   const stats = [

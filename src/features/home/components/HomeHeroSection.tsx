@@ -116,9 +116,9 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
         title: 'সমৃদ্ধ পাঠাগার ও সহশিক্ষা কার্যক্রম',
         subtitle: 'বিতর্ক, বিজ্ঞান মেলা, স্কাউটিং ও বার্ষিক ক্রীড়া প্রতিযোগিতার মাধ্যমে শিক্ষার্থীদের সর্বাঙ্গীণ মেধা বিকাশ।',
         image: 'library-room',
-        link: '/academics/library',
-        ctaBn: 'পাঠাগার দেখুন',
-        ctaEn: 'Explore Library',
+        link: '/about/facilities',
+        ctaBn: 'ল্যাব ও সুবিধা দেখুন',
+        ctaEn: 'View Facilities',
         shortBn: 'পাঠাগার ও সহশিক্ষা',
         shortEn: 'Library & Clubs',
       },
@@ -132,7 +132,6 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
       if (link === '/results') return { ctaBn: 'অনলাইন ফলাফল', ctaEn: 'Online Results' };
       if (link === '/academics/resources') return { ctaBn: 'ডিজিটাল রিসোর্স', ctaEn: 'Digital Resources' };
       if (link === '/about/facilities') return { ctaBn: 'ল্যাব ও সুবিধা দেখুন', ctaEn: 'View Facilities' };
-      if (link === '/academics/library') return { ctaBn: 'পাঠাগার দেখুন', ctaEn: 'Explore Library' };
       if (link === '/admission' || link === '/admission/guidelines') {
         return { ctaBn: 'ভর্তি তথ্য দেখুন', ctaEn: 'Admission Info' };
       }
@@ -142,7 +141,8 @@ export function HomeHeroSection({ db, notices }: HomeHeroSectionProps) {
     if (active.length >= 3) {
       return active.map((b, i) => {
         const fb = fallbackSlides[i % fallbackSlides.length];
-        const link = b.link || fb.link;
+        const rawLink = b.link || fb.link;
+        const link = rawLink === '/academics/library' ? '/about/facilities' : rawLink;
         const cta = resolveSlideCta(link, fb);
         return {
           id: b.id,

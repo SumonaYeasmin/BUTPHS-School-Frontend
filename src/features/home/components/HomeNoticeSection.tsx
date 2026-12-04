@@ -311,20 +311,6 @@ export function HomeNoticeSection({
                   <ArrowRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary shrink-0" />
                 </Link>
               </li>
-              <li>
-                <Link
-                  href="/academics/library"
-                  className="flex items-center justify-between group hover:text-primary transition-colors py-0.5"
-                >
-                  <div className="flex items-center gap-2 truncate">
-                    <span className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
-                    <span className="truncate">
-                      {'ডিজিটাল পাঠাগার ও পাঠ্যবই কর্নার'}
-                    </span>
-                  </div>
-                  <ArrowRight className="w-4 h-4 text-muted-foreground/70 group-hover:text-primary shrink-0" />
-                </Link>
-              </li>
             </ul>
           </div>
         </div>

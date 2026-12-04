@@ -108,6 +108,32 @@ export function createContentFixtures() {
       createdAt: NOW,
       updatedAt: NOW,
     },
+    {
+      id: 'ev-4',
+      categoryId: 'ec-5',
+      title: 'আন্তঃশ্রেণি ও জাতীয় স্কুল বিতর্ক প্রতিযোগিতা ২০২৬',
+      description:
+        '৬ষ্ঠ থেকে ১০ম শ্রেণির শিক্ষার্থীদের অংশগ্রহণে বাংলা ও ইংরেজি সংসদীয় বিতর্ক এবং উপস্থিত বক্তৃতা প্রতিযোগিতা।',
+      startDate: '2026-12-22',
+      endDate: '2026-12-22',
+      image: '/images/bhs_debate_culture_1795254622580.jpg',
+      isPublished: true,
+      createdAt: NOW,
+      updatedAt: NOW,
+    },
+    {
+      id: 'ev-5',
+      categoryId: 'ec-3',
+      title: 'বার্ষিক সাংস্কৃতিক অনুষ্ঠান ও পুরস্কার বিতরণী ২০২৬',
+      description:
+        'সংগীত, কবিতা আবৃত্তি, দেশাত্মবোধক গান ও নাট্য পরিবেশনাসহ শিক্ষার্থীদের বার্ষিক সাংস্কৃতিক অনুষ্ঠান।',
+      startDate: '2026-12-26',
+      endDate: '2026-12-26',
+      image: '/images/bhs_debate_culture_1795254622580.jpg',
+      isPublished: true,
+      createdAt: NOW,
+      updatedAt: NOW,
+    },
   ];
 
   const careers: Career[] = [

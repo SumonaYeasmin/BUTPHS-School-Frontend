@@ -3,7 +3,6 @@ export { PublicCalendarPage } from './components/PublicCalendarPage';
 export { PublicClassDetailPage } from './components/PublicClassDetailPage';
 export { PublicClassesPage } from './components/PublicClassesPage';
 export { PublicExaminationPage } from './components/PublicExaminationPage';
-export { PublicLibraryPage } from './components/PublicLibraryPage';
 export { PublicResourcesPage } from './components/PublicResourcesPage';
 export { PublicRoutinesPage } from './components/PublicRoutinesPage';
 export { PublicSubjectsPage } from './components/PublicSubjectsPage';
