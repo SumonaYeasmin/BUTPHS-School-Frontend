@@ -1,2 +1,5 @@
-import { AboutLeadershipPage } from '@/src/views/public/AboutPages';
-export default function Page() { return <AboutLeadershipPage />; }
+import { AboutLeadershipDetailPage } from '@/src/views/public/AboutPages';
+
+export default function Page() {
+  return <AboutLeadershipDetailPage leaderType="CHAIRMAN" />;
+}

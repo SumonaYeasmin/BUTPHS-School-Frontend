@@ -7,13 +7,20 @@ export function SegmentedTabs<T extends string>({
   items,
   value,
   onChange,
+  activeTone = 'surface',
   className,
 }: {
   items: { value: string; label: string; count?: number }[];
   value: T;
   onChange: (val: NoInfer<T>) => void;
+  activeTone?: 'surface' | 'primary';
   className?: string;
 }) {
+  const activeClass =
+    activeTone === 'primary'
+      ? 'bg-primary text-primary-foreground shadow-xs border border-primary'
+      : 'bg-surface text-foreground shadow-xs border border-border';
+
   return (
     <div
       className={cn(
@@ -31,7 +38,7 @@ export function SegmentedTabs<T extends string>({
             className={cn(
               'px-3.5 py-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer',
               active
-                ? 'bg-surface text-foreground shadow-xs border border-border'
+                ? activeClass
                 : 'text-muted-foreground hover:text-foreground border border-transparent'
             )}
           >

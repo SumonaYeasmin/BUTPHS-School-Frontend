@@ -1,16 +1,5 @@
-import {
-  AboutCommitteePage,
-  AboutFacilitiesPage,
-  AboutHistoryPage,
-  AboutLeadershipDetailPage,
-  AboutLeadershipPage,
-  AboutOverviewPage,
-  PublicTeacherDetailPage,
-  PublicTeachersListPage,
-} from '@/src/views/public/AboutPages';
+import { PublicTeachersListPage } from '@/src/views/public/AboutPages';
 
 export default function Page() {
-  return (
-    <PublicTeachersListPage />
-  );
+  return <PublicTeachersListPage mode="teachers" />;
 }

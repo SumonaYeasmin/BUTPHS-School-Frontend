@@ -44,6 +44,14 @@ export function AboutFacilitiesPage() {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'ক্যাম্পাস সুবিধা'}</span>
+      </nav>
+
       <PageHeader
         title={'অবকাঠামো ও ক্যাম্পাস সুবিধা'}
         description={'কনফিগারকৃত বিজ্ঞানাগার, কম্পিউটার ল্যাব, গ্রন্থাগার, মাল্টিমিডিয়া শ্রেণিকক্ষ ও খেলার মাঠ।'}
@@ -55,15 +63,16 @@ export function AboutFacilitiesPage() {
             <Card key={fac.id} className="overflow-hidden flex flex-col">
               <InstitutionalArtwork
                 variant={
-                  fac.type === 'LIBRARY'
+                  fac.image ||
+                  (fac.type === 'LIBRARY'
                     ? 'library-room'
                     : fac.type === 'LAB'
                       ? 'science-lab'
                       : fac.type === 'PLAYGROUND'
                         ? 'sports-day'
-                        : 'digital-classroom'
+                        : 'digital-classroom')
                 }
-                className="h-36 rounded-none"
+                className="h-44 rounded-none"
               />
               <div className="p-5 space-y-2 flex-1">
                 <div className="flex items-start justify-between gap-2">
