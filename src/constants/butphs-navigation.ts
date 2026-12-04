@@ -171,6 +171,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'routine',
       },
       {
+        label: 'Exam Routine',
+        labelBn: 'পরীক্ষার রুটিন',
+        href: '/academics/examination',
+        description: 'চলমান ও আসন্ন পরীক্ষার সময়সূচি ও কক্ষ নম্বর',
+        icon: 'calendar',
+      },
+      {
         label: 'Syllabus',
         labelBn: 'পাঠ্যসূচি ও সিলেবাস',
         href: '/academics/syllabus',

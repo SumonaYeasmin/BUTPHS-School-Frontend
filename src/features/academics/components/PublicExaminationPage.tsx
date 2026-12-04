@@ -27,7 +27,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useGetPublicWebsiteAcademicsQuery } from '@/src/store/api';
-import { formatDateLong, formatNumber, formatTime12h } from '@/src/lib/formatters';
+import { formatDateLong, formatNumber, formatTime12h, formatYear } from '@/src/lib/formatters';
 import { ErrorState,
   EmptyState,
   InstitutionalArtwork,
@@ -35,7 +35,7 @@ import { ErrorState,
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
-import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
+import { Button, Card, Input, Modal, SegmentedTabs, Select } from '@/src/components/ui/primitives';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { getTodayWeekDay, PERIOD_META } from '@/src/lib/classRoutine';
 import { triggerPrint } from '@/src/lib/utils/cn';
@@ -208,97 +208,388 @@ const STRUCTURED_DOC_SECTIONS: Record<AcademicDocumentType, StructuredDocSection
  * 1. Academics Overview Page (`/academics`)
  * ────────────────────────────────────────────────────────────────────────── */
 
+function formatExamTimeBn(raw?: string | null): string {
+  if (!raw) return '—';
+  const trimmed = String(raw).trim();
+  if (trimmed.includes('T')) {
+    const dt = new Date(trimmed);
+    if (!Number.isNaN(dt.getTime())) {
+      const hh = String(dt.getUTCHours()).padStart(2, '0');
+      const mm = String(dt.getUTCMinutes()).padStart(2, '0');
+      return formatTime12h(`${hh}:${mm}`, 'bn');
+    }
+  }
+  return formatTime12h(trimmed, 'bn');
+}
+
+const EXAM_GROUP_ORDER: Record<string, number> = {
+  Science: 1,
+  Humanities: 2,
+  'Business Studies': 3,
+};
+
+function getExamGroupLabel(
+  groupId: string | null | undefined,
+  groups: Array<{ id: string; name: string; nameBn?: string }>
+): string {
+  if (!groupId) return '';
+  const grp = groups.find((g) => g.id === groupId);
+  if (!grp) return '';
+  if (grp.name === 'Science') return 'বিজ্ঞান';
+  if (grp.name === 'Humanities') return 'মানবিক';
+  if (grp.name === 'Business Studies') return 'ব্যবসায় শিক্ষা';
+  return grp.nameBn || grp.name || '';
+}
+
 export function PublicExaminationPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteAcademicsQuery();
-  const [selectedExamId, setSelectedExamId] = useState<string>('exam-ann-10');
+  const [selectedExamName, setSelectedExamName] = useState<string>('');
+  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [selectedGroupId, setSelectedGroupId] = useState<string>('');
 
-  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
+  const sortedClasses = useMemo(
+    () =>
+      [...(db?.classes ?? [])]
+        .filter((c) => c.isActive !== false)
+        .sort((a, b) => (a.numericValue ?? 0) - (b.numericValue ?? 0)),
+    [db?.classes]
+  );
+
+  const sortedGroups = useMemo(
+    () =>
+      [...(db?.academicGroups ?? [])]
+        .filter((g) => g.isActive !== false)
+        .sort(
+          (a, b) =>
+            (EXAM_GROUP_ORDER[a.name] ?? 99) - (EXAM_GROUP_ORDER[b.name] ?? 99)
+        ),
+    [db?.academicGroups]
+  );
+
+  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton rows={6} /></div>;
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
-  const visibleExams = db.exams.filter((e) => !e.isDeleted);
-  const activeExam = visibleExams.find((e) => e.id === selectedExamId) ?? visibleExams[0];
-  const examRoutines = db.examRoutines
-    .filter((r) => !r.isDeleted && r.examId === activeExam?.id)
-    .sort((a, b) => a.examDate.localeCompare(b.examDate));
+  const activeYear = db.academicYears.find((y) => y.isActive) ?? db.academicYears[0];
+  // Strictly show active-year exams to match standard school exam schedule behavior
+  const visibleExams = db.exams.filter(
+    (e) => !e.isDeleted && (!activeYear || e.academicYearId === activeYear.id)
+  );
 
-  const activeScale = db.gradingScales.find((g) => g.isDefault) ?? db.gradingScales[0];
-  const ranges = db.gradeRanges
-    .filter((r) => r.gradingScaleId === activeScale?.id && !r.isDeleted)
-    .sort((a, b) => a.displayOrder - b.displayOrder);
+  // Group class-level exam records under unique exam names so Exam stays fixed when Class changes
+  const examGroups: Array<{ name: string; exams: typeof visibleExams }> = [];
+  const examGroupMap = new Map<string, typeof visibleExams>();
+  for (const exam of visibleExams) {
+    const normalizedName = exam.name.trim();
+    const existing = examGroupMap.get(normalizedName);
+    if (existing) {
+      existing.push(exam);
+    } else {
+      const bucket = [exam];
+      examGroupMap.set(normalizedName, bucket);
+      examGroups.push({ name: normalizedName, exams: bucket });
+    }
+  }
+
+  const examWithAnyRoutine = visibleExams.find((e) =>
+    db.examRoutines.some((r) => !r.isDeleted && r.examId === e.id)
+  );
+  const activeExamGroup =
+    examGroups.find((g) => g.name === selectedExamName) ??
+    (examWithAnyRoutine
+      ? examGroups.find((g) => g.name === examWithAnyRoutine.name.trim())
+      : undefined) ??
+    examGroups[0] ??
+    null;
+  const activeExamName = activeExamGroup?.name ?? '';
+
+  const groupExamWithRoutine = (activeExamGroup?.exams ?? []).find((e) =>
+    db.examRoutines.some((r) => !r.isDeleted && r.examId === e.id)
+  );
+  const defaultClassId =
+    groupExamWithRoutine?.classId ??
+    activeExamGroup?.exams[0]?.classId ??
+    sortedClasses[0]?.id ??
+    '';
+  const activeClassId = sortedClasses.some((c) => c.id === selectedClassId)
+    ? selectedClassId
+    : defaultClassId;
+  const activeClassObj = sortedClasses.find((c) => c.id === activeClassId);
+  const activeClassLabel = activeClassObj?.nameBn || activeClassObj?.name || 'নির্বাচিত শ্রেণি';
+
+  const activeExam =
+    (activeExamGroup?.exams ?? []).find((e) => e.classId === activeClassId) ?? null;
+
+  const resolveRoutineGroupId = (examSubjectId: string): string | null => {
+    const es = db.examSubjects.find((x) => x.id === examSubjectId);
+    if (es?.groupId) return es.groupId;
+    if (es && activeExam) {
+      const cs = db.classSubjects.find(
+        (item) =>
+          item.classId === activeExam.classId &&
+          item.subjectId === es.subjectId &&
+          item.academicYearId === activeExam.academicYearId
+      );
+      if (cs?.groupId) return cs.groupId;
+    }
+    return null;
+  };
+
+  const baseExamRoutines = activeExam
+    ? db.examRoutines
+        .filter((r) => !r.isDeleted && r.examId === activeExam.id)
+        .sort((a, b) => a.examDate.localeCompare(b.examDate))
+    : [];
+
+  const usesGroup =
+    Boolean(activeExam) &&
+    (Boolean(activeClassObj && activeClassObj.numericValue >= 9) ||
+      baseExamRoutines.some((r) => Boolean(resolveRoutineGroupId(r.examSubjectId))));
+
+  const effectiveGroup = usesGroup
+    ? sortedGroups.find((g) => g.id === selectedGroupId) ?? null
+    : null;
+  const effectiveGroupId = effectiveGroup?.id ?? '';
+  const needsGroupSelection = usesGroup && baseExamRoutines.length > 0 && !effectiveGroupId;
+
+  const examRoutines = usesGroup
+    ? effectiveGroupId
+      ? baseExamRoutines.filter((r) => {
+          const gId = resolveRoutineGroupId(r.examSubjectId);
+          return !gId || gId === effectiveGroupId;
+        })
+      : []
+    : baseExamRoutines;
+
+  const otherExamWithRoutines = visibleExams.find(
+    (e) =>
+      e.id !== activeExam?.id &&
+      db.examRoutines.some((r) => !r.isDeleted && r.examId === e.id)
+  );
+
+  const handleExamNameChange = (nextExamName: string) => {
+    setSelectedExamName(nextExamName);
+    setSelectedGroupId('');
+  };
+
+  const handleClassChange = (nextClassId: string) => {
+    setSelectedClassId(nextClassId);
+    setSelectedGroupId('');
+  };
+
+  const otherExamClassObj = otherExamWithRoutines
+    ? sortedClasses.find((c) => c.id === otherExamWithRoutines.classId)
+    : null;
+  const otherExamClassLabel = otherExamClassObj?.nameBn || otherExamClassObj?.name || '';
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-8">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm no-print">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <Link href="/academics" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'একাডেমিক'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'পরীক্ষার রুটিন'}</span>
+      </nav>
+
       <div className="no-print">
         <PageHeader
-          title={'পরীক্ষা, সময়সূচি ও গ্রেডিং নীতিমালা'}
-          description={'চলমান ও আসন্ন পরীক্ষার রুটিন, পরীক্ষার হল নির্দেশাবলি, পাস নীতি এবং এনসিটিবি ৫.০০ গ্রেডিং স্কেল।'}
+          title={`পরীক্ষার রুটিন ও সময়সূচি ${activeYear?.name ? formatYear(activeYear.name, 'bn') : ''}`}
+          description={'পরীক্ষা ও শ্রেণি নির্বাচন করে চলমান ও আসন্ন পরীক্ষার তারিখ, সময় ও কক্ষ নম্বর দেখুন ও প্রিন্ট করুন।'}
           actions={
-            <>
+            examRoutines.length > 0 ? (
               <Button variant="outline" size="sm" onClick={triggerPrint} className="whitespace-nowrap">
                 <Printer className="w-4 h-4" /> {'রুটিন প্রিন্ট করুন'}
               </Button>
-              <Link href="/results">
-                <Button variant="primary" size="sm" className="whitespace-nowrap">
-                  {'ফলাফল অনুসন্ধান'}
-                </Button>
-              </Link>
-            </>
+            ) : undefined
           }
         />
       </div>
 
-      {/* Exam Selector & Summary */}
+      {/* Exam-First + Class + Mandatory 9-10 Group Selectors & Schedule */}
       <Card className="p-6 space-y-5">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-border pb-4">
-          <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground">
-              {activeExam?.name ?? 'পরীক্ষার রুটিন ২০২৬'}
-            </h2>
+        <div className="space-y-4 border-b border-border pb-5 no-print">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:max-w-xl">
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-foreground">
+                  {'পরীক্ষা নির্বাচন করুন'}
+                </label>
+                <Select
+                  value={activeExamName}
+                  onChange={(e) => handleExamNameChange(e.target.value)}
+                  disabled={examGroups.length === 0}
+                >
+                  {examGroups.length === 0 ? (
+                    <option value="">{'কোনো পরীক্ষা নেই'}</option>
+                  ) : (
+                    examGroups.map((grp) => (
+                      <option key={grp.name} value={grp.name}>
+                        {grp.name}
+                      </option>
+                    ))
+                  )}
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="block text-sm font-medium text-foreground">
+                  {'শ্রেণি নির্বাচন করুন'}
+                </label>
+                <Select
+                  value={activeClassId}
+                  onChange={(e) => handleClassChange(e.target.value)}
+                  disabled={sortedClasses.length === 0}
+                >
+                  {sortedClasses.length === 0 ? (
+                    <option value="">{'কোনো শ্রেণি নেই'}</option>
+                  ) : (
+                    sortedClasses.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nameBn || c.name}
+                      </option>
+                    ))
+                  )}
+                </Select>
+              </div>
+            </div>
+
             {activeExam && (
               <div className="flex flex-wrap items-center gap-2.5 text-sm text-muted-foreground tabular-nums">
                 <span>
                   {formatDateLong(activeExam.startDate, 'bn')} – {formatDateLong(activeExam.endDate, 'bn')}
                 </span>
                 <StatusBadge enumName="ExamStatus" value={activeExam.status} />
-                <StatusBadge enumName="ResultPublicationStatus" value={activeExam.resultStatus} />
               </div>
             )}
           </div>
 
-          <div className="w-full lg:w-80 no-print">
-            <Select value={activeExam?.id ?? ''} onChange={(e) => setSelectedExamId(e.target.value)}>
-              {visibleExams.map((ex) => (
-                <option key={ex.id} value={ex.id}>{ex.name}</option>
-              ))}
-            </Select>
-          </div>
+          {usesGroup && sortedGroups.length > 0 && (
+            <div className="pt-3.5 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-foreground">
+                  {'বিভাগ নির্বাচন করুন'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {`${activeClassLabel}-এর পরীক্ষার রুটিন দেখতে আপনার বিভাগে ক্লিক করুন।`}
+                </p>
+              </div>
+              <SegmentedTabs
+                value={effectiveGroupId}
+                onChange={setSelectedGroupId}
+                activeTone="primary"
+                items={sortedGroups.map((grp) => ({
+                  value: grp.id,
+                  label: getExamGroupLabel(grp.id, sortedGroups),
+                }))}
+              />
+            </div>
+          )}
         </div>
 
-        {examRoutines.length === 0 ? (
-          <EmptyState
-            title={'এই পরীক্ষার বিস্তারিত রুটিন তালিকাভুক্ত নেই'}
-            description={'চলমান বার্ষিক/নির্বাচনি পরীক্ষার বিস্তারিত রুটিন দেখতে তালিকা থেকে "বার্ষিক / নির্বাচনি প্রস্তুতি পরীক্ষা ২০২৬" নির্বাচন করুন অথবা প্রকাশিত ফলাফল দেখুন।'}
-            action={
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                {selectedExamId !== 'exam-ann-10' && (
-                  <Button variant="outline" size="sm" onClick={() => setSelectedExamId('exam-ann-10')}>
-                    {'বার্ষিক পরীক্ষার রুটিন দেখুন'}
-                  </Button>
-                )}
-                {activeExam?.resultStatus === 'PUBLISHED' && (
-                  <Link href={`/results?examId=${activeExam.id}&classId=${activeExam.classId}`}>
-                    <Button variant="primary" size="sm">{'প্রকাশিত ফলাফল দেখুন'}</Button>
-                  </Link>
-                )}
+        {/* Printable Letterhead */}
+        {activeExam && examRoutines.length > 0 && (
+          <div className="hidden print:flex items-center justify-between border-b border-border pb-4 mb-4">
+            <div className="flex items-center gap-3">
+              <SchoolEmblem size={44} />
+              <div>
+                <h1 className="text-lg font-bold text-foreground">
+                  {db.schoolProfile.name}
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  {`${activeExam.name} · ${activeClassLabel}${effectiveGroup ? ` (${getExamGroupLabel(effectiveGroup.id, sortedGroups)} বিভাগ)` : ''} · ${formatDateLong(activeExam.startDate, 'bn')} – ${formatDateLong(activeExam.endDate, 'bn')}`}
+                </p>
               </div>
+            </div>
+          </div>
+        )}
+
+        {examGroups.length === 0 ? (
+          <EmptyState
+            title={'চলমান শিক্ষাবর্ষের কোনো পরীক্ষার রুটিন এখনো প্রকাশিত হয়নি'}
+            description={'অ্যাডমিন প্যানেল থেকে চলমান শিক্ষাবর্ষের পরীক্ষা ও সময়সূচি যুক্ত করা হলেই এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।'}
+          />
+        ) : !activeExam ? (
+          <EmptyState
+            title={`${activeClassLabel}-এর জন্য ${activeExamName} এখনো যুক্ত করা হয়নি`}
+            description={`অ্যাডমিন প্যানেল থেকে ${activeClassLabel}-এর "${activeExamName}" পরীক্ষা ও সময়সূচি যুক্ত করা হলেই এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।`}
+            action={
+              otherExamWithRoutines ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedExamName(otherExamWithRoutines.name.trim());
+                    setSelectedClassId(otherExamWithRoutines.classId);
+                    setSelectedGroupId('');
+                  }}
+                >
+                  {`${otherExamWithRoutines.name}${otherExamClassLabel ? ` (${otherExamClassLabel})` : ''} দেখুন`}
+                </Button>
+              ) : undefined
             }
+          />
+        ) : baseExamRoutines.length === 0 ? (
+          <EmptyState
+            title={`${activeClassLabel}-এর এই পরীক্ষার রুটিন এখনো যুক্ত করা হয়নি`}
+            description={`অ্যাডমিন প্যানেল থেকে ${activeClassLabel}-এর সময়সূচি যুক্ত করা হলেই এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।`}
+            action={
+              otherExamWithRoutines ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSelectedExamName(otherExamWithRoutines.name.trim());
+                    setSelectedClassId(otherExamWithRoutines.classId);
+                    setSelectedGroupId('');
+                  }}
+                >
+                  {`${otherExamWithRoutines.name}${otherExamClassLabel ? ` (${otherExamClassLabel})` : ''} দেখুন`}
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : needsGroupSelection ? (
+          <div className="py-8 px-4 rounded-xl border border-dashed border-border bg-surface-muted/20 text-center space-y-5">
+            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+              <Layers className="w-6 h-6" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="text-lg font-bold text-foreground">
+                {'অনুগ্রহ করে আপনার বিভাগ নির্বাচন করুন'}
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {`${activeClassLabel}-এর পরীক্ষার রুটিন দেখতে নিচের যেকোনো একটি বিভাগে ক্লিক করুন।`}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {sortedGroups.map((grp) => (
+                <Button
+                  key={grp.id}
+                  variant="outline"
+                  size="md"
+                  onClick={() => setSelectedGroupId(grp.id)}
+                  className="min-w-[140px] border-primary/30 hover:bg-primary hover:text-primary-foreground hover:border-primary"
+                >
+                  {getExamGroupLabel(grp.id, sortedGroups)}
+                </Button>
+              ))}
+            </div>
+          </div>
+        ) : examRoutines.length === 0 ? (
+          <EmptyState
+            title={'নির্বাচিত বিভাগের পরীক্ষার রুটিন এখনো যুক্ত করা হয়নি'}
+            description={'এই বিভাগে এখনো কোনো পরীক্ষার সময়সূচি নির্ধারণ করা হয়নি।'}
           />
         ) : (
           <div className="overflow-x-auto border border-border rounded-[var(--radius)]">
             <table className="w-full text-base border-collapse">
               <thead className="bg-surface-muted text-muted-foreground">
                 <tr>
-                  <th className="p-3.5 text-left font-semibold">{'তারিখ'}</th>
+                  <th className="p-3.5 text-left font-semibold">{'তারিখ ও বার'}</th>
                   <th className="p-3.5 text-left font-semibold">{'বিষয় ও কোড'}</th>
                   <th className="p-3.5 text-left font-semibold">{'সময়'}</th>
                   <th className="p-3.5 text-left font-semibold">{'কক্ষ'}</th>
@@ -310,14 +601,24 @@ export function PublicExaminationPage() {
                 {examRoutines.map((er) => {
                   const es = db.examSubjects.find((x) => x.id === er.examSubjectId);
                   const sub = es ? db.subjects.find((x) => x.id === es.subjectId) : null;
+                  const sec = er.sectionId ? db.sections.find((s) => s.id === er.sectionId) : null;
+                  const weekday = getWeekdayLabel(er.examDate, 'bn');
+                  const rowGroupId = resolveRoutineGroupId(er.examSubjectId);
+                  const rowGroupLabel = getExamGroupLabel(rowGroupId, sortedGroups);
                   return (
                     <tr key={er.id} className="hover:bg-surface-muted/30">
-                      <td className="p-3.5 font-semibold text-foreground whitespace-nowrap">
-                        {formatDateLong(er.examDate, 'bn')}
+                      <td className="p-3.5 whitespace-nowrap">
+                        <p className="font-semibold text-foreground">{formatDateLong(er.examDate, 'bn')}</p>
+                        {weekday && <p className="text-xs text-muted-foreground mt-0.5">{weekday}</p>}
                       </td>
                       <td className="p-3.5">
+                        {rowGroupLabel && (
+                          <span className="inline-block text-xs font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-md mb-1">
+                            {rowGroupLabel}
+                          </span>
+                        )}
                         <p className="font-semibold text-foreground">
-                          {sub?.nameBn ?? sub?.name}
+                          {sub?.nameBn ?? sub?.name ?? 'নির্ধারিত বিষয়'}
                         </p>
                         {sub?.officialCode && (
                           <p className="text-sm text-muted-foreground font-mono">
@@ -326,9 +627,16 @@ export function PublicExaminationPage() {
                         )}
                       </td>
                       <td className="p-3.5 text-muted-foreground whitespace-nowrap">
-                        {formatTime12h(er.startTime, 'bn')} – {formatTime12h(er.endTime, 'bn')}
+                        {formatExamTimeBn(er.startTime)} – {formatExamTimeBn(er.endTime)}
                       </td>
-                      <td className="p-3.5 whitespace-nowrap">{er.roomNo ?? '—'}</td>
+                      <td className="p-3.5 whitespace-nowrap">
+                        <span>{er.roomNo ?? '—'}</span>
+                        {sec && (
+                          <span className="block text-xs text-muted-foreground mt-0.5">
+                            {`শাখা: ${sec.name}`}
+                          </span>
+                        )}
+                      </td>
                       <td className="p-3.5 text-sm text-muted-foreground max-w-xs">
                         {er.instructions ?? '—'}
                       </td>
@@ -344,65 +652,32 @@ export function PublicExaminationPage() {
         )}
       </Card>
 
-      {/* Grading Scale & Board Pass Policy */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <Card className="lg:col-span-7 p-6 space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-foreground">
-              {'কনফিগারকৃত গ্রেডিং স্কেল'}
-            </h2>
-            <p className="text-sm text-muted-foreground mt-0.5">{activeScale?.name}</p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 tabular-nums">
-            {ranges.map((r) => (
-              <div
-                key={r.id}
-                className={`p-3 border rounded-[var(--radius)] text-center ${
-                  r.isFailGrade
-                    ? 'border-destructive/30 bg-destructive/5'
-                    : 'border-border bg-surface-muted/30'
-                }`}
-              >
-                <p className={`text-lg font-bold ${r.isFailGrade ? 'text-destructive' : 'text-primary'}`}>
-                  {r.letterGrade}
-                </p>
-                <p className="text-sm font-semibold text-foreground mt-0.5">
-                  {formatNumber(r.gradePoint, 'bn', 2)}
-                </p>
-                <p className="text-sm text-muted-foreground mt-1">
-                  {formatNumber(r.minPercentage, 'bn')}–{formatNumber(Math.floor(r.maxPercentage), 'bn')}%
-                </p>
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="lg:col-span-5 p-6 space-y-3.5">
-          <h2 className="text-lg font-bold text-foreground">
-            {'পরীক্ষা হল ও উত্তীর্ণ হওয়ার নীতিমালা'}
-          </h2>
-          <ul className="space-y-2.5 text-sm text-muted-foreground leading-relaxed">
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                {'প্রতিটি বিষয়ে ন্যূনতম ৩৩% নম্বর এবং সৃজনশীল, বহুনির্বাচনি ও ব্যবহারিক অংশে পৃথকভাবে উত্তীর্ণ হওয়া আবশ্যক।'}
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                {'৪র্থ (ঐচ্ছিক) বিষয়ে জিপিএ ২.০০ এর অতিরিক্ত পয়েন্ট চূড়ান্ত জিপিএ গণনায় বোনাস হিসেবে যুক্ত হয় (সর্বোচ্চ ৫.০০)।'}
-              </span>
-            </li>
-            <li className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-              <span>
-                {'পরীক্ষা শুরুর অন্তত ৩০ মিনিট পূর্বে বৈধ প্রবেশপত্র ও নির্ধারিত ইউনিফর্মসহ আসন গ্রহণ করতে হবে।'}
-              </span>
-            </li>
-          </ul>
-        </Card>
-      </div>
+      {/* Exam Hall Guidelines */}
+      <Card className="p-6 space-y-3.5">
+        <h2 className="text-lg font-bold text-foreground">
+          {'পরীক্ষা হলের সাধারণ নির্দেশাবলি'}
+        </h2>
+        <ul className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground leading-relaxed">
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <span>
+              {'পরীক্ষা শুরুর অন্তত ৩০ মিনিট পূর্বে বৈধ প্রবেশপত্র ও নির্ধারিত ইউনিফর্মসহ আসন গ্রহণ করতে হবে।'}
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <span>
+              {'পরীক্ষা হলে মোবাইল ফোন বা অননুমোদিত কোনো ইলেকট্রনিক ডিভাইস বহন সম্পূর্ণ নিষিদ্ধ।'}
+            </span>
+          </li>
+          <li className="flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+            <span>
+              {'বিদ্যালয়ের নির্ধারিত পরিচয়পত্র (আইডি কার্ড) ও প্রয়োজনীয় শিক্ষা উপকরণ সাথে আনতে হবে।'}
+            </span>
+          </li>
+        </ul>
+      </Card>
     </div>
   );
 }
