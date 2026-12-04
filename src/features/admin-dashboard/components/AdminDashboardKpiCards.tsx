@@ -145,12 +145,6 @@ export function AdminDashboardKpiCards({
           >
             <CheckCircle2 className="w-5.5 h-5.5" />
           </div>
-          <span
-            className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-            style={{ backgroundColor: TINT_CORAL, color: '#9E2F22' }}
-          >
-            {formatNumber(unpublishedExams, 'bn')} {'অপ্রকাশিত'}
-          </span>
         </div>
 
         <div className="mt-4">

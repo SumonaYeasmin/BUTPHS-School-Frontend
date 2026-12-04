@@ -98,13 +98,6 @@ export function AdminDashboardPage() {
         activeYearName={overview.activeYearName}
         schoolName={overview.schoolName}
         eiin={overview.eiin}
-        activeStudentsCount={overview.activeStudentsCount}
-        presentRate={overview.presentRate}
-        presentToday={overview.presentToday}
-        pendingActionsCount={pendingActions.length}
-        teachersCount={overview.teachersCount}
-        otherStaffCount={overview.otherStaffCount}
-        classesCount={overview.classesCount}
       />
 
       {/* 2. 4 Stat KPI Cards */}
@@ -127,8 +120,6 @@ export function AdminDashboardPage() {
       {/* 3. Attendance Trend (Day/Week/Month) & Gender Ratio */}
       <AdminDashboardAttendanceGenderCharts
         attTrendData={trendData?.items ?? []}
-        presentRate={overview.presentRate}
-        presentToday={overview.presentToday}
         timeRange={timeRange}
         setTimeRange={setTimeRange}
         genderData={[
