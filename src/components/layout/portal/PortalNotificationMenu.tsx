@@ -115,7 +115,7 @@ export function PortalNotificationMenu({
         onClick={onToggle}
         aria-label="নোটিফিকেশন"
         aria-expanded={isOpen}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-foreground shadow-xs hover:bg-muted transition-colors"
+        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-border/80 bg-surface text-foreground shadow-xs hover:bg-surface-muted transition-colors cursor-pointer"
       >
         <Bell className="h-[18px] w-[18px]" />
         {unreadCount > 0 && (
@@ -132,9 +132,9 @@ export function PortalNotificationMenu({
         <div
           role="dialog"
           aria-label="নোটিফিকেশন তালিকা"
-          className="absolute right-0 top-12 z-40 w-[340px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-border bg-card shadow-lg"
+          className="fixed inset-x-4 top-[68px] z-50 overflow-hidden rounded-2xl border border-border bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-[340px]"
         >
-          <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-border bg-surface-muted/60 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="text-sm font-bold text-foreground">নোটিফিকেশন</span>
               {unreadCount > 0 && (
@@ -226,7 +226,7 @@ export function PortalNotificationMenu({
           </div>
 
           {portal && (
-            <div className="border-t border-border bg-muted/30 px-4 py-2.5">
+            <div className="border-t border-border bg-surface-muted/60 px-4 py-2.5">
               <Link
                 href={`/${portal}/notifications`}
                 onClick={closeMenu}

@@ -63,7 +63,7 @@ export function PortalMobileDrawer({
         </div>
 
         {/* Links Navigation */}
-        <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-3.5 scrollbar-thin relative z-10">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-2 space-y-3.5 portal-sidebar-scroll relative z-10">
           {navGroups.map((group) => (
             <div key={group.id}>
               {group.labelEn && (

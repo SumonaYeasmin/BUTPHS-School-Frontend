@@ -92,7 +92,7 @@ export function AdminDashboardPage() {
   const activeExamKey = selectedExamId || examPerf?.selectedExamId || '';
 
   return (
-    <div className="space-y-6 max-w-[1600px] mx-auto pb-6">
+    <div className="w-full space-y-6 pb-6">
       {/* 1. Hero Card */}
       <AdminDashboardHero
         activeYearName={overview.activeYearName}
