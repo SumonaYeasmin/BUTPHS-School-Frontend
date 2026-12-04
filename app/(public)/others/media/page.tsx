@@ -1,2 +1,5 @@
-import { PublicGalleryListPage } from '@/src/views/public/CommunityPages';
-export default function Page() { return <PublicGalleryListPage />; }
+import { redirect } from 'next/navigation';
+
+export default function Page() {
+  redirect('/gallery');
+}
