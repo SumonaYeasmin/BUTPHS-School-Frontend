@@ -28,14 +28,20 @@ export interface SectionClassTeacher {
 export interface ClassRoutine {
   id: string;
   academicYearId: string;
-  teacherAssignmentId: string;
-  staffId: string;
+  classId?: string;
+  teacherAssignmentId?: string | null;
+  classSubjectId?: string | null;
+  groupId?: string | null;
+  staffId?: string | null;
   sectionId: string;
   day: WeekDay;
   periodNumber: number;
+  periodName?: string | null;
   startTime: string;
   endTime: string;
   room?: string | null;
+  isBreak?: boolean;
+  isActive?: boolean;
   createdAt: string;
   updatedAt: string;
 }

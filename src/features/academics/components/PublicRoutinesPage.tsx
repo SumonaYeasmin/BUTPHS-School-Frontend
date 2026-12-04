@@ -28,7 +28,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useGetPublicWebsiteAcademicsQuery } from '@/src/store/api';
-import { formatDateLong, formatNumber, formatTime12h } from '@/src/lib/formatters';
+import { formatDateLong, formatNumber, formatTime12h, toBnDigits } from '@/src/lib/formatters';
 import { ErrorState,
   EmptyState,
   InstitutionalArtwork,
@@ -36,7 +36,7 @@ import { ErrorState,
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
-import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
+import { Button, Card, Input, Modal, SegmentedTabs, Select } from '@/src/components/ui/primitives';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { getTodayWeekDay, PERIOD_META } from '@/src/lib/classRoutine';
 import { triggerPrint } from '@/src/lib/utils/cn';
@@ -206,100 +206,426 @@ const STRUCTURED_DOC_SECTIONS: Record<AcademicDocumentType, StructuredDocSection
 };
 
 /* ────────────────────────────────────────────────────────────────────────── *
- * 1. Academics Overview Page (`/academics`)
+ * Dynamic Routine Resolution Helpers (mirrors Admin ClassRoutine behavior)
+ * ────────────────────────────────────────────────────────────────────────── */
+
+function extractMinutesFromMidnight(raw?: string | null): number | null {
+  if (!raw) return null;
+  const trimmed = String(raw).trim();
+  if (!trimmed) return null;
+
+  if (trimmed.includes('T')) {
+    const dt = new Date(trimmed);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.getUTCHours() * 60 + dt.getUTCMinutes();
+    }
+  }
+
+  const match = /^(\d{1,2}):(\d{2})/.exec(trimmed);
+  if (!match) return null;
+  const hh = Number(match[1]);
+  const mm = Number(match[2]);
+  if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+  return hh * 60 + mm;
+}
+
+function format12hClockBn(totalMinutes: number): string {
+  const hh = Math.floor(totalMinutes / 60) % 24;
+  const mm = totalMinutes % 60;
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return toBnDigits(`${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')}`);
+}
+
+function formatMinutesRangeBn(startMin: number | null, endMin: number | null, fallback?: string): string {
+  if (startMin !== null && endMin !== null) {
+    return `${format12hClockBn(startMin)} – ${format12hClockBn(endMin)}`;
+  }
+  return fallback ?? '';
+}
+
+function cleanRoomDisplay(room?: string | null): string {
+  if (!room) return '';
+  return room.replace(/\s*\([^)]*\)/gi, '').trim();
+}
+
+const GROUP_DISPLAY_ORDER: Record<string, number> = {
+  Science: 1,
+  Humanities: 2,
+  'Business Studies': 3,
+};
+
+function getGroupDisplayLabel(
+  groupId: string | null | undefined,
+  nestedGroup: { id?: string; name?: string; nameBn?: string } | null | undefined,
+  groups: Array<{ id: string; name: string; nameBn?: string }>
+): string {
+  const grp = nestedGroup ?? (groupId ? groups.find((g) => g.id === groupId) : null);
+  if (!grp) return '';
+  if (grp.name === 'Science') return 'বিজ্ঞান';
+  if (grp.name === 'Humanities') return 'মানবিক';
+  if (grp.name === 'Business Studies') return 'ব্যবসায় শিক্ষা';
+  return grp.nameBn || grp.name || '';
+}
+
+function resolveRoutineSubjectName(
+  slot: any,
+  db: {
+    classSubjects: Array<{ id: string; subjectId: string; subject?: { name?: string; nameBn?: string } | null }>;
+    subjects: Array<{ id: string; name: string; nameBn?: string }>;
+    teacherAssignments: Array<{ id: string; classSubjectId: string }>;
+  }
+): string {
+  if (slot.subject?.nameBn || slot.subject?.name) {
+    return slot.subject.nameBn || slot.subject.name;
+  }
+
+  const csId =
+    slot.classSubjectId ||
+    slot.classSubject?.id ||
+    slot.subject?.classSubjectId ||
+    (slot.teacherAssignmentId
+      ? db.teacherAssignments.find((ta) => ta.id === slot.teacherAssignmentId)?.classSubjectId
+      : undefined);
+
+  if (csId) {
+    const cs = db.classSubjects.find((item) => item.id === csId);
+    if (cs?.subject?.nameBn || cs?.subject?.name) {
+      return cs.subject.nameBn || cs.subject.name || '';
+    }
+    if (cs?.subjectId) {
+      const sub = db.subjects.find((s) => s.id === cs.subjectId);
+      if (sub) return sub.nameBn || sub.name;
+    }
+  }
+
+  return '';
+}
+
+function resolveRoutineTeacherName(
+  slot: any,
+  db: {
+    staff: Array<{ id: string; name: string }>;
+    teacherAssignments: Array<{ id: string; staffId: string }>;
+  }
+): string {
+  if (slot.teacher?.name) return slot.teacher.name;
+  if (slot.staff?.name) return slot.staff.name;
+
+  const staffId =
+    slot.staffId ||
+    slot.teacher?.id ||
+    (slot.teacherAssignmentId
+      ? db.teacherAssignments.find((ta) => ta.id === slot.teacherAssignmentId)?.staffId
+      : undefined);
+
+  if (staffId) {
+    const member = db.staff.find((st) => st.id === staffId);
+    if (member) return member.name;
+  }
+
+  return '';
+}
+
+/* ────────────────────────────────────────────────────────────────────────── *
+ * Public Weekly Class Routine Page (`/academics/class-routine`)
  * ────────────────────────────────────────────────────────────────────────── */
 
 export function PublicRoutinesPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteAcademicsQuery();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialClass = searchParams.get('classId') ?? 'cls-10';
+  const initialClass = searchParams.get('classId') ?? '';
   const initialSection = searchParams.get('sectionId') ?? '';
+  const initialGroup = searchParams.get('groupId') ?? '';
 
   const [selectedClassId, setSelectedClassId] = useState(initialClass);
   const [selectedSectionId, setSelectedSectionId] = useState(initialSection);
+  const [selectedGroupId, setSelectedGroupId] = useState(initialGroup);
+
+  const sortedClasses = useMemo(
+    () =>
+      [...(db?.classes ?? [])]
+        .filter((c) => c.isActive !== false)
+        .sort((a, b) => (a.numericValue ?? 0) - (b.numericValue ?? 0)),
+    [db?.classes]
+  );
+
+  const sortedGroups = useMemo(
+    () =>
+      [...(db?.academicGroups ?? [])]
+        .filter((g) => g.isActive !== false)
+        .sort(
+          (a, b) =>
+            (GROUP_DISPLAY_ORDER[a.name] ?? 99) - (GROUP_DISPLAY_ORDER[b.name] ?? 99)
+        ),
+    [db?.academicGroups]
+  );
 
   if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
-  const validClassId = db.classes.some((c) => c.id === selectedClassId) ? selectedClassId : db.classes[0]?.id ?? 'cls-10';
-  const classSections = db.sections.filter((s) => s.classId === validClassId && s.isActive);
+  const validClassId = sortedClasses.some((c) => c.id === selectedClassId)
+    ? selectedClassId
+    : sortedClasses[0]?.id ?? '';
+  const classSections = [...db.sections]
+    .filter((s) => s.classId === validClassId && s.isActive !== false)
+    .sort((a, b) => a.name.localeCompare(b.name));
   const effectiveSecId = classSections.some((s) => s.id === selectedSectionId)
     ? selectedSectionId
     : classSections[0]?.id ?? '';
 
-  const activeClass = db.classes.find((c) => c.id === validClassId);
+  const activeClass = sortedClasses.find((c) => c.id === validClassId);
   const activeSection = classSections.find((s) => s.id === effectiveSecId);
   const activeYear = db.academicYears.find((year) => year.isActive) ?? db.academicYears[0];
   const sct = db.sectionClassTeachers.find(
-    (t) => t.sectionId === effectiveSecId && t.academicYearId === activeYear?.id
+    (t) => t.sectionId === effectiveSecId && (!activeYear || t.academicYearId === activeYear.id)
   );
   const classTeacher = sct ? db.staff.find((st) => st.id === sct.staffId) : null;
 
   const days = [WeekDay.SUNDAY, WeekDay.MONDAY, WeekDay.TUESDAY, WeekDay.WEDNESDAY, WeekDay.THURSDAY];
   const todayDay = getTodayWeekDay();
-  const routines = db.classRoutines.filter(
-    (r) => r.sectionId === effectiveSecId && r.academicYearId === activeYear?.id
+
+  // Read live ClassRoutine slots pushed from Admin Dashboard without requiring separate publishing
+  const activeSectionRoutines = db.classRoutines.filter(
+    (r) => r.sectionId === effectiveSecId && (r as { isActive?: boolean }).isActive !== false
+  );
+  const yearRoutines = activeYear
+    ? activeSectionRoutines.filter((r) => r.academicYearId === activeYear.id)
+    : activeSectionRoutines;
+  const baseSectionRoutines = yearRoutines.length > 0 ? yearRoutines : activeSectionRoutines;
+
+  const usesGroup =
+    Boolean(activeClass && activeClass.numericValue >= 9) ||
+    baseSectionRoutines.some((r) => Boolean((r as { groupId?: string | null }).groupId));
+
+  const effectiveGroup = usesGroup
+    ? sortedGroups.find((g) => g.id === selectedGroupId) ?? null
+    : null;
+  const effectiveGroupId = effectiveGroup?.id ?? '';
+  const needsGroupSelection = usesGroup && baseSectionRoutines.length > 0 && !effectiveGroupId;
+
+  // For Classes 9-10, show only common subjects + the student's chosen stream
+  const routines = usesGroup
+    ? effectiveGroupId
+      ? baseSectionRoutines.filter((r) => {
+          const gId = (r as { groupId?: string | null }).groupId;
+          return !gId || gId === effectiveGroupId;
+        })
+      : []
+    : baseSectionRoutines;
+
+  const periodNumbers = Array.from(new Set(routines.map((r) => r.periodNumber))).sort((a, b) => a - b);
+  const hasExplicitBreakSlot = routines.some((r) => Boolean((r as { isBreak?: boolean }).isBreak));
+
+  const periodColumns = periodNumbers.map((period) => {
+    const periodSlots = routines.filter((r) => r.periodNumber === period);
+    const sampleSlot = periodSlots.find((r) => !(r as { isBreak?: boolean }).isBreak) ?? periodSlots[0];
+    const isAllBreak = periodSlots.length > 0 && periodSlots.every((r) => Boolean((r as { isBreak?: boolean }).isBreak));
+    const startMin = extractMinutesFromMidnight(sampleSlot?.startTime);
+    const endMin = extractMinutesFromMidnight(sampleSlot?.endTime);
+    const fallbackMeta = PERIOD_META.find((pm) => pm.period === period);
+    const label = isAllBreak
+      ? (sampleSlot?.periodName || 'টিফিন / বিরতি')
+      : (sampleSlot?.periodName || fallbackMeta?.labelBn || `${toBnDigits(period)}ম পিরিয়ড`);
+    const timeBn = formatMinutesRangeBn(startMin, endMin, fallbackMeta?.timeBn);
+
+    return { period, label, timeBn, startMin, endMin };
+  });
+
+  // Insert a computed break gap column only if Admin hasn't created explicit break slots
+  // and two consecutive periods have a >= 15 min interval.
+  let breakInsertAfterIndex = -1;
+  let breakGapLabel = '';
+  let breakGapMinutes = 0;
+  if (!hasExplicitBreakSlot) {
+    for (let i = 0; i < periodColumns.length - 1; i++) {
+      const curr = periodColumns[i];
+      const next = periodColumns[i + 1];
+      if (curr.endMin !== null && next.startMin !== null && next.startMin - curr.endMin >= 15) {
+        breakInsertAfterIndex = i;
+        breakGapMinutes = next.startMin - curr.endMin;
+        breakGapLabel = formatMinutesRangeBn(curr.endMin, next.startMin);
+        break;
+      }
+    }
+  }
+
+  const otherPublishedSection = classSections.find(
+    (sec) =>
+      sec.id !== effectiveSecId &&
+      db.classRoutines.some(
+        (r) =>
+          r.sectionId === sec.id &&
+          (r as { isActive?: boolean }).isActive !== false &&
+          (!activeYear || r.academicYearId === activeYear.id)
+      )
   );
 
   const handleClassChange = (newClassId: string) => {
     setSelectedClassId(newClassId);
-    const firstSec = db.sections.find((s) => s.classId === newClassId && s.isActive);
+    const firstSec = [...db.sections]
+      .filter((s) => s.classId === newClassId && s.isActive !== false)
+      .sort((a, b) => a.name.localeCompare(b.name))[0];
     const nextSecId = firstSec?.id ?? '';
     setSelectedSectionId(nextSecId);
+    setSelectedGroupId('');
     setSearchParams({ classId: newClassId, ...(nextSecId ? { sectionId: nextSecId } : {}) });
   };
 
   const handleSectionChange = (newSecId: string) => {
     setSelectedSectionId(newSecId);
-    setSearchParams({ classId: validClassId, sectionId: newSecId });
+    setSearchParams({
+      classId: validClassId,
+      sectionId: newSecId,
+      ...(effectiveGroupId ? { groupId: effectiveGroupId } : {}),
+    });
+  };
+
+  const handleGroupChange = (newGroupId: string) => {
+    setSelectedGroupId(newGroupId);
+    setSearchParams({
+      classId: validClassId,
+      ...(effectiveSecId ? { sectionId: effectiveSecId } : {}),
+      groupId: newGroupId,
+    });
+  };
+
+  const renderSlotCell = (day: WeekDay, period: number) => {
+    const cellSlots = routines.filter((r) => r.day === day && r.periodNumber === period);
+    if (cellSlots.length === 0) {
+      return <td key={period} className="p-3.5 text-sm text-muted-foreground/60 align-top">—</td>;
+    }
+
+    if (cellSlots.length === 1 && (cellSlots[0] as { isBreak?: boolean }).isBreak) {
+      const breakSlot = cellSlots[0];
+      const breakStart = extractMinutesFromMidnight(breakSlot.startTime);
+      const breakEnd = extractMinutesFromMidnight(breakSlot.endTime);
+      const breakTime = formatMinutesRangeBn(breakStart, breakEnd);
+      return (
+        <td key={period} className="p-3 align-top bg-amber-500/5 border-x border-border/50">
+          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5 text-center space-y-1">
+            <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+              {breakSlot.periodName || 'টিফিন / বিরতি'}
+            </p>
+            {breakTime && (
+              <p className="text-xs text-muted-foreground tabular-nums">{breakTime}</p>
+            )}
+          </div>
+        </td>
+      );
+    }
+
+    const slot = cellSlots[0];
+    const subjectName = resolveRoutineSubjectName(slot, db);
+    const teacherName = resolveRoutineTeacherName(slot, db);
+    const roomText = cleanRoomDisplay(slot.room);
+    const slotGroupId = (slot as { groupId?: string | null }).groupId;
+    const slotGroupLabel = slotGroupId
+      ? getGroupDisplayLabel(
+          slotGroupId,
+          (slot as { group?: { id?: string; name?: string; nameBn?: string } | null }).group,
+          sortedGroups
+        )
+      : '';
+
+    return (
+      <td key={period} className="p-3.5 align-top">
+        {slotGroupLabel && (
+          <span className="inline-block text-xs font-medium text-primary bg-primary/8 px-2 py-0.5 rounded-md mb-1">
+            {slotGroupLabel}
+          </span>
+        )}
+        <p className="font-semibold text-foreground text-sm leading-snug">
+          {subjectName || 'নির্ধারিত বিষয়'}
+        </p>
+        {teacherName && (
+          <p className="text-sm text-muted-foreground mt-0.5">{teacherName}</p>
+        )}
+        {roomText && (
+          <p className="text-sm text-primary font-medium tabular-nums mt-1">
+            {roomText}
+          </p>
+        )}
+      </td>
+    );
   };
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm no-print">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <Link href="/academics" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'একাডেমিক'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'ক্লাস রুটিন'}</span>
+      </nav>
+
       <div className="no-print">
         <PageHeader
           title={`সাপ্তাহিক ক্লাস রুটিন ${activeYear?.name ? formatYear(activeYear.name, 'bn') : ''}`}
           description={'শ্রেণি ও শাখা নির্বাচন করে রবি থেকে বৃহস্পতিবারের পাঠদানের সময়সূচি দেখুন ও প্রিন্ট করুন।'}
           actions={
-            <Button variant="outline" size="sm" onClick={triggerPrint} className="whitespace-nowrap">
-              <Printer className="w-4 h-4" /> {'রুটিন প্রিন্ট করুন'}
-            </Button>
+            routines.length > 0 ? (
+              <Button variant="outline" size="sm" onClick={triggerPrint} className="whitespace-nowrap">
+                <Printer className="w-4 h-4" /> {'রুটিন প্রিন্ট করুন'}
+              </Button>
+            ) : undefined
           }
         />
       </div>
 
-      {/* Selector & Class Teacher Meta Strip */}
-      <Card className="p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4 no-print">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:max-w-md">
-          <Select value={validClassId} onChange={(e) => handleClassChange(e.target.value)}>
-            {db.classes.map((c) => (
-              <option key={c.id} value={c.id}>{c.nameBn}</option>
-            ))}
-          </Select>
-          <Select value={effectiveSecId} onChange={(e) => handleSectionChange(e.target.value)}>
-            {classSections.map((s) => (
-              <option key={s.id} value={s.id}>
-                {'শাখা:'} {s.name}
-              </option>
-            ))}
-          </Select>
-        </div>
+      {/* Selector, Mandatory 9-10 Group Tabs & Class Teacher Meta Strip */}
+      <Card className="p-5 space-y-4 no-print">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full lg:max-w-md">
+            <Select value={validClassId} onChange={(e) => handleClassChange(e.target.value)}>
+              {sortedClasses.map((c) => (
+                <option key={c.id} value={c.id}>{c.nameBn || c.name}</option>
+              ))}
+            </Select>
+            <Select value={effectiveSecId} onChange={(e) => handleSectionChange(e.target.value)}>
+              {classSections.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {'শাখা:'} {s.name}
+                </option>
+              ))}
+            </Select>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 text-sm">
             <Users className="w-4 h-4 text-primary shrink-0" />
             <span className="text-muted-foreground">{'শ্রেণিশিক্ষক:'}</span>
             <span className="font-semibold text-foreground">
               {classTeacher ? classTeacher.name : 'নির্ধারিত হয়নি'}
             </span>
           </div>
-          <div className="flex items-center gap-2 tabular-nums">
-            <Clock className="w-4 h-4 text-primary shrink-0" />
-            <span className="text-muted-foreground">{'সমাবেশ:'}</span>
-            <span className="font-semibold text-foreground">{'সকাল ৯:৪৫'}</span>
-          </div>
         </div>
+
+        {usesGroup && sortedGroups.length > 0 && (
+          <div className="pt-3.5 border-t border-border/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-foreground">
+                {'বিভাগ নির্বাচন করুন'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {`${activeClass?.nameBn || activeClass?.name || '৯ম–১০ম শ্রেণি'}-এর রুটিন দেখতে আপনার বিভাগে ক্লিক করুন।`}
+              </p>
+            </div>
+            <SegmentedTabs
+              value={effectiveGroupId}
+              onChange={handleGroupChange}
+              activeTone="primary"
+              items={sortedGroups.map((grp) => ({
+                value: grp.id,
+                label: getGroupDisplayLabel(grp.id, grp, sortedGroups),
+              }))}
+            />
+          </div>
+        )}
       </Card>
 
       {/* Printable Letterhead (visible in print) */}
@@ -311,7 +637,7 @@ export function PublicRoutinesPage() {
               {db.schoolProfile.name}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {`সাপ্তাহিক ক্লাস রুটিন ${activeYear?.name ? formatYear(activeYear.name, 'bn') : ''} · ${activeClass?.nameBn ?? ''} (শাখা: ${activeSection?.name ?? ''})`}
+              {`সাপ্তাহিক ক্লাস রুটিন ${activeYear?.name ? formatYear(activeYear.name, 'bn') : ''} · ${activeClass?.nameBn ?? activeClass?.name ?? ''} (শাখা: ${activeSection?.name ?? ''}${effectiveGroup ? ` · ${getGroupDisplayLabel(effectiveGroup.id, effectiveGroup, sortedGroups)} বিভাগ` : ''})`}
             </p>
           </div>
         </div>
@@ -322,75 +648,90 @@ export function PublicRoutinesPage() {
         )}
       </div>
 
-      {/* Timetable Grid or Graceful Empty Section Guidance */}
-      {routines.length === 0 ? (
+      {/* Timetable Grid, Mandatory Group Prompt, or Graceful Empty State */}
+      {baseSectionRoutines.length === 0 ? (
         <EmptyState
           title={'এই শাখার রুটিন এখনো প্রকাশিত হয়নি'}
-          description={'বর্তমানে এই শ্রেণির "ক" শাখার পূর্ণাঙ্গ সাপ্তাহিক রুটিন প্রকাশিত রয়েছে। অন্য শাখা নির্বাচন করে রুটিন দেখুন অথবা বিদ্যালয় অফিসে যোগাযোগ করুন।'}
+          description={
+            otherPublishedSection
+              ? `বর্তমানে এই শ্রেণির "${otherPublishedSection.name}" শাখার সাপ্তাহিক রুটিন প্রকাশিত রয়েছে।`
+              : 'অ্যাডমিন প্যানেল থেকে এই শ্রেণি ও শাখার রুটিন যুক্ত করা হলেই এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।'
+          }
           action={
-            classSections[0] && classSections[0].id !== effectiveSecId ? (
-              <Button variant="primary" size="sm" onClick={() => handleSectionChange(classSections[0].id)}>
-                {`শাখা "${classSections[0].name}" দেখুন`}
+            otherPublishedSection ? (
+              <Button variant="primary" size="sm" onClick={() => handleSectionChange(otherPublishedSection.id)}>
+                {`শাখা "${otherPublishedSection.name}" দেখুন`}
               </Button>
             ) : undefined
           }
         />
+      ) : needsGroupSelection ? (
+        <Card className="p-8 sm:p-10 rounded-2xl border border-dashed border-border bg-surface text-center space-y-5">
+          <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
+            <Layers className="w-6 h-6" />
+          </div>
+          <div className="space-y-1.5 max-w-md mx-auto">
+            <h2 className="text-lg font-bold text-foreground">
+              {'অনুগ্রহ করে আপনার বিভাগ নির্বাচন করুন'}
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {`${activeClass?.nameBn || activeClass?.name || ''} (শাখা: ${activeSection?.name || ''})-এর সাপ্তাহিক ক্লাস রুটিন দেখতে নিচের যেকোনো একটি বিভাগে ক্লিক করুন।`}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {sortedGroups.map((grp) => (
+              <Button
+                key={grp.id}
+                variant="outline"
+                size="md"
+                onClick={() => handleGroupChange(grp.id)}
+                className="min-w-[140px] border-primary/30 hover:bg-primary hover:text-primary-foreground hover:border-primary"
+              >
+                {getGroupDisplayLabel(grp.id, grp, sortedGroups)}
+              </Button>
+            ))}
+          </div>
+        </Card>
+      ) : routines.length === 0 ? (
+        <EmptyState
+          title={'নির্বাচিত বিভাগের রুটিন পাওয়া যায়নি'}
+          description={'এই বিভাগে এখনো কোনো পিরিয়ড যুক্ত করা হয়নি। অন্য বিভাগ নির্বাচন করে দেখুন।'}
+        />
       ) : (
         <Card className="overflow-x-auto">
-          <table className="w-full text-base border-collapse min-w-[980px]">
+          <table className="w-full text-base border-collapse min-w-[920px]">
             <thead className="bg-surface-muted text-muted-foreground">
               <tr>
                 <th className="p-3.5 border-b border-r border-border text-left font-semibold w-32">
                   {'বার / পিরিয়ড'}
                 </th>
-                {PERIOD_META.slice(0, 3).map((pm) => (
-                  <th key={pm.period} className="p-3.5 border-b border-border text-left">
-                    <div className="font-semibold text-foreground">{pm.labelBn}</div>
-                    <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
-                      {pm.timeBn}
-                    </div>
-                  </th>
-                ))}
-                <th className="p-3 border-b border-x border-border text-center bg-surface-muted/80 w-24">
-                  <div className="text-sm font-semibold text-primary">{'টিফিন বিরতি'}</div>
-                  <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
-                    {'১২:১৫–১২:৪৫'}
-                  </div>
-                </th>
-                {PERIOD_META.slice(3).map((pm) => (
-                  <th key={pm.period} className="p-3.5 border-b border-border text-left">
-                    <div className="font-semibold text-foreground">{pm.labelBn}</div>
-                    <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
-                      {pm.timeBn}
-                    </div>
-                  </th>
+                {periodColumns.map((col, idx) => (
+                  <React.Fragment key={col.period}>
+                    <th className="p-3.5 border-b border-border text-left">
+                      <div className="font-semibold text-foreground">{col.label}</div>
+                      {col.timeBn && (
+                        <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
+                          {col.timeBn}
+                        </div>
+                      )}
+                    </th>
+                    {idx === breakInsertAfterIndex && (
+                      <th className="p-3 border-b border-x border-border text-center bg-surface-muted/80 w-28">
+                        <div className="text-sm font-semibold text-primary">{'টিফিন বিরতি'}</div>
+                        {breakGapLabel && (
+                          <div className="text-xs text-muted-foreground tabular-nums mt-0.5">
+                            {breakGapLabel}
+                          </div>
+                        )}
+                      </th>
+                    )}
+                  </React.Fragment>
                 ))}
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
               {days.map((day, dayIdx) => {
                 const isToday = todayDay === day;
-                const renderCell = (p: number) => {
-                  const slot = routines.find((r) => r.day === day && r.periodNumber === p);
-                  if (!slot) {
-                    return <td key={p} className="p-3.5 text-sm text-muted-foreground/60 align-top">—</td>;
-                  }
-                  const ta = db.teacherAssignments.find((x) => x.id === slot.teacherAssignmentId);
-                  const cs = ta ? db.classSubjects.find((x) => x.id === ta.classSubjectId) : null;
-                  const sub = cs ? db.subjects.find((x) => x.id === cs.subjectId) : null;
-                  const staff = db.staff.find((x) => x.id === slot.staffId);
-                  return (
-                    <td key={p} className="p-3.5 align-top">
-                      <p className="font-semibold text-foreground text-sm">
-                        {sub?.nameBn ?? sub?.name}
-                      </p>
-                      <p className="text-sm text-muted-foreground mt-0.5">{staff?.name}</p>
-                      <p className="text-sm text-primary font-medium tabular-nums mt-1">
-                        {slot.room}
-                      </p>
-                    </td>
-                  );
-                };
 
                 return (
                   <tr key={day} className={isToday ? 'bg-primary/5' : undefined}>
@@ -404,22 +745,27 @@ export function PublicRoutinesPage() {
                         )}
                       </div>
                     </td>
-                    {renderCell(1)}
-                    {renderCell(2)}
-                    {renderCell(3)}
-                    {dayIdx === 0 && (
-                      <td
-                        rowSpan={days.length}
-                        className="p-3 border-x border-border bg-surface-muted/40 text-center align-middle"
-                      >
-                        <div className="flex flex-col items-center justify-center gap-1 text-sm font-semibold text-muted-foreground">
-                          <Clock className="w-4 h-4 text-primary" />
-                          <span>{'টিফিন'}</span>
-                          <span className="tabular-nums">{'৩০ মি.'}</span>
-                        </div>
-                      </td>
-                    )}
-                    {PERIOD_META.slice(3).map((pm) => renderCell(pm.period))}
+                    {periodColumns.map((col, idx) => (
+                      <React.Fragment key={col.period}>
+                        {renderSlotCell(day, col.period)}
+                        {idx === breakInsertAfterIndex && dayIdx === 0 && (
+                          <td
+                            rowSpan={days.length}
+                            className="p-3 border-x border-border bg-surface-muted/40 text-center align-middle"
+                          >
+                            <div className="flex flex-col items-center justify-center gap-1 text-sm font-semibold text-muted-foreground">
+                              <Clock className="w-4 h-4 text-primary" />
+                              <span>{'টিফিন'}</span>
+                              {breakGapMinutes > 0 && (
+                                <span className="tabular-nums text-xs">
+                                  {`${formatNumber(breakGapMinutes, 'bn')} মি.`}
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                        )}
+                      </React.Fragment>
+                    ))}
                   </tr>
                 );
               })}
