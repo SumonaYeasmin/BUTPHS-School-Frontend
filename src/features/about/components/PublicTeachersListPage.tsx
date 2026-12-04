@@ -147,21 +147,14 @@ export function PublicTeachersListPage({
     [modeMembers]
   );
 
-  const defaultStaffTab =
-    officerCount > 0
-      ? StaffType.OFFICER
-      : employeeCount > 0
-        ? StaffType.EMPLOYEE
-        : StaffType.OFFICER;
-
   const typeFilter = isStaffMode
     ? rawTypeFilter === StaffType.OFFICER || rawTypeFilter === StaffType.EMPLOYEE
       ? rawTypeFilter
-      : defaultStaffTab
+      : 'ALL'
     : StaffType.TEACHER;
 
   const tabMembers = useMemo(() => {
-    if (!isStaffMode) return modeMembers;
+    if (!isStaffMode || typeFilter === 'ALL') return modeMembers;
     return modeMembers.filter((s) => s.staffType === typeFilter);
   }, [modeMembers, isStaffMode, typeFilter]);
 
@@ -223,6 +216,10 @@ export function PublicTeachersListPage({
               activeTone="primary"
               items={[
                 {
+                  value: 'ALL',
+                  label: `সকল (${formatNumber(modeMembers.length, 'bn')})`,
+                },
+                {
                   value: StaffType.OFFICER,
                   label: `কর্মকর্তা (${formatNumber(officerCount, 'bn')})`,
                 },
@@ -264,7 +261,9 @@ export function PublicTeachersListPage({
             isStaffMode
               ? typeFilter === StaffType.OFFICER
                 ? 'কোনো কর্মকর্তার তথ্য পাওয়া যায়নি'
-                : 'কোনো কর্মচারীর তথ্য পাওয়া যায়নি'
+                : typeFilter === StaffType.EMPLOYEE
+                  ? 'কোনো কর্মচারীর তথ্য পাওয়া যায়নি'
+                  : 'কোনো কর্মকর্তা বা কর্মচারীর তথ্য পাওয়া যায়নি'
               : 'কোনো শিক্ষকের তথ্য পাওয়া যায়নি'
           }
         />

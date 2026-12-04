@@ -174,6 +174,9 @@ export function AdminWebsiteAboutPage({
     name: '',
     type: FacilityType.LAB,
     description: '',
+    image: '',
+    showOnHome: false,
+    homeSortOrder: 0,
     isActive: true,
   });
 
@@ -242,6 +245,9 @@ export function AdminWebsiteAboutPage({
       name: f?.name ?? '',
       type: f?.type ?? FacilityType.LAB,
       description: f?.description ?? '',
+      image: f?.image ?? '',
+      showOnHome: f?.showOnHome ?? false,
+      homeSortOrder: f?.homeSortOrder ?? 0,
       isActive: f?.isActive ?? true,
     });
     setFacilityModalOpen(true);
@@ -489,6 +495,7 @@ export function AdminWebsiteAboutPage({
                   <div>
                     <StatusBadge enumName="FacilityType" value={f.type} />
                     <h3 className="text-base font-bold text-foreground mt-1.5">{f.name}</h3>
+                    {f.isActive && f.showOnHome && <p className="text-sm text-muted-foreground">হোমপেজের ক্রম {f.homeSortOrder ?? 0}</p>}
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button variant="outline" size="sm" onClick={() => openFacilityEditor(f)}>
@@ -738,6 +745,9 @@ export function AdminWebsiteAboutPage({
                 type: facilityForm.type,
                 description: facilityForm.description.trim(),
                 isActive: facilityForm.isActive,
+                image: facilityForm.image || null,
+                showOnHome: facilityForm.showOnHome,
+                homeSortOrder: facilityForm.homeSortOrder,
               },
             }).unwrap();
             toast.success('ক্যাম্পাস সুবিধা সংরক্ষিত হয়েছে।');
@@ -760,8 +770,33 @@ export function AdminWebsiteAboutPage({
           <FormField label={'বিবরণ'}>
             <Textarea placeholder="বিবরণ লিখুন..." rows={3} value={facilityForm.description} onChange={(e) => setFacilityForm({ ...facilityForm, description: e.target.value })} />
           </FormField>
+          <FormField label="সুবিধার ছবি">
+            {facilityForm.image && (
+              <div className="mb-2 flex items-center gap-3">
+                <img src={resolveMediaUrl(facilityForm.image)} alt="" className="h-16 w-24 rounded object-cover" />
+                <Button type="button" variant="outline" size="sm" onClick={() => setFacilityForm({ ...facilityForm, image: '' })}>ছবি সরান</Button>
+              </div>
+            )}
+            <Input type="file" accept="image/*" disabled={uploadingMedia} onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              try {
+                const uploaded = await uploadCmsMedia({ file, folder: 'facilities' }).unwrap();
+                setFacilityForm((prev) => ({ ...prev, image: uploaded.url }));
+              } catch {
+                toast.error('ছবি আপলোড করা যায়নি।');
+              }
+            }} />
+          </FormField>
+          <Switch checked={facilityForm.isActive} label="সুবিধাটি প্রকাশ করুন" onChange={(isActive) => setFacilityForm({ ...facilityForm, isActive })} />
+          <Switch checked={facilityForm.showOnHome} label="হোমপেজে দেখান" onChange={(showOnHome) => setFacilityForm({ ...facilityForm, showOnHome })} />
+          {facilityForm.showOnHome && (
+            <FormField label="হোমপেজে প্রদর্শনক্রম" hint="কম সংখ্যার সুবিধা আগে দেখাবে। হোমপেজে সর্বোচ্চ ৪টি দেখা যাবে।">
+              <Input type="number" min={0} step={1} value={facilityForm.homeSortOrder} onChange={(e) => setFacilityForm({ ...facilityForm, homeSortOrder: Number(e.target.value) })} />
+            </FormField>
+          )}
           <div className="flex justify-end">
-            <Button type="submit" variant="primary" disabled={saving}>
+            <Button type="submit" variant="primary" disabled={saving || uploadingMedia}>
               <Save className="w-4 h-4" /> {'সংরক্ষণ করুন'}
             </Button>
           </div>

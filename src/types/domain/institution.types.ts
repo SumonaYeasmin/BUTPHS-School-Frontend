@@ -1,6 +1,7 @@
 import { FacilityType, InstitutionContentType } from '../enums';
 
 export interface SchoolProfile {
+  publishStudentCount?: boolean;
   id: string;
   name: string;
   nameEn?: string;
@@ -38,6 +39,8 @@ export interface InstitutionContent {
 }
 
 export interface SchoolFacility {
+  showOnHome?: boolean;
+  homeSortOrder?: number;
   id: string;
   name: string;
   type: FacilityType;
@@ -75,6 +78,7 @@ export interface ManagingCommitteeMember {
 }
 
 export interface QuickLink {
+  openInNewTab?: boolean;
   id: string;
   title: string;
   url: string;
