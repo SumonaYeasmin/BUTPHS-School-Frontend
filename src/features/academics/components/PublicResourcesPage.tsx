@@ -37,6 +37,8 @@ import { ErrorState,
 } from '@/src/components/shared/Feedback';
 import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
+import { getYouTubeEmbedUrl, isDirectVideoSource } from '@/src/features/community/utils/media';
+import { getEnumMeta } from '@/src/lib/constants/enums';
 import { getTodayWeekDay, PERIOD_META } from '@/src/lib/classRoutine';
 import { triggerPrint } from '@/src/lib/utils/cn';
 import {
@@ -211,45 +213,129 @@ const STRUCTURED_DOC_SECTIONS: Record<AcademicDocumentType, StructuredDocSection
 export function PublicResourcesPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteAcademicsQuery();
   const [classFilter, setClassFilter] = useState('ALL');
+  const [subjectFilter, setSubjectFilter] = useState('ALL');
   const [typeFilter, setTypeFilter] = useState('ALL');
   const [search, setSearch] = useState('');
+
+  const availableSubjects = useMemo(() => {
+    if (!db) return [];
+    if (classFilter === 'ALL') return db.subjects;
+
+    const currentYearId = db.academicYears?.find((y) => y.isActive)?.id;
+    const yearScoped = currentYearId
+      ? db.classSubjects.filter(
+          (cs) => cs.classId === classFilter && cs.academicYearId === currentYearId
+        )
+      : [];
+    const classMappings =
+      yearScoped.length > 0
+        ? yearScoped
+        : db.classSubjects.filter((cs) => cs.classId === classFilter);
+
+    const mappedIds = new Set(classMappings.map((cs) => cs.subjectId));
+    for (const res of db.digitalResources) {
+      if (res.isPublished && res.classId === classFilter && res.subjectId) {
+        mappedIds.add(res.subjectId);
+      }
+    }
+
+    if (mappedIds.size > 0) {
+      return db.subjects.filter((s) => mappedIds.has(s.id));
+    }
+    return db.classSubjects.length === 0 ? db.subjects : [];
+  }, [db, classFilter]);
 
   if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
+  const activeClassrooms = db.digitalClassrooms.filter((dc) => dc.isActive);
   const published = db.digitalResources.filter((r) => r.isPublished);
+  const effectiveSubjectFilter =
+    subjectFilter !== 'ALL' && availableSubjects.some((s) => s.id === subjectFilter)
+      ? subjectFilter
+      : 'ALL';
+
   const q = search.trim().toLowerCase();
   const list = published.filter((r) => {
     const clsOk = classFilter === 'ALL' || r.classId === classFilter;
+    const subOk = effectiveSubjectFilter === 'ALL' || r.subjectId === effectiveSubjectFilter;
     const typeOk = typeFilter === 'ALL' || r.resourceType === typeFilter;
     const qOk =
       !q ||
       r.title.toLowerCase().includes(q) ||
       (r.description ?? '').toLowerCase().includes(q);
-    return clsOk && typeOk && qOk;
+    return clsOk && subOk && typeOk && qOk;
   });
 
   const resourceTypes = Object.values(ResourceType);
+  const countByType = (type: ResourceType) =>
+    published.filter((r) => r.resourceType === type).length;
+
+  const handleClassChange = (nextClassId: string) => {
+    setClassFilter(nextClassId);
+    setSubjectFilter('ALL');
+  };
+
+  const summaryCards = [
+    {
+      title: 'মাল্টিমিডিয়া ক্লাসরুম',
+      subtitle: `${formatNumber(activeClassrooms.length, 'bn')}টি সক্রিয় ডিজিটাল কক্ষ ও ল্যাব`,
+    },
+    {
+      title: 'স্মার্ট ক্লাসের ভিডিও',
+      subtitle: `${formatNumber(countByType(ResourceType.SMART_CLASS_VIDEO), 'bn')}টি রেকর্ডেড স্মার্ট ক্লাস`,
+    },
+    {
+      title: 'অনলাইন ক্লাসের লিংক',
+      subtitle: `${formatNumber(countByType(ResourceType.ONLINE_CLASS_LINK), 'bn')}টি অনলাইন ক্লাস লিংক`,
+    },
+    {
+      title: 'বিষয়ভিত্তিক শিক্ষামূলক ভিডিও',
+      subtitle: `${formatNumber(countByType(ResourceType.EDUCATIONAL_VIDEO), 'bn')}টি বিষয়ভিত্তিক ভিডিও পাঠ`,
+    },
+  ];
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-10">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'ডিজিটাল শিক্ষা'}</span>
+      </nav>
+
       <PageHeader
-        title={'ডিজিটাল শিক্ষা রিসোর্স ও স্মার্ট ক্লাসরুম'}
-        description={'বিদ্যালয়ের মাল্টিমিডিয়া স্মার্ট শ্রেণিকক্ষ, আইসিটি ল্যাব এবং শ্রেণিভিত্তিক ডিজিটাল পাঠসামগ্রী।'}
+        title={'ডিজিটাল শিক্ষা ও স্মার্ট ক্লাসরুম'}
+        description={'মাল্টিমিডিয়া ক্লাসরুম, স্মার্ট ক্লাসের ভিডিও, অনলাইন ক্লাসের লিংক ও বিষয়ভিত্তিক শিক্ষামূলক ভিডিও।'}
       />
 
-      {/* Smart Classrooms & ICT Lab Showcase (Previously unused seed data!) */}
-      <section className="space-y-4">
+      {/* 4 Core Digital Education Summary Cards (non-interactive) */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {summaryCards.map((item) => (
+          <Card key={item.title} className="p-4 space-y-1.5">
+            <p className="text-sm font-bold text-primary">{item.title}</p>
+            <p className="text-xs text-muted-foreground tabular-nums">{item.subtitle}</p>
+          </Card>
+        ))}
+      </section>
+
+      {/* Smart Classrooms & ICT Lab Showcase */}
+      <section id="multimedia-classrooms" className="scroll-mt-24 space-y-4">
         <h2 className="text-xl font-bold text-foreground">
-          {'স্মার্ট ক্লাসরুম ও ডিজিটাল ল্যাব সুবিধাসমূহ'}
+          {'মাল্টিমিডিয়া ক্লাসরুম ও ডিজিটাল ল্যাব সুবিধাসমূহ'}
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {db.digitalClassrooms
-            .filter((dc) => dc.isActive)
-            .map((dc, idx) => (
+        {activeClassrooms.length === 0 ? (
+          <EmptyState
+            title={'মাল্টিমিডিয়া ক্লাসরুমের তথ্য এখনো প্রকাশিত হয়নি'}
+            description={'অ্যাডমিন প্যানেল থেকে ডিজিটাল ক্লাসরুম যোগ করলে এখানে প্রদর্শিত হবে।'}
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {activeClassrooms.map((dc, idx) => (
               <Card key={dc.id} className="overflow-hidden flex flex-col">
                 <InstitutionalArtwork
-                  variant={idx === 0 ? 'digital-classroom' : 'science-lab'}
+                  variant={dc.image || (idx % 2 === 0 ? 'digital-classroom' : 'science-lab')}
                   className="h-52 w-full rounded-none"
                 />
                 <div className="p-5 space-y-2 flex-1 flex flex-col justify-between">
@@ -266,15 +352,16 @@ export function PublicResourcesPage() {
                 </div>
               </Card>
             ))}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* Filterable Digital Learning Materials */}
-      <section className="space-y-5">
+      <section id="digital-materials" className="scroll-mt-24 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
           <div>
             <h2 className="text-xl font-bold text-foreground">
-              {'শ্রেণিভিত্তিক ডিজিটাল পাঠ ও ভিডিও লেকচার'}
+              {'স্মার্ট ক্লাস, অনলাইন লিংক ও বিষয়ভিত্তিক শিক্ষামূলক ভিডিও'}
             </h2>
             <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
               {`প্রদর্শিত হচ্ছে ${formatNumber(list.length, 'bn')} / ${formatNumber(published.length, 'bn')}টি রিসোর্স`}
@@ -284,20 +371,28 @@ export function PublicResourcesPage() {
 
         <Card className="p-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
-            <div className="md:col-span-8 relative">
+            <div className="md:col-span-6 relative">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder={'পাঠের শিরোনাম বা বিষয় খুঁজুন...'}
+                placeholder={'পাঠের শিরোনাম বা বিবরণ খুঁজুন...'}
                 className="pl-9"
               />
             </div>
-            <div className="md:col-span-4">
-              <Select value={classFilter} onChange={(e) => setClassFilter(e.target.value)}>
+            <div className="md:col-span-3">
+              <Select value={classFilter} onChange={(e) => handleClassChange(e.target.value)}>
                 <option value="ALL">{'সকল শ্রেণি'}</option>
                 {db.classes.map((c) => (
                   <option key={c.id} value={c.id}>{c.nameBn}</option>
+                ))}
+              </Select>
+            </div>
+            <div className="md:col-span-3">
+              <Select value={effectiveSubjectFilter} onChange={(e) => setSubjectFilter(e.target.value)}>
+                <option value="ALL">{'সকল বিষয়'}</option>
+                {availableSubjects.map((s) => (
+                  <option key={s.id} value={s.id}>{s.nameBn}</option>
                 ))}
               </Select>
             </div>
@@ -309,35 +404,40 @@ export function PublicResourcesPage() {
               size="sm"
               variant={typeFilter === 'ALL' ? 'primary' : 'outline'}
               onClick={() => setTypeFilter('ALL')}
-              className="whitespace-nowrap"
+              className="whitespace-nowrap font-semibold"
             >
               {'সকল ধরন'}
             </Button>
-            {resourceTypes.map((rt) => (
-              <Button
-                key={rt}
-                type="button"
-                size="sm"
-                variant={typeFilter === rt ? 'primary' : 'outline'}
-                onClick={() => setTypeFilter(rt)}
-                className="whitespace-nowrap"
-              >
-                <StatusBadge enumName="ResourceType" value={rt} />
-              </Button>
-            ))}
+            {resourceTypes.map((rt) => {
+              const label = getEnumMeta('ResourceType', rt)?.bn ?? rt;
+              const isActive = typeFilter === rt;
+              return (
+                <Button
+                  key={rt}
+                  type="button"
+                  size="sm"
+                  variant={isActive ? 'primary' : 'outline'}
+                  onClick={() => setTypeFilter(rt)}
+                  className="whitespace-nowrap font-semibold"
+                >
+                  {label}
+                </Button>
+              );
+            })}
           </div>
         </Card>
 
         {list.length === 0 ? (
           <EmptyState
             title={'কোনো ডিজিটাল রিসোর্স পাওয়া যায়নি'}
-            description={'শ্রেণি বা রিসোর্সের ধরন পরিবর্তন করে আবার চেষ্টা করুন।'}
+            description={'শ্রেণি, বিষয় বা রিসোর্সের ধরন পরিবর্তন করে আবার চেষ্টা করুন।'}
             action={
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => {
                   setClassFilter('ALL');
+                  setSubjectFilter('ALL');
                   setTypeFilter('ALL');
                   setSearch('');
                 }}
@@ -351,35 +451,62 @@ export function PublicResourcesPage() {
             {list.map((res) => {
               const cls = db.classes.find((c) => c.id === res.classId);
               const sub = db.subjects.find((s) => s.id === res.subjectId);
+              const ytEmbed = getYouTubeEmbedUrl(res.url);
+              const isDirectVideo = isDirectVideoSource(res.url);
               return (
-                <Card key={res.id} className="p-5 flex flex-col justify-between space-y-4 hover:border-primary/40 transition-colors">
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <StatusBadge enumName="ResourceType" value={res.resourceType} />
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {cls?.nameBn} · {sub?.nameBn}
-                      </span>
+                <Card key={res.id} className="overflow-hidden flex flex-col justify-between hover:border-primary/40 transition-colors">
+                  {ytEmbed ? (
+                    <div className="aspect-video w-full bg-black">
+                      <iframe
+                        src={ytEmbed}
+                        title={res.title}
+                        className="w-full h-full"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                        allowFullScreen
+                      />
                     </div>
-                    <h3 className="text-base font-bold text-foreground flex items-start gap-2 leading-snug">
-                      <MonitorPlay className="w-4 h-4 text-primary shrink-0 mt-1" />
-                      <span>{res.title}</span>
-                    </h3>
-                    {res.description && (
-                      <p className="text-sm text-muted-foreground leading-relaxed">{res.description}</p>
-                    )}
-                  </div>
-                  <div className="pt-3 border-t border-border flex items-center justify-between">
-                    <span className="text-sm text-muted-foreground">
-                      {'শিক্ষা বাতায়ন / মুক্তপাঠ'}
-                    </span>
-                    <a
-                      href={res.url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline whitespace-nowrap"
-                    >
-                      {'রিসোর্স খুলুন'} <ExternalLink className="w-4 h-4" />
-                    </a>
+                  ) : isDirectVideo ? (
+                    <div className="aspect-video w-full bg-black">
+                      <video src={res.url} controls className="w-full h-full object-contain" />
+                    </div>
+                  ) : null}
+
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <StatusBadge enumName="ResourceType" value={res.resourceType} />
+                        {(cls?.nameBn || sub?.nameBn) && (
+                          <span className="text-sm font-medium text-muted-foreground">
+                            {[cls?.nameBn, sub?.nameBn].filter(Boolean).join(' · ')}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-base font-bold text-foreground flex items-start gap-2 leading-snug">
+                        <MonitorPlay className="w-4 h-4 text-primary shrink-0 mt-1" />
+                        <span>{res.title}</span>
+                      </h3>
+                      {res.description && (
+                        <p className="text-sm text-muted-foreground leading-relaxed">{res.description}</p>
+                      )}
+                    </div>
+                    <div className="pt-3 border-t border-border flex items-center justify-between">
+                      <span className="text-sm text-muted-foreground">
+                        {res.resourceType === ResourceType.ONLINE_CLASS_LINK
+                          ? 'অনলাইন ক্লাস প্ল্যাটফর্ম'
+                          : 'ডিজিটাল শিক্ষা রিসোর্স'}
+                      </span>
+                      <a
+                        href={res.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline whitespace-nowrap"
+                      >
+                        {res.resourceType === ResourceType.ONLINE_CLASS_LINK
+                          ? 'ক্লাসে যোগ দিন'
+                          : 'রিসোর্স খুলুন'}{' '}
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </div>
                   </div>
                 </Card>
               );

@@ -14,6 +14,7 @@ export type NavIconKey =
   | 'calendar'
   | 'results'
   | 'library'
+  | 'digital'
   | 'guidelines'
   | 'sports'
   | 'cultural'
@@ -78,6 +79,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'headteacher',
       },
       {
+        label: 'Assistant Headmaster',
+        labelBn: 'সহকারী প্রধান শিক্ষক',
+        href: '/about/assistant-head',
+        description: 'সহকারী প্রধান শিক্ষকের পরিচিতি ও প্রশাসনিক দায়িত্ব',
+        icon: 'headteacher',
+      },
+      {
         label: 'Managing Committee',
         labelBn: 'পরিচালনা পর্ষদ',
         href: '/about/management-committee',
@@ -97,6 +105,20 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         href: '/about/staff',
         description: 'অফিস, লাইব্রেরি ও ল্যাব কর্মীবৃন্দ',
         icon: 'staff',
+      },
+      {
+        label: 'Manpower Structure',
+        labelBn: 'জনবল কাঠামো',
+        href: '/about/manpower',
+        description: 'অনুমোদিত পদ, কর্মরত জনবল ও প্রাতিষ্ঠানিক অর্গানোগ্রাম',
+        icon: 'curriculum',
+      },
+      {
+        label: 'Former Teachers',
+        labelBn: 'প্রাক্তন শিক্ষকবৃন্দ',
+        href: '/about/ex-teachers',
+        description: 'অবসরপ্রাপ্ত ও প্রাক্তন শিক্ষকমণ্ডলীর তালিকা',
+        icon: 'history',
       },
       {
         label: 'Student Overview',
@@ -175,6 +197,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         href: '/academics/library',
         description: '৩,৫০০+ বইয়ের ডিজিটাল তালিকা ও অনুসন্ধান',
         icon: 'library',
+      },
+      {
+        label: 'Digital Education',
+        labelBn: 'ডিজিটাল শিক্ষা',
+        href: '/digital-learning',
+        description: 'মাল্টিমিডিয়া ক্লাসরুম, স্মার্ট ক্লাস ও বিষয়ভিত্তিক ভিডিও',
+        icon: 'digital',
       },
       {
         label: 'Academic Guidelines',

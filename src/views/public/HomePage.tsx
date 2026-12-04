@@ -39,6 +39,7 @@ import { resolveMediaUrl } from '@/src/lib/media-url';
 import { formatBanglaCalendarTile, toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 import type { Notice } from '@/src/types/entities';
 import { NoticeStatus, StaffType } from '@/src/types/enums';
+import { isDemoSeedTeacher } from '@/src/features/about/components/PublicTeachersListPage';
 
 const quickLinkIcons = {
   'clipboard-check': ClipboardCheck,
@@ -150,7 +151,10 @@ export function HomePage() {
   const marqueeNotices = tickerError ? [] : (tickerNoticePage?.items ?? [])
     .filter((notice) => notice.status === NoticeStatus.PUBLISHED);
 
-  const allStaff = useMemo(() => homeData?.staff ?? [], [homeData?.staff]);
+  const allStaff = useMemo(
+    () => (homeData?.staff ?? []).filter((s) => !isDemoSeedTeacher(s)),
+    [homeData?.staff]
+  );
 
   const activeTeachers = useMemo(
     () => allStaff.filter((s) => s.staffType === StaffType.TEACHER),
@@ -607,10 +611,10 @@ export function HomePage() {
               </div>
               <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
                 <Link
-                  href="/gallery"
+                  href="/about/facilities"
                   className="text-primary hover:text-secondary inline-flex items-center gap-1 whitespace-nowrap"
                 >
-                  <span>ক্যাম্পাস গ্যালারি</span>
+                  <span>সব সুবিধা ও ছবি দেখুন</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
                 <Link

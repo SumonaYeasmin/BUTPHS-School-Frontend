@@ -85,16 +85,12 @@ export function PublicGalleryListPage() {
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-        <Link href="/" className="hover:text-primary transition-colors">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
           {'হোম'}
         </Link>
-        <span aria-hidden="true">/</span>
-        <Link href="/about/facilities" className="hover:text-primary transition-colors">
-          {'ক্যাম্পাস সুবিধা'}
-        </Link>
-        <span aria-hidden="true">/</span>
-        <span className="text-foreground font-medium">{'গ্যালারি'}</span>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'গ্যালারি'}</span>
       </nav>
 
       <PageHeader

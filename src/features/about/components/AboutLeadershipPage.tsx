@@ -36,6 +36,7 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
+import { isAssistantHeadDesignation } from './AboutAssistantHeadPage';
 
 export function AboutLeadershipPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
@@ -43,6 +44,9 @@ export function AboutLeadershipPage() {
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
   const published = db.leadershipMessages.filter((m) => m.isPublished);
+  const assistantHeads = (db.administrators ?? []).filter(
+    (a) => a.isActive && isAssistantHeadDesignation(a.designation)
+  );
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-8">
@@ -103,6 +107,54 @@ export function AboutLeadershipPage() {
           );
         })}
       </div>
+
+      {assistantHeads.length > 0 && (
+        <section className="space-y-4 pt-4 border-t border-border">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-bold text-foreground">{'সহকারী প্রধান শিক্ষক'}</h2>
+            <Link
+              href="/about/assistant-head"
+              className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+            >
+              <span>{'বিস্তারিত পরিচিতি দেখুন'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {assistantHeads.map((adm) => {
+              const portrait = getStaffPortrait(adm.photo, undefined, adm.staffId || adm.id);
+              return (
+                <Card key={adm.id} className="p-5 flex items-start gap-4">
+                  <div className="w-20 h-24 rounded-xl overflow-hidden bg-surface-muted border border-border shrink-0">
+                    <img
+                      src={portrait}
+                      alt={adm.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div className="space-y-1.5 min-w-0">
+                    <h3 className="text-lg font-bold text-foreground truncate">{adm.name}</h3>
+                    <p className="text-sm font-medium text-primary">{adm.designation}</p>
+                    {adm.message && (
+                      <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                        “{adm.message}”
+                      </p>
+                    )}
+                    <Link
+                      href="/about/assistant-head"
+                      className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline pt-1"
+                    >
+                      <span>{'সম্পূর্ণ প্রোফাইল'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
