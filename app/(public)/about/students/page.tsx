@@ -1,2 +1,2 @@
-import { AcademicsOverviewPage } from '@/src/views/public/AcademicsPages';
-export default function Page() { return <AcademicsOverviewPage />; }
+import { PublicStudentsPage } from '@/src/features/about';
+export default function Page() { return <PublicStudentsPage />; }
