@@ -27,14 +27,10 @@ export type NavIconKey =
   | 'science'
   | 'tree'
   | 'nationalday'
-  | 'magazine'
-  | 'wallmag'
-  | 'journal'
   | 'admission'
   | 'form'
   | 'fees'
-  | 'media'
-  | 'community';
+  | 'media';
 
 export interface NavChild {
   label: string;
@@ -275,39 +271,10 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
-    id: 'publications',
-    label: 'Publications',
-    labelBn: 'প্রকাশনা',
-    taglineBn: 'সৃজনশীল সাহিত্য, দেয়ালিকা ও শিক্ষামূলক নিবন্ধ',
-    children: [
-      {
-        label: 'School Magazine',
-        labelBn: 'বিদ্যালয় ম্যাগাজিন',
-        href: '/publications/school-magazine',
-        description: 'বার্ষিক সাহিত্য সংকলন “অরুণোদয়”',
-        icon: 'magazine',
-      },
-      {
-        label: 'Wall Magazine',
-        labelBn: 'দেয়ালিকা প্রকাশনা',
-        href: '/publications/wall-magazine',
-        description: 'বিশেষ দিবসে শিক্ষার্থীদের হাতে লেখা দেয়ালিকা',
-        icon: 'wallmag',
-      },
-      {
-        label: 'Academic Journal',
-        labelBn: 'জার্নাল ও গবেষণা',
-        href: '/publications/journal',
-        description: 'বিজ্ঞান প্রকল্প ও শিক্ষক-শিক্ষার্থীর প্রবন্ধ',
-        icon: 'journal',
-      },
-    ],
-  },
-  {
     id: 'others',
     label: 'Admission & Info',
     labelBn: 'ভর্তি ও অন্যান্য',
-    taglineBn: 'অনলাইন ভর্তি আবেদন, ফি কাঠামো ও যোগাযোগ',
+    taglineBn: 'অনলাইন ভর্তি আবেদন, ফি কাঠামো ও গ্যালারি',
     children: [
       {
         label: 'Online Admission',
@@ -343,13 +310,6 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         href: '/gallery',
         description: 'ক্যাম্পাস, ল্যাব ও অনুষ্ঠানের আলোকচিত্র',
         icon: 'media',
-      },
-      {
-        label: 'Community & Contact',
-        labelBn: 'যোগাযোগ ও জিজ্ঞাসা',
-        href: '/others/community',
-        description: 'অফিস সময়, মানচিত্র ও অভিভাবক সহায়তা',
-        icon: 'community',
       },
     ],
   },

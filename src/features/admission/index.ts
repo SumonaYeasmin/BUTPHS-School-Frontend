@@ -6,6 +6,7 @@ export * from './mappers';
 export { AdmissionOverviewPage } from './components/AdmissionOverviewPage';
 export { AdmissionGuidelinesPage } from './components/AdmissionGuidelinesPage';
 export { AdmissionRequirementsPage } from './components/AdmissionRequirementsPage';
+export { PublicFeesPage } from './components/PublicFeesPage';
 export { AdmissionDownloadFormPage } from './components/AdmissionDownloadFormPage';
 export { AdmissionApplyPage } from './components/AdmissionApplyPage';
 export { AdmissionStatusPage } from './components/AdmissionStatusPage';
