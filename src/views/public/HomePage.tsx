@@ -607,10 +607,10 @@ export function HomePage() {
               </div>
               <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
                 <Link
-                  href="/gallery"
+                  href="/about/facilities"
                   className="text-primary hover:text-secondary inline-flex items-center gap-1 whitespace-nowrap"
                 >
-                  <span>ক্যাম্পাস গ্যালারি</span>
+                  <span>সব সুবিধা ও ছবি দেখুন</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </Link>
                 <Link

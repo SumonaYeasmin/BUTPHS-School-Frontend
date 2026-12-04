@@ -14,6 +14,7 @@ export type NavIconKey =
   | 'calendar'
   | 'results'
   | 'library'
+  | 'digital'
   | 'guidelines'
   | 'sports'
   | 'cultural'
@@ -75,6 +76,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         labelBn: 'প্রধান শিক্ষকের বাণী',
         href: '/about/head-teacher-message',
         description: 'একাডেমিক লক্ষ্য ও প্রধান শিক্ষকের বক্তব্য',
+        icon: 'headteacher',
+      },
+      {
+        label: 'Assistant Headmaster',
+        labelBn: 'সহকারী প্রধান শিক্ষক',
+        href: '/about/assistant-head',
+        description: 'সহকারী প্রধান শিক্ষকের পরিচিতি ও প্রশাসনিক দায়িত্ব',
         icon: 'headteacher',
       },
       {
@@ -175,6 +183,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         href: '/academics/library',
         description: '৩,৫০০+ বইয়ের ডিজিটাল তালিকা ও অনুসন্ধান',
         icon: 'library',
+      },
+      {
+        label: 'Digital Education',
+        labelBn: 'ডিজিটাল শিক্ষা',
+        href: '/digital-learning',
+        description: 'মাল্টিমিডিয়া ক্লাসরুম, স্মার্ট ক্লাস ও বিষয়ভিত্তিক ভিডিও',
+        icon: 'digital',
       },
       {
         label: 'Academic Guidelines',
