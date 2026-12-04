@@ -45,14 +45,19 @@ export function PortalMobileDrawer({
         </div>
 
         {/* Drawer Header */}
-        <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 relative z-10">
-          <div className="flex items-center gap-2">
-            <SchoolEmblem size={28} />
+        <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0 relative z-10">
+          <Link href="/" onClick={onClose} className="flex items-center gap-2 min-w-0 flex-1">
+            <SchoolEmblem size={28} className="shrink-0" />
             <span className="text-sm font-bold text-white truncate">
               {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
             </span>
-          </div>
-          <button type="button" onClick={onClose} className="p-1.5 text-white/80 hover:text-white cursor-pointer">
+          </Link>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="মেনু বন্ধ করুন"
+            className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/10 cursor-pointer shrink-0 transition-colors"
+          >
             <X className="w-5 h-5" />
           </button>
         </div>
