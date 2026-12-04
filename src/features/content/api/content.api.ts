@@ -93,6 +93,58 @@ export interface PublicWebsiteHomeData {
   stats: PublicWebsiteHomeStats;
 }
 
+export type PublicFeeFrequency = 'MONTHLY' | 'ONE_TIME' | 'PER_EXAM' | 'ANNUAL';
+
+export interface PublicFeeHeadItem {
+  id: string;
+  name: string;
+  code: string;
+  frequency: PublicFeeFrequency;
+  description?: string | null;
+}
+
+export interface PublicFeeClassItem {
+  id: string;
+  name: string;
+  nameBn?: string | null;
+  numericValue: number;
+}
+
+export interface PublicFeeStructureItem {
+  id: string;
+  academicYearId: string;
+  classId: string | null;
+  feeHeadId: string;
+  examId: string | null;
+  amount: number;
+  dueDay?: number | null;
+  feeHead: PublicFeeHeadItem;
+  schoolClass: PublicFeeClassItem | null;
+  exam?: { id: string; name: string } | null;
+}
+
+export interface PublicWebsiteFeesData {
+  academicYears: Array<{ id: string; name: string; isActive: boolean }>;
+  activeAcademicYear: { id: string; name: string; isActive: boolean } | null;
+  classes: PublicFeeClassItem[];
+  feeHeads: PublicFeeHeadItem[];
+  feeStructures: PublicFeeStructureItem[];
+  admissionFeeInfo: {
+    academicSession?: string | null;
+    admissionStatus?: string | null;
+    applicationFee?: number | null;
+    eligibleClasses?: string | null;
+    helplinePhone?: string | null;
+  } | null;
+  schoolProfile: {
+    name?: string | null;
+    nameEn?: string | null;
+    eiin?: string | null;
+    schoolCode?: string | null;
+    phone?: string | null;
+  } | null;
+}
+
 export interface AdminCmsBundle {
   schoolProfile: SchoolProfile | null;
   contactInfo: ContactInformation | null;
@@ -406,6 +458,16 @@ export const contentApi = baseApi.injectEndpoints({
       providesTags: ['Institution'],
     }),
 
+    getPublicWebsiteFees: builder.query<PublicWebsiteFeesData, { academicYearId?: string } | void>({
+      query: (params) => ({
+        url: '/public/website/fees',
+        method: 'GET',
+        params: params && params.academicYearId ? { academicYearId: params.academicYearId } : undefined,
+      }),
+      transformResponse: (res: unknown) => unwrapResponse<PublicWebsiteFeesData>(res),
+      providesTags: ['Institution', 'Finance'],
+    }),
+
     getAdminCmsBundle: builder.query<AdminCmsBundle, void>({
       async queryFn(_arg, _api, _extra, baseQuery) {
         const requests = [
@@ -680,6 +742,7 @@ export const {
   useGetPublicWebsiteManpowerQuery,
   useGetPublicWebsiteVideosQuery,
   useGetPublicWebsiteCoCurricularQuery,
+  useGetPublicWebsiteFeesQuery,
   useGetAdminCmsBundleQuery,
   useUploadCmsMediaMutation,
   useUpdateCmsProfileMutation,

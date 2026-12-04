@@ -50,6 +50,7 @@ export {
   useGetPublicWebsiteManpowerQuery,
   useGetPublicWebsiteVideosQuery,
   useGetPublicWebsiteCoCurricularQuery,
+  useGetPublicWebsiteFeesQuery,
   useGetAdminCmsBundleQuery,
   useUploadCmsMediaMutation,
   useUpdateCmsProfileMutation,

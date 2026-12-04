@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation';
 import {
   Award,
   Bell,
-  BookMarked,
   BookOpen,
   Briefcase,
   Building2,
@@ -29,14 +28,11 @@ import {
   LogIn,
   MapPin,
   Menu,
-  MessageSquare,
   Mic,
   MonitorPlay,
   Moon,
   Music,
-  Newspaper,
   Palette,
-  ScrollText,
   Search,
   ShieldCheck,
   Sun,
@@ -82,14 +78,10 @@ const NAV_ICON_MAP: Record<NavIconKey, LucideIcon> = {
   science: FlaskConical,
   tree: Trees,
   nationalday: Flag,
-  magazine: BookMarked,
-  wallmag: Newspaper,
-  journal: ScrollText,
   admission: ClipboardCheck,
   form: FileText,
   fees: Wallet,
   media: ImageIcon,
-  community: MessageSquare,
 };
 
 function resolveDashboardPath(role?: string | null): string {

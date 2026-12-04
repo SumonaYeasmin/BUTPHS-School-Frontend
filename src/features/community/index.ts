@@ -10,4 +10,3 @@ export { PublicNewsDetailPage } from './components/PublicNewsDetailPage';
 export { PublicNewsListPage } from './components/PublicNewsListPage';
 export { PublicNoticeDetailPage } from './components/PublicNoticeDetailPage';
 export { PublicNoticesListPage } from './components/PublicNoticesListPage';
-export { PublicPublicationsPage } from './components/PublicPublicationsPage';

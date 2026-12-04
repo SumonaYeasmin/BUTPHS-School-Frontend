@@ -61,7 +61,7 @@ export function AdminWebsiteCmsPage() {
   const [toggleCms] = useToggleCmsItemMutation();
   const [reorderCms] = useReorderCmsItemsMutation();
   const [updateAdmission, { isLoading: savingAdmission }] = useUpdateAdmissionContentMutation();
-  const [tab, setTab] = useState<'banners' | 'leadership' | 'gallery' | 'admission' | 'publications'>('banners');
+  const [tab, setTab] = useState<'banners' | 'leadership' | 'gallery' | 'admission'>('banners');
   const [dragBannerId, setDragBannerId] = useState<string | null>(null);
 
   const [admForm, setAdmForm] = useState({
@@ -133,7 +133,7 @@ export function AdminWebsiteCmsPage() {
     <div className="space-y-6">
       <PageHeader
         title={'ওয়েবসাইট কনটেন্ট ম্যানেজমেন্ট (CMS)'}
-        description={'হোমপেজ ব্যানার স্লাইডার (ড্র্যাগ-অ্যান্ড-ড্রপ), নেতৃত্বের বাণী, গ্যালারি, ভর্তি কনটেন্ট ও প্রকাশনা নিয়ন্ত্রণ।'}
+        description={'হোমপেজ ব্যানার স্লাইডার (ড্র্যাগ-অ্যান্ড-ড্রপ), নেতৃত্বের বাণী, গ্যালারি ও ভর্তি কনটেন্ট নিয়ন্ত্রণ।'}
       />
       <SegmentedTabs
         value={tab}
@@ -143,7 +143,6 @@ export function AdminWebsiteCmsPage() {
           { value: 'leadership', label: 'নেতৃত্বের বাণী' },
           { value: 'gallery', label: 'গ্যালারি' },
           { value: 'admission', label: 'ভর্তি কনটেন্ট' },
-          { value: 'publications', label: 'প্রকাশনা ও অর্জন' },
         ]}
       />
 
@@ -360,23 +359,6 @@ export function AdminWebsiteCmsPage() {
             <p>{db.admissionContent?.availableGroups}</p>
             <p>{db.admissionContent?.optionalSubjects}</p>
           </Card>
-        </div>
-      )}
-
-      {tab === 'publications' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {db.publications.map((p) => (
-            <Card key={p.id} className="p-4 flex items-center justify-between gap-3">
-              <div>
-                <p className="font-bold text-base">{p.title}</p>
-                <p className="text-sm text-muted-foreground">{p.description}</p>
-              </div>
-              <Switch
-                checked={p.isPublished}
-                onChange={() => toggleCms({ collection: 'publications', id: p.id, field: 'isPublished' })}
-              />
-            </Card>
-          ))}
         </div>
       )}
     </div>

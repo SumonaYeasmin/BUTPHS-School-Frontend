@@ -60,7 +60,6 @@ import {
   InstitutionContentType,
   LeadershipType,
   MediaType,
-  PublicationType,
 } from '@/src/types/enums';
 import type {
   Achievement,
@@ -70,7 +69,6 @@ import type {
   InstitutionContent,
   LeadershipMessage,
   ManagingCommitteeMember,
-  Publication,
   QuickLink,
   SchoolFacility,
   WebsiteBanner,
@@ -129,7 +127,7 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
 export function AdminWebsiteMediaPage({
   defaultTab = 'gallery',
 }: {
-  defaultTab?: 'gallery' | 'admission' | 'publications' | 'achievements';
+  defaultTab?: 'gallery' | 'admission' | 'achievements';
 }) {
   const { data: db, isLoading } = useGetAdminCmsBundleQuery();
   const [uploadCmsMedia, { isLoading: uploadingMedia }] = useUploadCmsMediaMutation();
@@ -143,8 +141,6 @@ export function AdminWebsiteMediaPage({
   // Admin Search & Filter States (aligned with public website filters)
   const [galleryQuery, setGalleryQuery] = useState('');
   const [galleryCategoryFilter, setGalleryCategoryFilter] = useState('ALL');
-  const [pubQuery, setPubQuery] = useState('');
-  const [pubTypeFilter, setPubTypeFilter] = useState('ALL');
   const [achQuery, setAchQuery] = useState('');
   const [achTypeFilter, setAchTypeFilter] = useState('ALL');
   const [customCategories, setCustomCategories] = useState<string[]>([]);
@@ -217,19 +213,6 @@ export function AdminWebsiteMediaPage({
     caption: '',
   });
 
-  // Publication Modal State
-  const [pubModalOpen, setPubModalOpen] = useState(false);
-  const [pubForm, setPubForm] = useState({
-    id: '',
-    title: '',
-    type: PublicationType.SCHOOL_MAGAZINE,
-    publishYear: '2026',
-    description: '',
-    coverImage: '',
-    fileUrl: '',
-    isPublished: true,
-  });
-
   // Achievement Modal State
   const [achModalOpen, setAchModalOpen] = useState(false);
   const [achForm, setAchForm] = useState({
@@ -296,7 +279,6 @@ export function AdminWebsiteMediaPage({
   const livePreviewMap = {
     gallery: { href: '/gallery', label: 'পাবলিক গ্যালারি দেখুন' },
     admission: { href: '/admission', label: 'পাবলিক ভর্তি পেজ দেখুন' },
-    publications: { href: '/publications', label: 'পাবলিক প্রকাশনা দেখুন' },
     achievements: { href: '/achievements', label: 'পাবলিক অর্জন পেজ দেখুন' },
   } as const;
 
@@ -326,13 +308,6 @@ export function AdminWebsiteMediaPage({
     return `${g.title} ${g.category ?? ''} ${g.description ?? ''} ${childCaptions}`
       .toLowerCase()
       .includes(q);
-  });
-
-  const filteredPublications = db.publications.filter((p) => {
-    const q = pubQuery.trim().toLowerCase();
-    if (pubTypeFilter !== 'ALL' && p.type !== pubTypeFilter) return false;
-    if (!q) return true;
-    return `${p.title} ${p.description ?? ''} ${p.publishYear ?? ''}`.toLowerCase().includes(q);
   });
 
   const filteredAchievements = db.achievements.filter((a) => {
@@ -445,20 +420,6 @@ export function AdminWebsiteMediaPage({
     toast.success('মিডিয়ার ক্রম হালনাগাদ হয়েছে।');
   };
 
-  const openPubEditor = (p?: Publication) => {
-    setPubForm({
-      id: p?.id ?? '',
-      title: p?.title ?? '',
-      type: p?.type ?? PublicationType.SCHOOL_MAGAZINE,
-      publishYear: String(p?.publishYear ?? 2026),
-      description: p?.description ?? '',
-      coverImage: p?.coverImage ?? '',
-      fileUrl: p?.fileUrl ?? '',
-      isPublished: p?.isPublished ?? true,
-    });
-    setPubModalOpen(true);
-  };
-
   const openAchEditor = (a?: Achievement) => {
     setAchForm({
       id: a?.id ?? '',
@@ -477,8 +438,8 @@ export function AdminWebsiteMediaPage({
   return (
     <div className="space-y-6">
       <PageHeader
-        title={'মিডিয়া, ভর্তি ও প্রকাশনা CMS'}
-        description={'ফটো ও ভিডিও গ্যালারি অ্যালবাম, অনলাইন ভর্তি ক্যাম্পেইন ও ১৩-দফা ফরম, প্রকাশনা এবং অর্জনের তালিকা পাবলিক ওয়েবসাইটের সাথে সামঞ্জস্য রেখে পরিচালনা করুন।'}
+        title={'মিডিয়া, ভর্তি ও অর্জন CMS'}
+        description={'ফটো ও ভিডিও গ্যালারি অ্যালবাম, অনলাইন ভর্তি ক্যাম্পেইন ও ১৩-দফা ফরম এবং অর্জনের তালিকা পাবলিক ওয়েবসাইটের সাথে সামঞ্জস্য রেখে পরিচালনা করুন।'}
         actions={
           <Link href={livePreviewMap[tab].href} target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm" className="whitespace-nowrap">
@@ -495,7 +456,6 @@ export function AdminWebsiteMediaPage({
         items={[
           { value: 'gallery', label: 'ছবি ও ভিডিও গ্যালারি', count: db.galleries.length },
           { value: 'admission', label: 'ভর্তি ক্যাম্পেইন ও ফরম' },
-          { value: 'publications', label: 'প্রকাশনা ও ম্যাগাজিন', count: db.publications.length },
           { value: 'achievements', label: 'অর্জন ও কৃতি শিক্ষার্থী', count: db.achievements.length },
         ]}
       />
@@ -854,95 +814,7 @@ export function AdminWebsiteMediaPage({
         </form>
       )}
 
-      {/* ==================== TAB 3: PUBLICATIONS ==================== */}
-      {tab === 'publications' && (
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div className="flex flex-1 flex-wrap items-center gap-2.5 max-w-2xl">
-              <div className="relative flex-1 min-w-[200px]">
-                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-                <Input
-                  value={pubQuery}
-                  onChange={(e) => setPubQuery(e.target.value)}
-                  placeholder={'প্রকাশনার শিরোনাম বা বছর খুঁজুন...'}
-                  className="pl-9"
-                />
-              </div>
-              <Select
-                value={pubTypeFilter}
-                onChange={(e) => setPubTypeFilter(e.target.value)}
-                className="w-full sm:w-48"
-              >
-                <option value="ALL">{'সব ধরন'}</option>
-                <option value={PublicationType.SCHOOL_MAGAZINE}>{'বিদ্যালয় ম্যাগাজিন'}</option>
-                <option value={PublicationType.WALL_MAGAZINE}>{'দেয়াল পত্রিকা'}</option>
-                <option value={PublicationType.JOURNAL}>{'বার্ষিকী / জার্নাল'}</option>
-                <option value={PublicationType.OTHER}>{'অন্যান্য'}</option>
-              </Select>
-            </div>
-            <Button variant="primary" size="sm" onClick={() => openPubEditor()} className="whitespace-nowrap shrink-0">
-              <Plus className="w-4 h-4" />
-              {'নতুন প্রকাশনা যুক্ত করুন'}
-            </Button>
-          </div>
-          <Card className="divide-y divide-border">
-            {filteredPublications.map((p) => (
-              <div key={p.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  {p.coverImage ? (
-                    <img
-                      src={getCampusPhoto(p.coverImage).src}
-                      alt={p.title}
-                      referrerPolicy="no-referrer"
-                      className="w-14 h-16 rounded object-cover border border-border shrink-0"
-                    />
-                  ) : (
-                    <div className="w-14 h-16 rounded bg-surface-muted border border-border flex items-center justify-center shrink-0 text-muted-foreground">
-                      <FileText className="w-5 h-5" />
-                    </div>
-                  )}
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge enumName="PublicationType" value={p.type} />
-                      {p.publishYear && <span className="text-sm text-muted-foreground tabular-nums">{p.publishYear}</span>}
-                      {p.fileUrl && (
-                        <span className="text-sm text-primary font-medium inline-flex items-center gap-1">
-                          <FileText className="w-3 h-3" />
-                          {'ফাইল সংযুক্ত'}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-base font-bold text-foreground">{p.title}</p>
-                    <p className="text-sm text-muted-foreground">{p.description}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Switch
-                    checked={p.isPublished}
-                    onChange={() => toggleCms({ collection: 'publications', id: p.id, field: 'isPublished' })}
-                    label={p.isPublished ? 'প্রকাশিত' : 'খসড়া'}
-                  />
-                  <Button variant="outline" size="sm" onClick={() => openPubEditor(p)}>
-                    <Pencil className="w-3.5 h-3.5" />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={async () => {
-                      await deleteCms({ collection: 'publications', id: p.id }).unwrap();
-                      toast.success('প্রকাশনা মুছে ফেলা হয়েছে।');
-                    }}
-                  >
-                    <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </Card>
-        </div>
-      )}
-
-      {/* ==================== TAB 4: ACHIEVEMENTS ==================== */}
+      {/* ==================== TAB 3: ACHIEVEMENTS ==================== */}
       {tab === 'achievements' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -1678,154 +1550,6 @@ export function AdminWebsiteMediaPage({
             </form>
           </div>
         )}
-      </Modal>
-
-      {/* ==================== MODAL: PUBLICATION ADD/EDIT ==================== */}
-      <Modal
-        open={pubModalOpen}
-        onClose={() => setPubModalOpen(false)}
-        title={pubForm.id ? 'প্রকাশনা সম্পাদনা' : 'নতুন প্রকাশনা'}
-      >
-        <form
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!pubForm.title.trim()) return;
-            await upsertCms({
-              collection: 'publications',
-              item: {
-                ...(pubForm.id ? { id: pubForm.id } : {}),
-                title: pubForm.title.trim(),
-                type: pubForm.type,
-                publishYear: Number(pubForm.publishYear) || 2026,
-                description: pubForm.description.trim(),
-                coverImage: pubForm.coverImage.trim() || null,
-                fileUrl: pubForm.fileUrl.trim() || null,
-                isPublished: pubForm.isPublished,
-              },
-            }).unwrap();
-            toast.success('প্রকাশনা সংরক্ষিত হয়েছে।');
-            setPubModalOpen(false);
-          }}
-          className="space-y-4"
-        >
-          <FormField label={'শিরোনাম'} required>
-            <Input placeholder="শিরোনাম লিখুন" value={pubForm.title} onChange={(e) => setPubForm({ ...pubForm, title: e.target.value })} />
-          </FormField>
-          <div className="grid grid-cols-2 gap-3">
-            <FormField label={'ধরন'}>
-              <Select value={pubForm.type} onChange={(e) => setPubForm({ ...pubForm, type: e.target.value as PublicationType })}>
-                <option value={PublicationType.SCHOOL_MAGAZINE}>{'বিদ্যালয় ম্যাগাজিন'}</option>
-                <option value={PublicationType.WALL_MAGAZINE}>{'দেয়াল পত্রিকা'}</option>
-                <option value={PublicationType.JOURNAL}>{'বার্ষিকী / জার্নাল'}</option>
-                <option value={PublicationType.OTHER}>{'অন্যান্য'}</option>
-              </Select>
-            </FormField>
-            <FormField label={'প্রকাশের বছর'}>
-              <Input placeholder="প্রকাশের বছর লিখুন" type="number" value={pubForm.publishYear} onChange={(e) => setPubForm({ ...pubForm, publishYear: e.target.value })} />
-            </FormField>
-          </div>
-          <FormField label={'সংক্ষিপ্ত বিবরণ'}>
-            <Textarea placeholder="সংক্ষিপ্ত বিবরণ লিখুন..." rows={3} value={pubForm.description} onChange={(e) => setPubForm({ ...pubForm, description: e.target.value })} />
-          </FormField>
-          <FormField label={'পিডিএফ / ডকুমেন্ট R2 আপলোড বা লিংক (ঐচ্ছিক)'}>
-            <div className="space-y-2">
-              <input
-                type="file"
-                accept=".pdf,application/pdf"
-                disabled={uploadingMedia}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    const uploaded = await uploadCmsMedia({ file, folder: 'publications' }).unwrap();
-                    setPubForm((prev) => ({ ...prev, fileUrl: uploaded.url }));
-                    toast.success('প্রকাশনা PDF R2-তে আপলোড হয়েছে।');
-                  } catch (error) {
-                    toast.error((error as { message?: string }).message ?? 'PDF আপলোড ব্যর্থ হয়েছে।');
-                  }
-                }}
-                className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
-              />
-              <Input
-                value={pubForm.fileUrl.startsWith('data:') ? '' : pubForm.fileUrl}
-                onChange={(e) => setPubForm({ ...pubForm, fileUrl: e.target.value })}
-                placeholder="https://... বা পিডিএফ ফাইল লিংক"
-              />
-              {pubForm.fileUrl && (
-                <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-[var(--radius)] border border-border bg-surface-muted/30 text-sm">
-                  <span className="truncate text-foreground">
-                    {pubForm.fileUrl.startsWith('data:') ? 'পিডিএফ ফাইল সংযুক্ত হয়েছে' : pubForm.fileUrl}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setPubForm((prev) => ({ ...prev, fileUrl: '' }))}
-                  >
-                    <X className="w-3.5 h-3.5 text-destructive" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          </FormField>
-          <FormField label={'কভার ছবি R2 আপলোড বা লিংক (ঐচ্ছিক)'}>
-            <div className="space-y-2">
-              <input
-                type="file"
-                accept="image/*"
-                disabled={uploadingMedia}
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    const uploaded = await uploadCmsMedia({ file, folder: 'publications' }).unwrap();
-                    setPubForm((prev) => ({ ...prev, coverImage: uploaded.url }));
-                    toast.success('কভার ছবি R2-তে আপলোড হয়েছে।');
-                  } catch (error) {
-                    toast.error((error as { message?: string }).message ?? 'ছবি আপলোড ব্যর্থ হয়েছে।');
-                  }
-                }}
-                className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
-              />
-              <Input
-                value={pubForm.coverImage.startsWith('data:') ? '' : pubForm.coverImage}
-                onChange={(e) => setPubForm({ ...pubForm, coverImage: e.target.value })}
-                placeholder="https://... বা /images/..."
-              />
-              {pubForm.coverImage && (
-                <div className="flex items-center gap-3 p-2 rounded-[var(--radius)] border border-border bg-surface-muted/30">
-                  <img
-                    src={getCampusPhoto(pubForm.coverImage).src}
-                    alt=""
-                    referrerPolicy="no-referrer"
-                    className="w-12 h-14 rounded object-cover border border-border shrink-0"
-                  />
-                  <span className="text-sm text-muted-foreground truncate flex-1">
-                    {pubForm.coverImage.startsWith('data:') ? 'কভার ছবি সংযুক্ত' : pubForm.coverImage}
-                  </span>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setPubForm((prev) => ({ ...prev, coverImage: '' }))}
-                  >
-                    <X className="w-3.5 h-3.5 text-destructive" />
-                  </Button>
-                </div>
-              )}
-            </div>
-          </FormField>
-          <div className="flex items-center justify-between pt-2">
-            <Switch
-              checked={pubForm.isPublished}
-              onChange={(v) => setPubForm({ ...pubForm, isPublished: v })}
-              label={'ওয়েবসাইটে প্রকাশ করুন'}
-            />
-            <Button type="submit" variant="primary" disabled={saving}>
-              <Save className="w-4 h-4" /> {'সংরক্ষণ করুন'}
-            </Button>
-          </div>
-        </form>
       </Modal>
 
       {/* ==================== MODAL: ACHIEVEMENT ADD/EDIT ==================== */}

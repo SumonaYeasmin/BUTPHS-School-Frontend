@@ -3,6 +3,7 @@ export {
   AdmissionOverviewPage,
   AdmissionGuidelinesPage,
   AdmissionRequirementsPage,
+  PublicFeesPage,
   AdmissionDownloadFormPage,
   AdmissionApplyPage,
   AdmissionStatusPage,

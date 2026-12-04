@@ -12,7 +12,6 @@ import {
   PublicNewsListPage,
   PublicNoticeDetailPage,
   PublicNoticesListPage,
-  PublicPublicationsPage,
 } from '@/src/views/public/CommunityPages';
 
 export default function Page() {
