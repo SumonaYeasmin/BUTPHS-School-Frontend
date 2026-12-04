@@ -16,11 +16,11 @@ import {
 import {
   EmptyState,
   ErrorState,
-  getStaffPortrait,
   LoadingSkeleton,
   PageHeader,
   StatCard,
 } from '@/src/components/shared/Feedback';
+import { StaffPortrait } from './PublicTeachersListPage';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Card } from '@/src/components/ui/primitives';
 import { useGetPublicWebsiteManpowerQuery } from '@/src/features/content/api/content.api';
@@ -481,18 +481,11 @@ export function PublicExTeachersPage() {
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-          {exTeachers.map((person) => {
-            const portrait = getStaffPortrait(person.photo, person.gender, person.id);
-            return (
+          {exTeachers.map((person) => (
               <Card key={person.id} className="p-5 space-y-3">
                 <div className="flex items-center gap-3">
                   <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 overflow-hidden border border-border">
-                    <img
-                      src={portrait}
-                      alt={person.name}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-top"
-                    />
+                    <StaffPortrait photo={person.photo} name={person.name} compact />
                   </div>
                   <div className="min-w-0">
                     <h3 className="font-bold text-foreground truncate">{person.name}</h3>
@@ -515,8 +508,7 @@ export function PublicExTeachersPage() {
                   )}
                 </div>
               </Card>
-            );
-          })}
+          ))}
         </div>
       )}
     </ManpowerPageFrame>

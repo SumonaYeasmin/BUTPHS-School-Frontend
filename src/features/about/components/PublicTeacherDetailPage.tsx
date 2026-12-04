@@ -41,8 +41,14 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
+import { isDemoSeedTeacher, StaffPortrait } from './PublicTeachersListPage';
 
-export function PublicTeacherDetailPage() {
+export function PublicTeacherDetailPage({
+  mode = 'teachers',
+}: {
+  mode?: 'teachers' | 'staff';
+} = {}) {
+  const isStaffMode = mode === 'staff';
   const { id } = useParams();
   const teacherId = typeof id === 'string' ? id : '';
   const {
@@ -81,9 +87,9 @@ export function PublicTeacherDetailPage() {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12">
         <EmptyState
-          title={'শিক্ষকের তথ্য পাওয়া যায়নি'}
+          title={isStaffMode ? 'কর্মকর্তা বা কর্মচারীর তথ্য পাওয়া যায়নি' : 'শিক্ষকের তথ্য পাওয়া যায়নি'}
           action={
-            <Link href="/about/teachers">
+            <Link href={isStaffMode ? '/about/staff' : '/about/teachers'}>
               <Button variant="outline">{'তালিকায় ফিরুন'}</Button>
             </Link>
           }
@@ -94,19 +100,26 @@ export function PublicTeacherDetailPage() {
 
   const dept = teacher.department;
   const assignments = teacher.teacherAssignments ?? [];
-  const portraitSrc = getStaffPortrait(teacher.photo, teacher.gender, teacher.id);
   const schoolName = layout?.schoolProfile?.name ?? '';
   const otherTeachers = (teacherList?.teachers ?? [])
-    .filter((s) => s.staffType === StaffType.TEACHER && s.id !== teacher.id)
+    .filter((s) => {
+      if (isDemoSeedTeacher(s) || s.id === teacher.id) return false;
+      return isStaffMode
+        ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
+        : s.staffType === StaffType.TEACHER;
+    })
     .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
     .slice(0, 4);
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
       <div className="flex items-center justify-between gap-3">
-        <Link href="/about/teachers" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline">
+        <Link
+          href={isStaffMode ? '/about/staff' : '/about/teachers'}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
+        >
           <ArrowLeft className="w-4 h-4" />
-          {'শিক্ষকমণ্ডলীর তালিকায় ফিরুন'}
+          <span>{isStaffMode ? 'কর্মকর্তা ও কর্মচারী তালিকায় ফিরুন' : 'শিক্ষকমণ্ডলীর তালিকায় ফিরুন'}</span>
         </Link>
         {layoutError ? (
           <button
@@ -127,12 +140,7 @@ export function PublicTeacherDetailPage() {
       <section className="bg-surface border border-border rounded-2xl overflow-hidden">
         <div className="grid grid-cols-1 md:grid-cols-12 items-stretch">
           <div className="md:col-span-4 bg-surface-muted min-h-[300px] sm:min-h-[340px]">
-            <img
-              src={portraitSrc}
-              alt={teacher.name}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-top"
-            />
+            <StaffPortrait photo={teacher.photo} name={teacher.name} />
           </div>
 
           <div className="md:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
@@ -227,25 +235,25 @@ export function PublicTeacherDetailPage() {
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold text-foreground">
-              {'অন্যান্য শিক্ষকমণ্ডলী'}
+              {isStaffMode ? 'অন্যান্য কর্মকর্তা ও কর্মচারী' : 'অন্যান্য শিক্ষকমণ্ডলী'}
             </h2>
-            <Link href="/about/teachers" className="text-sm font-semibold text-primary hover:underline">
-              {'সকল শিক্ষক দেখুন'}
+            <Link
+              href={isStaffMode ? '/about/staff' : '/about/teachers'}
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              {isStaffMode ? 'সকল তালিকা দেখুন' : 'সকল শিক্ষক দেখুন'}
             </Link>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {otherTeachers.map((other) => (
               <Link
                 key={other.id}
-                href={`/about/teachers/${other.id}`}
+                href={isStaffMode ? `/about/staff/${other.id}` : `/about/teachers/${other.id}`}
                 className="group flex items-center gap-3 p-3 rounded-xl bg-surface border border-border hover:border-primary/45 transition-colors"
               >
-                <img
-                  src={getStaffPortrait(other.photo, other.gender, other.id)}
-                  alt={other.name}
-                  referrerPolicy="no-referrer"
-                  className="w-12 h-14 rounded-lg object-cover object-top border border-border shrink-0"
-                />
+                <div className="w-12 h-14 rounded-lg overflow-hidden border border-border shrink-0">
+                  <StaffPortrait photo={other.photo} name={other.name} compact />
+                </div>
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-foreground group-hover:text-primary transition-colors truncate">
                     {other.name}
