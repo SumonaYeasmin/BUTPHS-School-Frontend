@@ -47,7 +47,7 @@ export function AdminDashboardKpiCards({
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       {/* Card 1: Active Students */}
-      <div className="bg-surface border border-border border-t-[3px] border-t-[#102A78] rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-surface border border-border rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <div
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
@@ -77,7 +77,7 @@ export function AdminDashboardKpiCards({
       </div>
 
       {/* Card 2: Today's Attendance */}
-      <div className="bg-surface border border-border border-t-[3px] border-t-[#0074D9] rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-surface border border-border rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <div
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
@@ -107,7 +107,7 @@ export function AdminDashboardKpiCards({
       </div>
 
       {/* Card 3: Teachers & Staff */}
-      <div className="bg-surface border border-border border-t-[3px] border-t-[#C4A449] rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-surface border border-border rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <div
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
@@ -137,7 +137,7 @@ export function AdminDashboardKpiCards({
       </div>
 
       {/* Card 4: Unpublished Exams & SMS */}
-      <div className="bg-surface border border-border border-t-[3px] border-t-[#D62828] rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
+      <div className="bg-surface border border-border rounded-3xl p-5 sm:p-6 shadow-xs hover:shadow-md transition-all duration-200 flex flex-col justify-between">
         <div className="flex items-center justify-between">
           <div
             className="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0"
@@ -145,12 +145,6 @@ export function AdminDashboardKpiCards({
           >
             <CheckCircle2 className="w-5.5 h-5.5" />
           </div>
-          <span
-            className="px-2.5 py-0.5 rounded-full text-xs font-semibold"
-            style={{ backgroundColor: TINT_CORAL, color: '#9E2F22' }}
-          >
-            {formatNumber(unpublishedExams, 'bn')} {'অপ্রকাশিত'}
-          </span>
         </div>
 
         <div className="mt-4">
