@@ -145,9 +145,8 @@ function getAcademicYearLabel(academicsDb: unknown): string {
   const raw =
     db?.currentAcademicYear?.name ??
     db?.academicYears?.find((y) => y.isActive)?.name ??
-    db?.academicYears?.[0]?.name ??
-    '2026';
-  return toBnDigits(raw);
+    null;
+  return raw ? toBnDigits(raw) : null;
 }
 
 /**
@@ -173,7 +172,7 @@ export function PublicStudentsPage() {
   const classes = useMemo(
     () =>
       [...(acadDb?.classes ?? [])]
-        .filter((cls) => cls.isActive !== false)
+        .filter((cls) => cls.isActive !== false && cls.numericValue >= 6 && cls.numericValue <= 10)
         .sort((a, b) => (a.numericValue ?? 0) - (b.numericValue ?? 0)),
     [acadDb?.classes]
   );
@@ -249,7 +248,7 @@ export function PublicStudentsPage() {
       {/* Clean Minimal Header */}
       <PageHeader
         title={'শিক্ষার্থী তথ্য'}
-        description={`শিক্ষাবর্ষ ${yearLabel}-এ ষষ্ঠ থেকে দশম শ্রেণি পর্যন্ত শ্রেণি, শাখা ও বিভাগভিত্তিক শিক্ষার্থীর পরিসংখ্যান।`}
+        description={yearLabel ? `শিক্ষাবর্ষ ${yearLabel}-এর ৬ষ্ঠ–১০ম শ্রেণির শিক্ষার্থী পরিসংখ্যান।` : 'চলতি শিক্ষাবর্ষের পরিসংখ্যান এখনো পাওয়া যায়নি।'}
         actions={
           <Button variant="outline" size="sm" onClick={triggerPrint} className="no-print">
             <Printer className="w-4 h-4" />
@@ -266,11 +265,11 @@ export function PublicStudentsPage() {
               {'শ্রেণি ও শাখাভিত্তিক শিক্ষার্থী সংখ্যা'}
             </h2>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {`শিক্ষাবর্ষ ${yearLabel} অনুযায়ী প্রতিটি শ্রেণি ও শাখায় অধ্যয়নরত শিক্ষার্থীর সংখ্যা।`}
+              {yearLabel && `শিক্ষাবর্ষ ${yearLabel}-এ সক্রিয় ভর্তি রেকর্ড অনুযায়ী শিক্ষার্থীর সংখ্যা।`}
             </p>
           </div>
           <span className="inline-flex items-center px-3.5 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-semibold tabular-nums self-start sm:self-auto">
-            {`মোট নিবন্ধিত: ${formatNumber(stats.totalStudents, 'bn')} জন`}
+            {`মোট ভর্তিকৃত (৬ষ্ঠ–১০ম): ${formatNumber(stats.totalStudents, 'bn')} জন`}
           </span>
         </div>
 

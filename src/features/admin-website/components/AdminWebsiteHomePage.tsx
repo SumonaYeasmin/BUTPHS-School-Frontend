@@ -147,6 +147,7 @@ export function AdminWebsiteHomePage({
     eiin: '',
     schoolCode: '',
     establishedYear: '1898',
+    publishStudentCount: false,
   });
 
   // Contact & Map State
@@ -193,6 +194,7 @@ export function AdminWebsiteHomePage({
         eiin: db.schoolProfile.eiin ?? '',
         schoolCode: db.schoolProfile.schoolCode ?? '',
         establishedYear: String(db.schoolProfile.establishedYear ?? 1898),
+        publishStudentCount: db.schoolProfile.publishStudentCount ?? false,
       });
     }
     if (db.contactInfo) {
@@ -214,6 +216,7 @@ export function AdminWebsiteHomePage({
     e.preventDefault();
     try {
       await updateProfile({
+        publishStudentCount: profileForm.publishStudentCount,
         motto: profileForm.motto.trim() || null,
         description: profileForm.description.trim() || null,
       }).unwrap();
@@ -408,6 +411,9 @@ export function AdminWebsiteHomePage({
                 </FormField>
               </div>
             </div>
+            <FormField label="হোমপেজের একাডেমিক পরিসংখ্যান" hint="চলতি শিক্ষাবর্ষের ভর্তি রেকর্ড যাচাই করে চালু করুন।">
+              <Switch checked={profileForm.publishStudentCount} onChange={(publishStudentCount) => setProfileForm({ ...profileForm, publishStudentCount })} label="শিক্ষার্থী সংখ্যা প্রকাশ করুন" />
+            </FormField>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <Button type="submit" variant="primary" disabled={savingProfile}>
                 <Save className="w-4 h-4" />

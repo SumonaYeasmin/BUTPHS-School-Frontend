@@ -170,7 +170,17 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
     items: [
       { to: '/admin/notices', labelBn: 'নোটিশ ও ইভেন্ট', labelEn: 'Notices & Circulars', icon: MessageSquare },
       { to: '/admin/notifications', labelBn: 'নোটিফিকেশন কেন্দ্র', labelEn: 'Notifications', icon: Bell },
-      { to: '/admin/website/home', labelBn: 'ওয়েবসাইট CMS', labelEn: 'Website CMS', icon: Globe },
+      {
+        to: '/admin/website',
+        labelBn: 'ওয়েবসাইট CMS',
+        labelEn: 'Website CMS',
+        icon: Globe,
+        children: [
+          { to: '/admin/website/home', labelBn: 'হোম ও ব্র্যান্ডিং', labelEn: 'Home & branding' },
+          { to: '/admin/website/about', labelBn: 'পরিচিতি ও নেতৃত্ব', labelEn: 'About & leadership' },
+          { to: '/admin/website/media', labelBn: 'মিডিয়া, ভর্তি ও অর্জন', labelEn: 'Media & achievements' },
+        ],
+      },
     ],
   },
   {

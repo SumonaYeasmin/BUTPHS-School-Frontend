@@ -20,10 +20,9 @@ import {
 import { SCHOOL_INFO } from '@/src/config/school';
 import { safeWebsiteUrl } from '@/src/lib/website-url';
 import type { InstitutionStar } from '@/src/features/content/api/content.api';
-import type { Staff } from '@/src/types/entities';
+import { StaffPortrait } from '@/src/features/about/components/PublicTeachersListPage';
 import type { PublicStaffSummary } from '@/src/features/content/api/content.api';
 import { resolveMediaUrl } from '@/src/lib/media-url';
-import { toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 
 const WHY_STUDY_FEATURES = [
   {
@@ -275,208 +274,92 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
   );
 }
 
-export function FacultyStaffSliderSection({
+const PEOPLE_PREVIEW_LIMIT = 4;
+
+const PEOPLE_GROUPS = [
+  { id: 'teachers', label: 'শিক্ষকমণ্ডলী', href: '/about/teachers', linkLabel: 'সকল শিক্ষকের তালিকা', icon: GraduationCap },
+  { id: 'staff', label: 'কর্মকর্তা-কর্মচারী', href: '/about/staff', linkLabel: 'সকল কর্মকর্তা-কর্মচারীর তালিকা', icon: Briefcase },
+] as const;
+
+export function FacultyStaffPreviewSection({
   teachers,
   staff,
 }: {
-  teachers: (Staff | PublicStaffSummary)[];
-  staff: (Staff | PublicStaffSummary)[];
+  teachers: PublicStaffSummary[];
+  staff: PublicStaffSummary[];
 }) {
-  const [peopleTab, setPeopleTab] = useState<'teachers' | 'staff'>('teachers');
-  const railRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const updateScrollButtons = () => {
-    const el = railRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 8);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 8);
-  };
-
-  useEffect(() => {
-    const el = railRef.current;
-    if (el) {
-      el.scrollTo({ left: 0, behavior: 'auto' });
-      window.setTimeout(updateScrollButtons, 50);
-    }
-  }, [peopleTab, teachers.length, staff.length]);
-
-  const scrollRail = (direction: 'prev' | 'next') => {
-    const el = railRef.current;
-    if (!el) return;
-    const step = Math.max(280, Math.round(el.clientWidth * 0.78));
-    el.scrollBy({
-      left: direction === 'next' ? step : -step,
-      behavior: 'smooth',
-    });
-  };
+  const [groupId, setGroupId] = useState<(typeof PEOPLE_GROUPS)[number]['id']>('teachers');
+  const isTeachers = groupId === 'teachers';
+  const group = isTeachers ? PEOPLE_GROUPS[0] : PEOPLE_GROUPS[1];
+  const members = [...(isTeachers ? teachers : staff)]
+    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+    .slice(0, PEOPLE_PREVIEW_LIMIT);
 
   return (
-    <section id="faculty-staff" className="scroll-mt-24 space-y-4">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-border">
-        <div>
-          <p className="text-sm font-semibold text-secondary">মানবসম্পদ ও পাঠদান নেতৃত্ব</p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug mt-0.5">
-            শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ
-          </h2>
-        </div>
+    <section id="faculty-staff" aria-labelledby="faculty-staff-title" className="scroll-mt-24 space-y-5">
+      <h2 id="faculty-staff-title" className="text-2xl sm:text-3xl font-bold leading-snug text-primary">
+        শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ
+      </h2>
 
-        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="inline-flex bg-surface border border-border rounded-xl p-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-border pb-4">
+        <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface-muted p-1">
+          {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
             <button
+              key={id}
               type="button"
-              onClick={() => setPeopleTab('teachers')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                peopleTab === 'teachers'
-                  ? 'bg-[#102A78] text-white'
-                  : 'text-muted-foreground hover:text-primary'
+              aria-pressed={groupId === id}
+              onClick={() => setGroupId(id)}
+              className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors ${
+                groupId === id
+                  ? 'bg-primary text-primary-foreground'
+                  : 'text-muted-foreground hover:bg-surface hover:text-foreground'
               }`}
             >
-              <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>শিক্ষকমণ্ডলী ({toBanglaDigits(teachers.length)})</span>
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
             </button>
-            <button
-              type="button"
-              onClick={() => setPeopleTab('staff')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                peopleTab === 'staff'
-                  ? 'bg-[#102A78] text-white'
-                  : 'text-muted-foreground hover:text-primary'
-              }`}
-            >
-              <Briefcase className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>কর্মকর্তা-কর্মচারী ({toBanglaDigits(staff.length)})</span>
-            </button>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => scrollRail('prev')}
-              disabled={!canScrollLeft}
-              aria-label="পূর্ববর্তী শিক্ষক ও কর্মচারী দেখুন"
-              className="w-8 h-8 rounded-lg bg-surface border border-border text-primary hover:border-secondary hover:text-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollRail('next')}
-              disabled={!canScrollRight}
-              aria-label="পরবর্তী শিক্ষক ও কর্মচারী দেখুন"
-              className="w-8 h-8 rounded-lg bg-surface border border-border text-primary hover:border-secondary hover:text-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <Link
-            href={peopleTab === 'teachers' ? '/about/teachers' : '/about/staff'}
-            className="text-sm font-semibold text-secondary hover:underline inline-flex items-center gap-1 whitespace-nowrap"
-          >
-            <span>সকল তালিকা</span>
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-          </Link>
+          ))}
         </div>
+
+        <Link href={group.href} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary transition-colors hover:border-primary/40 hover:underline">
+          {group.linkLabel}
+          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
+        </Link>
       </div>
 
-      <div
-        ref={railRef}
-        onScroll={updateScrollButtons}
-        className="flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {peopleTab === 'teachers'
-          ? teachers.map((teacher) => (
-              <Link
-                key={teacher.id}
-                href={`/about/teachers/${teacher.id}`}
-                className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
-                  {teacher.photo ? <img
-                    src={resolveMediaUrl(teacher.photo)}
-                    alt={teacher.nameBn || teacher.name}
-                    className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                  /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
-                  {teacher.designation && (
-                    <span className="absolute bottom-2 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] shadow-xs">
-                      {teacher.designation}
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
-                      {teacher.nameBn || teacher.name}
-                    </h3>
-                    <p className="text-sm font-medium text-foreground/85 line-clamp-2">
-                      {teacher.designation}
-                    </p>
-                    <p className="text-sm text-muted-foreground truncate">
-                      {teacher.qualification}
-                    </p>
+      {members.length === 0 ? (
+        <p className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
+          {isTeachers ? 'কোনো শিক্ষকের তথ্য প্রকাশিত নেই।' : 'কোনো কর্মকর্তা-কর্মচারীর তথ্য প্রকাশিত নেই।'}
+        </p>
+      ) : (
+        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {members.map((member) => {
+            const name = member.nameBn || member.name;
+            return (
+              <li key={member.id}>
+                <Link
+                  href={group.href + '/' + member.id}
+                  className="group flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/40 sm:p-5"
+                >
+                  <div className="size-16 overflow-hidden rounded-full border border-border bg-surface-muted sm:size-20">
+                    <StaffPortrait key={member.photo} photo={member.photo} name={name} compact />
                   </div>
-
-                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
-                    <span className="text-sm font-normal text-muted-foreground tabular-nums">
-                      {teacher.employeeId}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span>প্রোফাইল</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))
-          : staff.map((member) => (
-              <Link
-                key={member.id}
-                href={`/about/staff/${member.id}`}
-                className="group snap-start shrink-0 w-[260px] sm:w-[276px] lg:w-[292px] bg-surface border border-border hover:border-secondary rounded-2xl overflow-hidden flex flex-col transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
-                  {member.photo ? <img
-                    src={resolveMediaUrl(member.photo)}
-                    alt={member.nameBn || member.name}
-                    className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
-                  /> : <p className="grid h-full place-items-center text-sm text-muted-foreground">ছবি প্রকাশিত নেই</p>}
-                  {member.designation && (
-                    <span className="absolute bottom-2 left-2.5 max-w-[calc(100%-1.25rem)] truncate rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] shadow-xs">
-                      {member.designation}
-                    </span>
-                  )}
-                </div>
-
-                <div className="p-4 flex-1 flex flex-col justify-between gap-3">
-                  <div className="space-y-1 min-w-0">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
-                      {member.nameBn || member.name}
-                    </h3>
-                    <p className="text-sm font-medium text-foreground/85 line-clamp-2">{member.designation}</p>
-                    {member.employeeId && <p className="text-sm text-muted-foreground tabular-nums truncate">
-                      আইডি: {member.employeeId}
-                    </p>}
-                  </div>
-
-                  <div className="pt-2.5 border-t border-border flex items-center justify-between text-sm font-semibold text-secondary">
-                    <span className="text-sm font-normal text-muted-foreground truncate">
-                      প্রশাসনিক কার্যালয়
-                    </span>
-                    <span className="inline-flex items-center gap-1 shrink-0">
-                      <span>প্রোফাইল</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-      </div>
+                  <h3 className="mt-4 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary">{name}</h3>
+                  <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground">{member.designation}</p>
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-primary">
+                    প্রোফাইল দেখুন
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </section>
   );
 }
+
 
 export function InstitutionStarsSliderSection({ stars, directory = false }: { stars: InstitutionStar[]; directory?: boolean }) {
   const railRef = useRef<HTMLDivElement | null>(null);

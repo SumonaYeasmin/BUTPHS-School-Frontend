@@ -60,6 +60,8 @@ export interface PublicWebsiteLayoutData {
 }
 
 export interface PublicWebsiteHomeStats {
+  activeClassLevels?: number[];
+  academicYearName?: string | null;
   totalStudents: number;
   totalTeachers: number;
   totalStaff: number;
