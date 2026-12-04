@@ -117,12 +117,6 @@ export function AdminLibraryPage() {
         }
         actions={
           <div className="flex flex-wrap items-center gap-2">
-            <Link href="/academics/library" target="_blank" rel="noopener noreferrer">
-              <Button variant="outline" size="sm">
-                <ExternalLink className="w-4 h-4" />
-                {'পাবলিক গ্রন্থাগার'}
-              </Button>
-            </Link>
             {tab === 'catalog' ? (
               <Button
                 variant="primary"

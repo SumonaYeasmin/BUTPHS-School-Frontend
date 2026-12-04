@@ -4,76 +4,188 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useSearchParams } from '@/src/lib/navigation';
 import {
-  ArrowLeft,
-  ArrowRight,
-  Award,
-  BookOpen,
   Calendar,
+  CalendarDays,
+  CalendarOff,
   CheckCircle2,
-  Clock,
-  Download,
-  ExternalLink,
-  Eye,
-  FileText,
-  GraduationCap,
-  Layers,
-  Library,
-  MapPin,
-  MonitorPlay,
+  ChevronLeft,
+  ChevronRight,
+  Info,
+  LayoutGrid,
+  List,
   Printer,
   RotateCcw,
   Search,
-  ShieldCheck,
-  Users,
 } from 'lucide-react';
 import { useGetPublicWebsiteAcademicsQuery } from '@/src/store/api';
-import { formatDateLong, formatNumber, formatTime12h } from '@/src/lib/formatters';
-import { ErrorState,
+import { formatDateLong, formatNumber, formatYear } from '@/src/lib/formatters';
+import {
+  ErrorState,
   EmptyState,
-  InstitutionalArtwork,
   LoadingSkeleton,
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
-import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { getTodayWeekDay, PERIOD_META } from '@/src/lib/classRoutine';
-import { triggerPrint } from '@/src/lib/utils/cn';
+import { Button, Card, Input, SegmentedTabs, Select } from '@/src/components/ui/primitives';
+import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import {
   AcademicDocumentType,
   AcademicEventType,
-  ResourceType,
-  SubjectCategory,
-  WeekDay,
 } from '@/src/types/enums';
-import type { SyllabusExamTerm, SyllabusFile } from '@/src/types/entities';
+import type { AcademicEvent } from '@/src/types/entities';
 
 /* ────────────────────────────────────────────────────────────────────────── *
  * Helpers & Authentic Institutional Document Content
  * ────────────────────────────────────────────────────────────────────────── */
 
-function getWeekdayLabel(dateStr: string, locale: 'bn' | 'en'): string {
-  const d = new Date(dateStr);
-  if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('bn-BD', {
-    weekday: 'long',
-  }).format(d);
+const WEEKDAY_HEADERS_BN = ['রবি', 'সোম', 'মঙ্গল', 'বুধ', 'বৃহঃ', 'শুক্র', 'শনি'];
+
+function parseIsoParts(dateStr: string): [number, number, number] | null {
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  return [y, m, d];
 }
 
-function getMonthLabel(yearMonth: string, locale: 'bn' | 'en'): string {
+function toIsoDate(year: number, month: number, day: number): string {
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function getTodayIso(): string {
+  const now = new Date();
+  return toIsoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+function getWeekdayLabel(dateStr: string): string {
+  const parts = parseIsoParts(dateStr);
+  if (!parts) return '';
+  const [y, m, d] = parts;
+  return new Intl.DateTimeFormat('bn-BD', {
+    weekday: 'long',
+  }).format(new Date(y, m - 1, d));
+}
+
+function getMonthLabel(yearMonth: string): string {
   const [y, m] = yearMonth.split('-').map(Number);
   if (!y || !m) return yearMonth;
-  const d = new Date(y, m - 1, 1);
   return new Intl.DateTimeFormat('bn-BD', {
     month: 'long',
-  }).format(d);
+  }).format(new Date(y, m - 1, 1));
+}
+
+function getMonthYearLabel(yearMonth: string): string {
+  const [y] = yearMonth.split('-').map(Number);
+  if (!y) return getMonthLabel(yearMonth);
+  return `${getMonthLabel(yearMonth)} ${formatYear(String(y), 'bn')}`;
+}
+
+function shiftYearMonth(yearMonth: string, delta: number): string {
+  const [y, m] = yearMonth.split('-').map(Number);
+  if (!y || !m) return yearMonth;
+  const shifted = new Date(y, m - 1 + delta, 1);
+  return `${shifted.getFullYear()}-${String(shifted.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function getDaysDiff(fromIso: string, toIso: string): number {
+  const a = parseIsoParts(fromIso);
+  const b = parseIsoParts(toIso);
+  if (!a || !b) return 0;
+  const t1 = Date.UTC(a[0], a[1] - 1, a[2]);
+  const t2 = Date.UTC(b[0], b[1] - 1, b[2]);
+  return Math.round((t2 - t1) / 86400000);
 }
 
 function getDurationDays(start: string, end: string): number {
-  const s = new Date(start).getTime();
-  const e = new Date(end).getTime();
-  if (Number.isNaN(s) || Number.isNaN(e) || e < s) return 1;
-  return Math.round((e - s) / 86400000) + 1;
+  const diff = getDaysDiff(start, end);
+  return diff >= 0 ? diff + 1 : 1;
+}
+
+interface CalendarGridCell {
+  iso: string;
+  day: number;
+  inMonth: boolean;
+  dayOfWeek: number;
+}
+
+function buildCalendarCells(yearMonth: string): CalendarGridCell[] {
+  const [y, m] = yearMonth.split('-').map(Number);
+  if (!y || !m) return [];
+  const firstDayOfWeek = new Date(y, m - 1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const totalSlots = Math.ceil((firstDayOfWeek + daysInMonth) / 7) * 7;
+  const cells: CalendarGridCell[] = [];
+
+  for (let i = 0; i < totalSlots; i += 1) {
+    const cellDate = new Date(y, m - 1, 1 - firstDayOfWeek + i);
+    const cy = cellDate.getFullYear();
+    const cm = cellDate.getMonth() + 1;
+    const cd = cellDate.getDate();
+    cells.push({
+      iso: toIsoDate(cy, cm, cd),
+      day: cd,
+      inMonth: cy === y && cm === m,
+      dayOfWeek: cellDate.getDay(),
+    });
+  }
+  return cells;
+}
+
+const EVENT_TYPE_META: Record<
+  AcademicEventType,
+  {
+    labelBn: string;
+    badgeClass: string;
+    chipClass: string;
+    dotClass: string;
+  }
+> = {
+  [AcademicEventType.HOLIDAY]: {
+    labelBn: 'সরকারি ছুটি',
+    badgeClass: 'text-destructive bg-destructive/10 border-destructive/25',
+    chipClass: 'bg-destructive/10 text-destructive border-destructive/25',
+    dotClass: 'bg-destructive',
+  },
+  [AcademicEventType.EVENT]: {
+    labelBn: 'বিদ্যালয় অনুষ্ঠান',
+    badgeClass: 'text-primary bg-primary/10 border-primary/25',
+    chipClass: 'bg-primary/10 text-primary border-primary/25',
+    dotClass: 'bg-primary',
+  },
+  [AcademicEventType.ADMISSION]: {
+    labelBn: 'ভর্তি কার্যক্রম',
+    badgeClass: 'text-success bg-success/10 border-success/25',
+    chipClass: 'bg-success/10 text-success border-success/25',
+    dotClass: 'bg-success',
+  },
+  [AcademicEventType.OTHER]: {
+    labelBn: 'অন্যান্য',
+    badgeClass: 'text-muted-foreground bg-surface-muted border-border',
+    chipClass: 'bg-surface-muted text-foreground border-border',
+    dotClass: 'bg-muted-foreground',
+  },
+};
+
+function EventTypeBadge({ type }: { type: AcademicEventType }) {
+  const meta = EVENT_TYPE_META[type] ?? EVENT_TYPE_META[AcademicEventType.OTHER];
+  const Icon =
+    type === AcademicEventType.HOLIDAY
+      ? CalendarOff
+      : type === AcademicEventType.ADMISSION
+        ? CheckCircle2
+        : type === AcademicEventType.EVENT
+          ? Calendar
+          : Info;
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1.5 px-2.5 py-0.5 text-xs font-medium rounded-md border whitespace-nowrap shrink-0',
+        meta.badgeClass
+      )}
+    >
+      <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span>{meta.labelBn}</span>
+    </span>
+  );
 }
 
 interface StructuredDocSection {
@@ -205,50 +317,126 @@ const STRUCTURED_DOC_SECTIONS: Record<AcademicDocumentType, StructuredDocSection
 };
 
 /* ────────────────────────────────────────────────────────────────────────── *
- * 1. Academics Overview Page (`/academics`)
+ * Academic Calendar Page (`/academics/calendar`)
  * ────────────────────────────────────────────────────────────────────────── */
 
 export function PublicCalendarPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteAcademicsQuery();
+  const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [typeFilter, setTypeFilter] = useState<string>('ALL');
   const [monthFilter, setMonthFilter] = useState<string>('ALL');
+  const [navMonth, setNavMonth] = useState<string>('');
+  const [selectedDateIso, setSelectedDateIso] = useState<string>('');
   const [search, setSearch] = useState('');
 
-  const availableMonths = useMemo(() => {
+  const todayIso = getTodayIso();
+  const todayMonth = todayIso.slice(0, 7);
+
+  const activeYear = useMemo(() => {
+    if (!db) return undefined;
+    return db.academicYears.find((y) => y.isActive) ?? db.academicYears[0];
+  }, [db]);
+
+  const activeYearLabel = activeYear?.name ? formatYear(activeYear.name, 'bn') : '';
+
+  // Events scoped cleanly to active academic year when available
+  const yearEvents = useMemo(() => {
     if (!db) return [];
+    return [...db.academicEvents]
+      .filter((ev) => !activeYear || !ev.academicYearId || ev.academicYearId === activeYear.id)
+      .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  }, [db, activeYear]);
+
+  const availableMonths = useMemo(() => {
     return Array.from(
       new Set(
-        db.academicEvents
+        yearEvents
           .map((ev) => ev.startDate.slice(0, 7))
           .filter((ym) => ym.length === 7)
       )
     ).sort();
-  }, [db]);
+  }, [yearEvents]);
+
+  // Filtered by category tab + search (used for both Calendar Grid and List, with monthFilter applied to List)
+  const filteredByTypeAndSearch = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return yearEvents.filter((ev) => {
+      const typeOk = typeFilter === 'ALL' || ev.eventType === typeFilter;
+      const qOk =
+        !q ||
+        ev.title.toLowerCase().includes(q) ||
+        (ev.description ?? '').toLowerCase().includes(q);
+      return typeOk && qOk;
+    });
+  }, [yearEvents, typeFilter, search]);
 
   const sortedEvents = useMemo(() => {
-    if (!db) return [];
-    const q = search.trim().toLowerCase();
-    return [...db.academicEvents]
-      .sort((a, b) => a.startDate.localeCompare(b.startDate))
-      .filter((ev) => {
-        const typeOk = typeFilter === 'ALL' || ev.eventType === typeFilter;
-        const monthOk = monthFilter === 'ALL' || ev.startDate.slice(0, 7) === monthFilter;
-        const qOk =
-          !q ||
-          ev.title.toLowerCase().includes(q) ||
-          (ev.description ?? '').toLowerCase().includes(q);
-        return typeOk && monthOk && qOk;
-      });
-  }, [db, typeFilter, monthFilter, search]);
+    if (monthFilter === 'ALL') return filteredByTypeAndSearch;
+    return filteredByTypeAndSearch.filter((ev) => {
+      const startYm = ev.startDate.slice(0, 7);
+      const endYm = ev.endDate.slice(0, 7);
+      return startYm <= monthFilter && monthFilter <= endYm;
+    });
+  }, [filteredByTypeAndSearch, monthFilter]);
 
-  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
+  const ongoingEvent = useMemo(
+    () =>
+      yearEvents.find(
+        (ev) => ev.startDate.slice(0, 10) <= todayIso && todayIso <= ev.endDate.slice(0, 10)
+      ) ?? null,
+    [yearEvents, todayIso]
+  );
+
+  const nextUpcomingEvent = useMemo(
+    () => yearEvents.find((ev) => ev.startDate.slice(0, 10) > todayIso) ?? null,
+    [yearEvents, todayIso]
+  );
+
+  const highlightEvent = ongoingEvent ?? nextUpcomingEvent ?? null;
+
+  const focusedMonth = useMemo(() => {
+    if (monthFilter !== 'ALL') return monthFilter;
+    if (navMonth) return navMonth;
+    if (availableMonths.includes(todayMonth)) return todayMonth;
+    if (highlightEvent) return highlightEvent.startDate.slice(0, 7);
+    return availableMonths[0] ?? todayMonth;
+  }, [monthFilter, navMonth, availableMonths, todayMonth, highlightEvent]);
+
+  const calendarCells = useMemo(() => buildCalendarCells(focusedMonth), [focusedMonth]);
+
+  // Map each visible day ISO to events covering that date
+  const dayEventsMap = useMemo(() => {
+    const map = new Map<string, AcademicEvent[]>();
+    for (const cell of calendarCells) {
+      const matching = filteredByTypeAndSearch.filter((ev) => {
+        const s = ev.startDate.slice(0, 10);
+        const e = ev.endDate.slice(0, 10) || s;
+        return s <= cell.iso && cell.iso <= e;
+      });
+      if (matching.length > 0) {
+        map.set(cell.iso, matching);
+      }
+    }
+    return map;
+  }, [calendarCells, filteredByTypeAndSearch]);
+
+  const focusedMonthEvents = useMemo(() => {
+    return filteredByTypeAndSearch.filter((ev) => {
+      const s = ev.startDate.slice(0, 7);
+      const e = ev.endDate.slice(0, 7) || s;
+      return s <= focusedMonth && focusedMonth <= e;
+    });
+  }, [filteredByTypeAndSearch, focusedMonth]);
+
+  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton rows={6} /></div>;
   if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
 
   const counts = {
-    ALL: db.academicEvents.length,
-    [AcademicEventType.EVENT]: db.academicEvents.filter((e) => e.eventType === AcademicEventType.EVENT).length,
-    [AcademicEventType.HOLIDAY]: db.academicEvents.filter((e) => e.eventType === AcademicEventType.HOLIDAY).length,
-    [AcademicEventType.ADMISSION]: db.academicEvents.filter((e) => e.eventType === AcademicEventType.ADMISSION).length,
+    ALL: yearEvents.length,
+    [AcademicEventType.EVENT]: yearEvents.filter((e) => e.eventType === AcademicEventType.EVENT).length,
+    [AcademicEventType.HOLIDAY]: yearEvents.filter((e) => e.eventType === AcademicEventType.HOLIDAY).length,
+    [AcademicEventType.ADMISSION]: yearEvents.filter((e) => e.eventType === AcademicEventType.ADMISSION).length,
+    [AcademicEventType.OTHER]: yearEvents.filter((e) => e.eventType === AcademicEventType.OTHER).length,
   };
 
   const tabs = [
@@ -256,6 +444,9 @@ export function PublicCalendarPage() {
     { key: AcademicEventType.EVENT, label: 'পরীক্ষা ও অনুষ্ঠান', count: counts[AcademicEventType.EVENT] },
     { key: AcademicEventType.HOLIDAY, label: 'সরকারি ছুটি', count: counts[AcademicEventType.HOLIDAY] },
     { key: AcademicEventType.ADMISSION, label: 'ভর্তি কার্যক্রম', count: counts[AcademicEventType.ADMISSION] },
+    ...(counts[AcademicEventType.OTHER] > 0
+      ? [{ key: AcademicEventType.OTHER, label: 'অন্যান্য', count: counts[AcademicEventType.OTHER] }]
+      : []),
   ];
 
   const totalShownDays = sortedEvents.reduce(
@@ -267,15 +458,65 @@ export function PublicCalendarPage() {
   const resetFilters = () => {
     setTypeFilter('ALL');
     setMonthFilter('ALL');
+    setNavMonth('');
+    setSelectedDateIso('');
     setSearch('');
   };
 
+  const handleMonthDropdownChange = (nextMonth: string) => {
+    setMonthFilter(nextMonth);
+    setSelectedDateIso('');
+    if (nextMonth !== 'ALL') {
+      setNavMonth(nextMonth);
+    }
+  };
+
+  const handleStepMonth = (delta: number) => {
+    const nextYm = shiftYearMonth(focusedMonth, delta);
+    setNavMonth(nextYm);
+    setSelectedDateIso('');
+    if (monthFilter !== 'ALL') {
+      setMonthFilter(nextYm);
+    }
+  };
+
+  const handleJumpToday = () => {
+    setNavMonth(todayMonth);
+    setSelectedDateIso(todayIso);
+    if (monthFilter !== 'ALL') {
+      setMonthFilter('ALL');
+    }
+  };
+
+  const selectedDayEvents =
+    selectedDateIso && selectedDateIso.startsWith(focusedMonth)
+      ? dayEventsMap.get(selectedDateIso) ?? []
+      : [];
+  const showingSelectedDay = Boolean(selectedDateIso && selectedDateIso.startsWith(focusedMonth));
+  const panelEvents = showingSelectedDay ? selectedDayEvents : focusedMonthEvents;
+
+  const daysUntilHighlight = highlightEvent
+    ? getDaysDiff(todayIso, highlightEvent.startDate.slice(0, 10))
+    : 0;
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm no-print">
+        <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'হোম'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <Link href="/academics" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'একাডেমিক'}
+        </Link>
+        <span aria-hidden="true" className="text-muted-foreground">/</span>
+        <span className="text-foreground font-bold">{'একাডেমিক ক্যালেন্ডার'}</span>
+      </nav>
+
       <div className="no-print">
         <PageHeader
-          title={'একাডেমিক ক্যালেন্ডার ২০২৬'}
-          description={'২০২৬ শিক্ষাবর্ষের সকল সরকারি ছুটি, পরীক্ষা, ফলাফল প্রকাশ, জাতীয় দিবস এবং ভর্তি কার্যক্রমের কালানুক্রমিক তালিকা।'}
+          title={`একাডেমিক ক্যালেন্ডার ${activeYearLabel}`.trim()}
+          description={`${activeYearLabel ? `${activeYearLabel} শিক্ষাবর্ষের` : 'চলমান শিক্ষাবর্ষের'} সকল সরকারি ছুটি, পরীক্ষা, ফলাফল প্রকাশ, জাতীয় দিবস এবং ভর্তি কার্যক্রমের মাসিক ও কালানুক্রমিক সূচি।`}
           actions={
             <Button variant="outline" size="sm" onClick={triggerPrint} className="whitespace-nowrap">
               <Printer className="w-4 h-4" /> {'ক্যালেন্ডার প্রিন্ট করুন'}
@@ -293,33 +534,97 @@ export function PublicCalendarPage() {
               {db.schoolProfile.name}
             </h1>
             <p className="text-sm text-muted-foreground tabular-nums">
-              {`একাডেমিক ক্যালেন্ডার ২০২৬ · EIIN: ${db.schoolProfile.eiin} · ${db.schoolProfile.address}`}
+              {`একাডেমিক ক্যালেন্ডার ${activeYearLabel} · EIIN: ${db.schoolProfile.eiin} · ${db.schoolProfile.address}`}
             </p>
           </div>
         </div>
       </div>
 
-      {/* Filter Tabs, Month Selector & Search */}
+      {/* Upcoming / Ongoing Highlight Strip */}
+      {highlightEvent && (
+        <div className="no-print rounded-[var(--radius-lg)] border border-primary/20 bg-primary/[0.04] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <CalendarDays className="w-4 h-4" aria-hidden="true" />
+            </div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-primary">
+                  {ongoingEvent ? 'চলমান সূচি' : 'পরবর্তী আসন্ন সূচি'}
+                </span>
+                {!ongoingEvent && daysUntilHighlight > 0 && (
+                  <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-surface border border-border text-muted-foreground tabular-nums">
+                    {daysUntilHighlight === 1
+                      ? 'আগামীকাল'
+                      : `${formatNumber(daysUntilHighlight, 'bn')} দিন বাকি`}
+                  </span>
+                )}
+              </div>
+              <p className="text-sm font-semibold text-foreground truncate mt-0.5">
+                {highlightEvent.title}
+                <span className="font-normal text-muted-foreground">
+                  {` — ${formatDateLong(highlightEvent.startDate, 'bn')}`}
+                </span>
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="shrink-0 whitespace-nowrap self-start sm:self-center"
+            onClick={() => {
+              const ym = highlightEvent.startDate.slice(0, 7);
+              setViewMode('calendar');
+              setNavMonth(ym);
+              setMonthFilter('ALL');
+              setTypeFilter('ALL');
+              setSearch('');
+              setSelectedDateIso(highlightEvent.startDate.slice(0, 10));
+            }}
+          >
+            {'ক্যালেন্ডারে দেখুন'}
+          </Button>
+        </div>
+      )}
+
+      {/* View Mode Switcher, Category Tabs, Month Selector & Search */}
       <Card className="p-4 space-y-4 no-print">
-        <div className="flex flex-wrap items-center gap-2">
-          {tabs.map((tab) => (
-            <Button
-              key={tab.key}
-              type="button"
-              size="sm"
-              variant={typeFilter === tab.key ? 'primary' : 'outline'}
-              onClick={() => setTypeFilter(tab.key)}
-              className="whitespace-nowrap tabular-nums"
-            >
-              {tab.label} ({formatNumber(tab.count, 'bn')})
-            </Button>
-          ))}
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {tabs.map((tab) => (
+              <Button
+                key={tab.key}
+                type="button"
+                size="sm"
+                variant={typeFilter === tab.key ? 'primary' : 'outline'}
+                onClick={() => setTypeFilter(tab.key)}
+                className="whitespace-nowrap tabular-nums"
+              >
+                {tab.label} ({formatNumber(tab.count, 'bn')})
+              </Button>
+            ))}
+          </div>
+
+          <SegmentedTabs
+            value={viewMode}
+            onChange={(val) => setViewMode(val)}
+            activeTone="primary"
+            items={[
+              { value: 'calendar', label: 'মাসিক ক্যালেন্ডার' },
+              { value: 'list', label: 'তালিকা ভিউ' },
+            ]}
+          />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-1 border-t border-border">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center pt-3 border-t border-border">
           <div className="md:col-span-6 relative">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
+              id="calendar-search"
+              name="calendarSearch"
+              aria-label="অনুষ্ঠান বা ছুটির নাম খুঁজুন"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={'অনুষ্ঠান বা ছুটির নাম খুঁজুন...'}
@@ -327,18 +632,29 @@ export function PublicCalendarPage() {
             />
           </div>
           <div className="md:col-span-3">
-            <Select value={monthFilter} onChange={(e) => setMonthFilter(e.target.value)}>
-              <option value="ALL">{'সকল মাস (২০২৬)'}</option>
+            <Select
+              id="calendar-month"
+              name="calendarMonth"
+              aria-label="মাস নির্বাচন করুন"
+              value={monthFilter}
+              onChange={(e) => handleMonthDropdownChange(e.target.value)}
+            >
+              <option value="ALL">
+                {activeYearLabel ? `সকল মাস (${activeYearLabel})` : 'সকল মাস'}
+              </option>
               {availableMonths.map((ym) => (
                 <option key={ym} value={ym}>
-                  {getMonthLabel(ym, 'bn')}
+                  {getMonthLabel(ym)}
                 </option>
               ))}
             </Select>
           </div>
           <div className="md:col-span-3 flex items-center justify-between md:justify-end gap-2">
             <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">
-              {`${formatNumber(sortedEvents.length, 'bn')}টি সূচি`}
+              {`${formatNumber(
+                viewMode === 'calendar' ? focusedMonthEvents.length : sortedEvents.length,
+                'bn'
+              )}টি সূচি`}
             </span>
             {hasActiveFilter && (
               <Button type="button" variant="outline" size="sm" onClick={resetFilters} className="whitespace-nowrap">
@@ -349,106 +665,431 @@ export function PublicCalendarPage() {
         </div>
       </Card>
 
-      {/* Professional Institutional Calendar Table */}
-      {sortedEvents.length === 0 ? (
-        <EmptyState
-          title={'কোনো ক্যালেন্ডার সূচি পাওয়া যায়নি'}
-          description={'ধরন, মাস বা অনুসন্ধান শব্দ পরিবর্তন করে পুনরায় চেষ্টা করুন।'}
-          action={
-            <Button variant="outline" size="sm" onClick={resetFilters}>
-              <RotateCcw className="w-4 h-4" /> {'ফিল্টার রিসেট করুন'}
-            </Button>
-          }
-        />
-      ) : (
-        <Card className="overflow-hidden">
-          <div className="overflow-x-auto">
-            <table className="w-full text-base border-collapse min-w-[760px]">
-              <thead className="bg-surface-muted text-muted-foreground border-b border-border">
-                <tr>
-                  <th className="px-4 py-3.5 text-left font-semibold w-16">
-                    {'ক্রমিক'}
-                  </th>
-                  <th className="px-4 py-3.5 text-left font-semibold w-64">
-                    {'তারিখ ও বার'}
-                  </th>
-                  <th className="px-4 py-3.5 text-left font-semibold">
-                    {'কার্যক্রম / ছুটির বিবরণ'}
-                  </th>
-                  <th className="px-4 py-3.5 text-center font-semibold w-28">
-                    {'সময়কাল'}
-                  </th>
-                  <th className="px-4 py-3.5 text-left font-semibold w-40">
-                    {'ধরন'}
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {sortedEvents.map((ev, idx) => {
-                  const days = getDurationDays(ev.startDate, ev.endDate);
-                  const isMultiDay = ev.endDate !== ev.startDate;
-                  const startWeekday = getWeekdayLabel(ev.startDate, 'bn');
-                  const endWeekday = isMultiDay ? getWeekdayLabel(ev.endDate, 'bn') : '';
+      {/* Interactive Monthly Calendar Grid + Selected Month/Day Schedule */}
+      {viewMode === 'calendar' && (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start no-print">
+          <Card className="lg:col-span-8 p-4 sm:p-5 space-y-4">
+            {/* Month Navigator Header */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleStepMonth(-1)}
+                  aria-label="পূর্ববর্তী মাস"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </Button>
+                <h2 className="text-lg sm:text-xl font-bold text-foreground min-w-[155px] text-center">
+                  {getMonthYearLabel(focusedMonth)}
+                </h2>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleStepMonth(1)}
+                  aria-label="পরবর্তী মাস"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
 
-                  return (
-                    <tr key={ev.id} className="hover:bg-surface-muted/30 transition-colors">
-                      <td className="px-4 py-4 align-top font-mono text-sm font-semibold text-muted-foreground tabular-nums">
-                        {formatNumber(idx + 1, 'bn').padStart(2, '০')}
-                      </td>
+              <div className="flex items-center gap-2">
+                {focusedMonth !== todayMonth && (
+                  <Button type="button" variant="outline" size="sm" onClick={handleJumpToday}>
+                    {'চলতি মাস'}
+                  </Button>
+                )}
+                {availableMonths.length > 0 && (
+                  <span className="text-xs text-muted-foreground hidden sm:inline">
+                    {`এই মাসে ${formatNumber(focusedMonthEvents.length, 'bn')}টি সূচি`}
+                  </span>
+                )}
+              </div>
+            </div>
 
-                      <td className="px-4 py-4 align-top tabular-nums">
-                        <p className="font-semibold text-foreground whitespace-nowrap">
-                          {formatDateLong(ev.startDate, 'bn')}
-                          {isMultiDay && ` – ${formatDateLong(ev.endDate, 'bn')}`}
-                        </p>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {isMultiDay ? `${startWeekday} – ${endWeekday}` : startWeekday}
-                        </p>
-                      </td>
+            {/* 7-Column Weekday Header */}
+            <div className="grid grid-cols-7 border-t border-l border-border rounded-t-[var(--radius)] overflow-hidden bg-surface-muted/70">
+              {WEEKDAY_HEADERS_BN.map((wd, idx) => {
+                const isWeekend = idx === 5 || idx === 6;
+                return (
+                  <div
+                    key={wd}
+                    className={cn(
+                      'py-2.5 text-center text-xs sm:text-sm font-semibold border-r border-b border-border',
+                      isWeekend ? 'text-destructive/85' : 'text-muted-foreground'
+                    )}
+                  >
+                    {wd}
+                  </div>
+                );
+              })}
+            </div>
 
-                      <td className="px-4 py-4 align-top">
-                        <p className="font-semibold text-foreground text-base leading-snug">
-                          {ev.title}
-                        </p>
-                        {ev.description && (
-                          <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                            {ev.description}
-                          </p>
+            {/* Day Matrix */}
+            <div className="-mt-4 grid grid-cols-7 border-l border-border rounded-b-[var(--radius)] overflow-hidden">
+              {calendarCells.map((cell) => {
+                const events = cell.inMonth ? dayEventsMap.get(cell.iso) ?? [] : [];
+                const startingEvents = events.filter((ev) => {
+                  const s = ev.startDate.slice(0, 10);
+                  return s === cell.iso || (cell.day === 1 && s < cell.iso);
+                });
+                const continuingEvents = events.filter((ev) => {
+                  const s = ev.startDate.slice(0, 10);
+                  return s < cell.iso && cell.day !== 1;
+                });
+                const isToday = cell.iso === todayIso;
+                const isSelected = cell.iso === selectedDateIso && cell.inMonth;
+                const isWeekend = cell.dayOfWeek === 5 || cell.dayOfWeek === 6;
+
+                return (
+                  <button
+                    key={cell.iso}
+                    type="button"
+                    disabled={!cell.inMonth}
+                    title={
+                      events.length > 0
+                        ? events.map((ev) => ev.title).join(' · ')
+                        : undefined
+                    }
+                    onClick={() =>
+                      setSelectedDateIso((prev) => (prev === cell.iso ? '' : cell.iso))
+                    }
+                    className={cn(
+                      'min-h-[74px] sm:min-h-[96px] p-1.5 sm:p-2 border-r border-b border-border text-left flex flex-col gap-1 transition-colors relative',
+                      !cell.inMonth
+                        ? 'bg-surface-muted/35 text-muted-foreground/40 cursor-default'
+                        : isSelected
+                          ? 'bg-primary/[0.08] ring-1 ring-inset ring-primary cursor-pointer'
+                          : isToday
+                            ? 'bg-primary/[0.04] hover:bg-primary/[0.07] cursor-pointer'
+                            : isWeekend
+                              ? 'bg-surface-muted/20 hover:bg-surface-muted/50 cursor-pointer'
+                              : 'bg-surface hover:bg-surface-muted/40 cursor-pointer'
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span
+                        className={cn(
+                          'inline-flex items-center justify-center w-6 h-6 text-xs sm:text-sm font-semibold rounded-full tabular-nums',
+                          isToday
+                            ? 'bg-primary text-primary-foreground'
+                            : cell.inMonth && isWeekend
+                              ? 'text-destructive/90'
+                              : cell.inMonth
+                                ? 'text-foreground'
+                                : 'text-muted-foreground/40'
                         )}
-                      </td>
-
-                      <td className="px-4 py-4 align-top text-center tabular-nums whitespace-nowrap">
-                        <span className="inline-block text-sm font-semibold px-2.5 py-1 rounded-[var(--radius)] border border-border bg-surface-muted/60 text-foreground">
-                          {days > 1
-                            ? `${formatNumber(days, 'bn')} দিন`
-                            : '১ দিন'}
+                      >
+                        {formatNumber(cell.day, 'bn')}
+                      </span>
+                      {events.length > 0 && (
+                        <span className="sm:hidden inline-flex gap-0.5">
+                          {events.slice(0, 3).map((ev) => (
+                            <span
+                              key={ev.id}
+                              className={cn(
+                                'w-1.5 h-1.5 rounded-full',
+                                (EVENT_TYPE_META[ev.eventType] ?? EVENT_TYPE_META[AcademicEventType.OTHER]).dotClass
+                              )}
+                            />
+                          ))}
                         </span>
-                      </td>
+                      )}
+                    </div>
 
-                      <td className="px-4 py-4 align-top whitespace-nowrap">
-                        <StatusBadge enumName="AcademicEventType" value={ev.eventType} />
-                      </td>
-                    </tr>
+                    {/* Desktop/Tablet: Full title on start/first visible day, clean dots for continuing multi-day dates */}
+                    <div className="hidden sm:flex flex-col gap-1 overflow-hidden">
+                      {startingEvents.slice(0, 2).map((ev) => {
+                        const meta =
+                          EVENT_TYPE_META[ev.eventType] ?? EVENT_TYPE_META[AcademicEventType.OTHER];
+                        return (
+                          <span
+                            key={ev.id}
+                            title={ev.title}
+                            className={cn(
+                              'block w-full truncate text-[11px] font-medium px-1.5 py-0.5 rounded border leading-tight',
+                              meta.chipClass
+                            )}
+                          >
+                            {ev.title}
+                          </span>
+                        );
+                      })}
+                      {startingEvents.length > 2 && (
+                        <span className="text-[11px] font-medium text-muted-foreground pl-1">
+                          {`+${formatNumber(startingEvents.length - 2, 'bn')} আরও`}
+                        </span>
+                      )}
+                      {continuingEvents.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1 pt-0.5 pl-0.5">
+                          {continuingEvents.slice(0, 4).map((ev) => {
+                            const meta =
+                              EVENT_TYPE_META[ev.eventType] ?? EVENT_TYPE_META[AcademicEventType.OTHER];
+                            return (
+                              <span
+                                key={ev.id}
+                                title={ev.title}
+                                className={cn('w-2 h-2 rounded-full', meta.dotClass)}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Color Legend */}
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-4">
+                {Object.entries(EVENT_TYPE_META).map(([key, meta]) => (
+                  <span key={key} className="inline-flex items-center gap-1.5">
+                    <span className={cn('w-2.5 h-2.5 rounded-full', meta.dotClass)} />
+                    <span>{meta.labelBn}</span>
+                  </span>
+                ))}
+              </div>
+              <span>{'রঙিন ডট = চলমান সূচি · শুক্র ও শনি সাপ্তাহিক ছুটি'}</span>
+            </div>
+          </Card>
+
+          {/* Right Panel: Selected Day or Focused Month Event Details */}
+          <Card className="lg:col-span-4 p-4 sm:p-5 space-y-4">
+            <div className="flex items-start justify-between gap-2 pb-3 border-b border-border">
+              <div>
+                <h3 className="text-base font-bold text-foreground">
+                  {showingSelectedDay
+                    ? formatDateLong(selectedDateIso, 'bn')
+                    : `${getMonthYearLabel(focusedMonth)}-এর সূচি`}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {showingSelectedDay
+                    ? `${getWeekdayLabel(selectedDateIso)} · ${formatNumber(panelEvents.length, 'bn')}টি সূচি`
+                    : `${formatNumber(focusedMonthEvents.length, 'bn')}টি তালিকাভুক্ত কার্যক্রম ও ছুটি`}
+                </p>
+              </div>
+              {showingSelectedDay && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedDateIso('')}
+                  className="text-xs shrink-0"
+                >
+                  {'পুরো মাস'}
+                </Button>
+              )}
+            </div>
+
+            {panelEvents.length === 0 ? (
+              <div className="py-8 text-center space-y-3">
+                <p className="text-sm font-medium text-foreground">
+                  {showingSelectedDay
+                    ? 'নির্বাচিত তারিখে কোনো সূচি নেই'
+                    : 'এই মাসে কোনো সূচি পাওয়া যায়নি'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {availableMonths.length > 0
+                    ? 'অন্যান্য মাসের সূচি দেখতে নিচের শর্টকাট অথবা তালিকা ভিউ ব্যবহার করুন।'
+                    : 'ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।'}
+                </p>
+                {availableMonths.length > 0 && (
+                  <div className="flex flex-wrap justify-center gap-1.5 pt-1">
+                    {availableMonths.slice(0, 6).map((ym) => (
+                      <Button
+                        key={ym}
+                        type="button"
+                        variant={ym === focusedMonth ? 'primary' : 'outline'}
+                        size="sm"
+                        onClick={() => {
+                          setNavMonth(ym);
+                          setSelectedDateIso('');
+                          if (monthFilter !== 'ALL') setMonthFilter(ym);
+                        }}
+                        className="text-xs"
+                      >
+                        {getMonthLabel(ym)}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+                {panelEvents.map((ev) => {
+                  const days = getDurationDays(ev.startDate, ev.endDate);
+                  const isMultiDay = ev.endDate.slice(0, 10) !== ev.startDate.slice(0, 10);
+                  return (
+                    <div
+                      key={ev.id}
+                      className="p-3.5 rounded-[var(--radius)] border border-border bg-surface-muted/25 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <EventTypeBadge type={ev.eventType} />
+                        <span className="text-xs font-semibold text-muted-foreground tabular-nums">
+                          {days > 1 ? `${formatNumber(days, 'bn')} দিন` : '১ দিন'}
+                        </span>
+                      </div>
+                      <h4 className="text-sm font-bold text-foreground leading-snug">
+                        {ev.title}
+                      </h4>
+                      <p className="text-xs font-medium text-primary tabular-nums">
+                        {formatDateLong(ev.startDate, 'bn')}
+                        {isMultiDay && ` – ${formatDateLong(ev.endDate, 'bn')}`}
+                        {' · '}
+                        {isMultiDay
+                          ? `${getWeekdayLabel(ev.startDate)} – ${getWeekdayLabel(ev.endDate)}`
+                          : getWeekdayLabel(ev.startDate)}
+                      </p>
+                      {ev.description && (
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          {ev.description}
+                        </p>
+                      )}
+                    </div>
                   );
                 })}
-              </tbody>
-              <tfoot className="bg-surface-muted/50 border-t border-border">
-                <tr>
-                  <td colSpan={3} className="px-4 py-3 text-sm font-medium text-muted-foreground">
-                    {`মোট তালিকাভুক্ত সূচি: ${formatNumber(sortedEvents.length, 'bn')}টি`}
-                  </td>
-                  <td className="px-4 py-3 text-center text-sm font-semibold text-foreground tabular-nums whitespace-nowrap">
-                    {`${formatNumber(totalShownDays, 'bn')} দিন`}
-                  </td>
-                  <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
-                    {'শিক্ষাবর্ষ ২০২৬'}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        </Card>
+              </div>
+            )}
+
+            <div className="pt-2 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
+              <span className="inline-flex items-center gap-1">
+                <LayoutGrid className="w-3.5 h-3.5" aria-hidden="true" /> {'তারিখে ক্লিক করে বিস্তারিত দেখুন'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className="inline-flex items-center gap-1 text-primary font-medium hover:underline cursor-pointer"
+              >
+                <List className="w-3.5 h-3.5" aria-hidden="true" /> {'পূর্ণ তালিকা'}
+              </button>
+            </div>
+          </Card>
+        </div>
       )}
+
+      {/* Chronological Institutional Table (Interactive List View & Official Print View) */}
+      <div className={cn(viewMode === 'list' ? 'block' : 'hidden print:block')}>
+        {sortedEvents.length === 0 ? (
+          <EmptyState
+            title={'কোনো ক্যালেন্ডার সূচি পাওয়া যায়নি'}
+            description={'ধরন, মাস বা অনুসন্ধান শব্দ পরিবর্তন করে পুনরায় চেষ্টা করুন।'}
+            action={
+              <Button variant="outline" size="sm" onClick={resetFilters}>
+                <RotateCcw className="w-4 h-4" /> {'ফিল্টার রিসেট করুন'}
+              </Button>
+            }
+          />
+        ) : (
+          <Card className="overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-base border-collapse min-w-[760px]">
+                <thead className="bg-surface-muted text-muted-foreground border-b border-border">
+                  <tr>
+                    <th className="px-4 py-3.5 text-left font-semibold w-16">
+                      {'ক্রমিক'}
+                    </th>
+                    <th className="px-4 py-3.5 text-left font-semibold w-64">
+                      {'তারিখ ও বার'}
+                    </th>
+                    <th className="px-4 py-3.5 text-left font-semibold">
+                      {'কার্যক্রম / ছুটির বিবরণ'}
+                    </th>
+                    <th className="px-4 py-3.5 text-center font-semibold w-28">
+                      {'সময়কাল'}
+                    </th>
+                    <th className="px-4 py-3.5 text-left font-semibold w-40">
+                      {'ধরন'}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {sortedEvents.map((ev, idx) => {
+                    const days = getDurationDays(ev.startDate, ev.endDate);
+                    const startIso = ev.startDate.slice(0, 10);
+                    const endIso = ev.endDate.slice(0, 10) || startIso;
+                    const isMultiDay = endIso !== startIso;
+                    const isOngoing = startIso <= todayIso && todayIso <= endIso;
+                    const startWeekday = getWeekdayLabel(ev.startDate);
+                    const endWeekday = isMultiDay ? getWeekdayLabel(ev.endDate) : '';
+
+                    return (
+                      <tr
+                        key={ev.id}
+                        className={cn(
+                          'hover:bg-surface-muted/30 transition-colors',
+                          isOngoing && 'bg-primary/[0.03]'
+                        )}
+                      >
+                        <td className="px-4 py-4 align-top font-mono text-sm font-semibold text-muted-foreground tabular-nums">
+                          {formatNumber(idx + 1, 'bn').padStart(2, '০')}
+                        </td>
+
+                        <td className="px-4 py-4 align-top tabular-nums">
+                          <p className="font-semibold text-foreground whitespace-nowrap">
+                            {formatDateLong(ev.startDate, 'bn')}
+                            {isMultiDay && ` – ${formatDateLong(ev.endDate, 'bn')}`}
+                          </p>
+                          <p className="text-sm text-muted-foreground mt-1">
+                            {isMultiDay ? `${startWeekday} – ${endWeekday}` : startWeekday}
+                          </p>
+                        </td>
+
+                        <td className="px-4 py-4 align-top">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <p className="font-semibold text-foreground text-base leading-snug">
+                              {ev.title}
+                            </p>
+                            {isOngoing && (
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                                {'চলমান'}
+                              </span>
+                            )}
+                          </div>
+                          {ev.description && (
+                            <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                              {ev.description}
+                            </p>
+                          )}
+                        </td>
+
+                        <td className="px-4 py-4 align-top text-center tabular-nums whitespace-nowrap">
+                          <span className="inline-block text-sm font-semibold px-2.5 py-1 rounded-[var(--radius)] border border-border bg-surface-muted/60 text-foreground">
+                            {days > 1
+                              ? `${formatNumber(days, 'bn')} দিন`
+                              : '১ দিন'}
+                          </span>
+                        </td>
+
+                        <td className="px-4 py-4 align-top whitespace-nowrap">
+                          <EventTypeBadge type={ev.eventType} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="bg-surface-muted/50 border-t border-border">
+                  <tr>
+                    <td colSpan={3} className="px-4 py-3 text-sm font-medium text-muted-foreground">
+                      {`মোট তালিকাভুক্ত সূচি: ${formatNumber(sortedEvents.length, 'bn')}টি`}
+                    </td>
+                    <td className="px-4 py-3 text-center text-sm font-semibold text-foreground tabular-nums whitespace-nowrap">
+                      {`${formatNumber(totalShownDays, 'bn')} দিন`}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-muted-foreground whitespace-nowrap">
+                      {activeYearLabel ? `শিক্ষাবর্ষ ${activeYearLabel}` : 'চলমান শিক্ষাবর্ষ'}
+                    </td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   );
 }

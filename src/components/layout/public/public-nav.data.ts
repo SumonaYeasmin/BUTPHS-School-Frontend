@@ -199,14 +199,6 @@ export const PUBLIC_NAV: NavGroup[] = [
         icon: MonitorPlay,
       },
       {
-        labelBn: 'গ্রন্থাগার',
-        labelEn: 'Library',
-        descBn: 'সমৃদ্ধ বইয়ের তালিকা ও পাঠাগার',
-        descEn: 'Book catalog & reading room',
-        to: '/academics/library',
-        icon: Library,
-      },
-      {
         labelBn: 'অনলাইন ফলাফল',
         labelEn: 'Public Results',
         descBn: 'রোল ও শ্রেণি দিয়ে তাৎক্ষণিক ফলাফল',

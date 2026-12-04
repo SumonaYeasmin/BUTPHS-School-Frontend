@@ -4,7 +4,6 @@ import {
   PublicClassDetailPage,
   PublicClassesPage,
   PublicExaminationPage,
-  PublicLibraryPage,
   PublicResourcesPage,
   PublicRoutinesPage,
   PublicSubjectsPage,

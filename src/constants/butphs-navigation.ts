@@ -24,6 +24,9 @@ export type NavIconKey =
   | 'sportsclub'
   | 'debate'
   | 'culturalclub'
+  | 'science'
+  | 'tree'
+  | 'nationalday'
   | 'magazine'
   | 'wallmag'
   | 'journal'
@@ -171,6 +174,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'routine',
       },
       {
+        label: 'Exam Routine',
+        labelBn: 'পরীক্ষার রুটিন',
+        href: '/academics/examination',
+        description: 'চলমান ও আসন্ন পরীক্ষার সময়সূচি ও কক্ষ নম্বর',
+        icon: 'calendar',
+      },
+      {
         label: 'Syllabus',
         labelBn: 'পাঠ্যসূচি ও সিলেবাস',
         href: '/academics/syllabus',
@@ -192,13 +202,6 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'calendar',
       },
       {
-        label: 'School Library',
-        labelBn: 'গ্রন্থাগার (লাইব্রেরি)',
-        href: '/academics/library',
-        description: '৩,৫০০+ বইয়ের ডিজিটাল তালিকা ও অনুসন্ধান',
-        icon: 'library',
-      },
-      {
         label: 'Digital Education',
         labelBn: 'ডিজিটাল শিক্ষা',
         href: '/digital-learning',
@@ -216,65 +219,58 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
   },
   {
     id: 'activities',
-    label: 'Co-Curricular',
-    labelBn: 'সহশিক্ষা',
-    taglineBn: 'ক্রীড়া, সংস্কৃতি, স্কাউট ও শিক্ষার্থী ক্লাব',
+    label: 'Co-Curriculum',
+    labelBn: 'কো-কারিকুলাম',
+    taglineBn: 'ক্রীড়া, বিতর্ক, বিজ্ঞান, সংস্কৃতি ও সমাজসেবা কার্যক্রম',
     children: [
       {
-        label: 'Sports & Athletics',
-        labelBn: 'বার্ষিক খেলাধুলা',
+        label: 'Annual Sports Competition',
+        labelBn: 'বার্ষিক ক্রীড়া প্রতিযোগিতা',
         href: '/activities/sports',
-        description: 'আন্তঃহাউস ক্রীড়া ও অ্যাথলেটিক্স',
+        description: 'আন্তঃহাউস ক্রীড়া, ফুটবল, ক্রিকেট ও অ্যাথলেটিক্স',
         icon: 'sports',
+      },
+      {
+        label: 'Debate Competition',
+        labelBn: 'বিতর্ক প্রতিযোগিতা',
+        href: '/activities/debate',
+        description: 'বাংলা ও ইংরেজি বিতর্ক এবং উপস্থিত বক্তৃতা',
+        icon: 'debate',
+      },
+      {
+        label: 'Science Fair',
+        labelBn: 'বিজ্ঞান মেলা',
+        href: '/activities/science-fair',
+        description: 'বার্ষিক বিজ্ঞান প্রদর্শনী ও উদ্ভাবনী প্রকল্প',
+        icon: 'science',
       },
       {
         label: 'Cultural Programs',
         labelBn: 'সাংস্কৃতিক অনুষ্ঠান',
         href: '/activities/cultural-programs',
-        description: 'জাতীয় দিবস, সংগীত ও নাট্যচর্চা',
+        description: 'সংগীত, আবৃত্তি, নাট্যচর্চা ও বার্ষিক সাংস্কৃতিক পর্ব',
         icon: 'cultural',
       },
       {
-        label: 'Bangladesh Scouts',
-        labelBn: 'স্কাউট দল',
-        href: '/activities/scout',
-        description: 'সেবা, শৃঙ্খলা ও নেতৃত্ব প্রশিক্ষণ',
+        label: 'Scouts & Girl Guides',
+        labelBn: 'স্কাউট ও গার্লস গাইড',
+        href: '/activities/scout-girls-guide',
+        description: 'শৃঙ্খলা, সেবা, ক্যাম্পিং ও নেতৃত্ব প্রশিক্ষণ',
         icon: 'scout',
       },
       {
-        label: 'Girls Guide',
-        labelBn: 'গার্লস গাইড',
-        href: '/activities/girls-guide',
-        description: 'আত্মনির্ভরতা ও সামাজিক কার্যক্রম',
-        icon: 'girlsguide',
+        label: 'Tree Plantation Program',
+        labelBn: 'বৃক্ষরোপণ কর্মসূচি',
+        href: '/activities/tree-plantation',
+        description: 'সবুজ ক্যাম্পাস ও পরিবেশ সংরক্ষণ উদ্যোগ',
+        icon: 'tree',
       },
       {
-        label: 'Educational Tours',
-        labelBn: 'শিক্ষা সফর',
-        href: '/activities/educational-tours',
-        description: 'ঐতিহাসিক ও বিজ্ঞানভিত্তিক ভ্রমণ',
-        icon: 'tour',
-      },
-      {
-        label: 'Sports Club',
-        labelBn: 'ক্রীড়া ক্লাব',
-        href: '/clubs/sports',
-        description: 'ফুটবল, ক্রিকেট ও ব্যাডমিন্টন অনুশীলন',
-        icon: 'sportsclub',
-      },
-      {
-        label: 'Debate & Speech Club',
-        labelBn: 'বিতর্ক ও বক্তৃতা ক্লাব',
-        href: '/clubs/debate-speech',
-        description: 'উপজেলা ও জেলা পর্যায়ের বিতর্ক চর্চা',
-        icon: 'debate',
-      },
-      {
-        label: 'Cultural Club',
-        labelBn: 'সাংস্কৃতিক ক্লাব',
-        href: '/clubs/cultural',
-        description: 'আবৃত্তি, চিত্রাঙ্কন ও সংগীত দল',
-        icon: 'culturalclub',
+        label: 'National Day Celebration',
+        labelBn: 'জাতীয় দিবস উদযাপন',
+        href: '/activities/national-days',
+        description: '২১ ফেব্রুয়ারি, ২৬ মার্চ, ১৬ ডিসেম্বর ও বাংলা নববর্ষ',
+        icon: 'nationalday',
       },
     ],
   },

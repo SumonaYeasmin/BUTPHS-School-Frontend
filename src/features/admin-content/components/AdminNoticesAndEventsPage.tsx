@@ -54,8 +54,35 @@ import {
   Switch,
   Textarea,
 } from '@/src/components/ui/primitives';
-import { LibraryDistributionType, NoticeAudience, NoticeStatus, ResourceType } from '@/src/types/enums';
+import { EventCategoryType, LibraryDistributionType, NoticeAudience, NoticeStatus, ResourceType } from '@/src/types/enums';
 import type { Notice } from '@/src/types/entities';
+
+const CORE_COCURRICULAR_CATEGORIES: Array<{
+  type: EventCategoryType;
+  name: string;
+  description: string;
+}> = [
+  {
+    type: EventCategoryType.SPORTS,
+    name: 'বার্ষিক ক্রীড়া প্রতিযোগিতা',
+    description: 'অ্যাথলেটিক্স, ফুটবল, ক্রিকেট ও আন্তঃহাউস ক্রীড়া প্রতিযোগিতা',
+  },
+  {
+    type: EventCategoryType.DEBATE,
+    name: 'বিতর্ক প্রতিযোগিতা',
+    description: 'বাংলা ও ইংরেজি বিতর্ক এবং উপস্থিত বক্তৃতা প্রতিযোগিতা',
+  },
+  {
+    type: EventCategoryType.SCIENCE_FAIR,
+    name: 'বিজ্ঞান মেলা',
+    description: 'শিক্ষার্থীদের বিজ্ঞান প্রদর্শনী ও উদ্ভাবনী প্রকল্প',
+  },
+  {
+    type: EventCategoryType.CULTURAL,
+    name: 'সাংস্কৃতিক অনুষ্ঠান',
+    description: 'সংগীত, আবৃত্তি, নাট্যচর্চা ও বার্ষিক সাংস্কৃতিক অনুষ্ঠান',
+  },
+];
 
 const toDateInput = (value?: string | null) => (value ? String(value).slice(0, 10) : '');
 
@@ -90,6 +117,7 @@ export function AdminNoticesAndEventsPage({
     venue: '',
     image: '',
     startDate: '2026-12-16',
+    endDate: '',
     categoryId: '',
     isPublished: true,
   });
@@ -319,6 +347,7 @@ export function AdminNoticesAndEventsPage({
                     venue: '',
                     image: '',
                     startDate: '2026-12-16',
+                    endDate: '',
                     categoryId: db?.eventCategories[0]?.id ?? '',
                     isPublished: true,
                   });
@@ -613,55 +642,132 @@ export function AdminNoticesAndEventsPage({
         </Card>
       )}
 
-      {tab === 'events' && (
-        <Card className="divide-y divide-border">
-          {db?.events?.map((ev) => (
-            <div key={ev.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0 flex-1">
-                <p className="text-base font-bold text-foreground">{ev.title}</p>
-                <p className="text-sm text-muted-foreground tabular-nums">{formatDateShort(ev.startDate, 'bn')}</p>
-                {ev.description && <p className="text-sm text-muted-foreground line-clamp-1 mt-0.5">{ev.description}</p>}
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <Switch
-                  checked={ev.isPublished}
-                  onChange={() => toggleCms({ collection: 'events', id: ev.id, field: 'isPublished' })}
-                  label={ev.isPublished ? 'প্রকাশিত' : 'খসড়া'}
-                />
+      {tab === 'events' && (() => {
+        const existingTypes = new Set((db?.eventCategories ?? []).map((c) => c.type));
+        const missingCategories = CORE_COCURRICULAR_CATEGORIES.filter((c) => !existingTypes.has(c.type));
+        return (
+          <div className="space-y-4">
+            {missingCategories.length > 0 && (
+              <Card className="p-4 border-primary/25 bg-primary/[0.04] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-sm font-bold text-foreground">
+                    {'কো-কারিকুলামের বাকি ক্যাটাগরি ডাটাবেজে যুক্ত করুন'}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {`অনুপস্থিত ক্যাটাগরি: ${missingCategories.map((c) => c.name).join(', ')}`}
+                  </p>
+                </div>
                 <Button
-                  variant="outline"
+                  type="button"
                   size="sm"
-                  onClick={() => {
-                    setEventForm({
-                      id: ev.id,
-                      title: ev.title,
-                      description: ev.description ?? '',
-                      venue: ev.venue ?? '',
-                      image: ev.image ?? '',
-                      startDate: toDateInput(ev.startDate),
-                      categoryId: ev.categoryId,
-                      isPublished: ev.isPublished,
-                    });
-                    setEventModalOpen(true);
-                  }}
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
+                  variant="primary"
+                  disabled={savingCms}
+                  className="shrink-0 whitespace-nowrap"
                   onClick={async () => {
-                    await deleteCms({ collection: 'events', id: ev.id }).unwrap();
-                    toast.success('অনুষ্ঠান মুছে ফেলা হয়েছে।');
+                    try {
+                      for (const cat of missingCategories) {
+                        await upsertCms({
+                          collection: 'eventCategories',
+                          item: {
+                            name: cat.name,
+                            type: cat.type,
+                            description: cat.description,
+                          },
+                        }).unwrap();
+                      }
+                      toast.success('কো-কারিকুলাম ক্যাটাগরিগুলো যুক্ত করা হয়েছে।');
+                    } catch (error) {
+                      toast.error((error as { message?: string }).message ?? 'ক্যাটাগরি যুক্ত করা যায়নি।');
+                    }
                   }}
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                  <Plus className="w-4 h-4" /> {'ক্যাটাগরি প্রস্তুত করুন'}
                 </Button>
-              </div>
-            </div>
-          ))}
-        </Card>
-      )}
+              </Card>
+            )}
+
+            <Card className="divide-y divide-border">
+              {(!db?.events || db.events.length === 0) && (
+                <div className="p-6 text-center text-sm text-muted-foreground">
+                  {'এখনো কোনো অনুষ্ঠান যুক্ত করা হয়নি। ওপরের "নতুন অনুষ্ঠান যুক্ত" বাটনে ক্লিক করুন।'}
+                </div>
+              )}
+              {db?.events?.map((ev) => {
+                const cat = db.eventCategories.find((c) => c.id === ev.categoryId);
+                return (
+                  <div key={ev.id} className="p-4 flex flex-wrap items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      {ev.image && (
+                        <img
+                          src={resolveMediaUrl(ev.image)}
+                          alt={ev.title}
+                          referrerPolicy="no-referrer"
+                          className="w-14 h-12 rounded-[var(--radius)] object-cover border border-border shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-base font-bold text-foreground">{ev.title}</p>
+                          {cat && (
+                            <span className="px-2 py-0.5 rounded-md text-xs font-semibold bg-primary/10 text-primary">
+                              {cat.name}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
+                          {formatDateShort(ev.startDate, 'bn')}
+                          {ev.endDate && ev.endDate.slice(0, 10) !== ev.startDate.slice(0, 10)
+                            ? ` – ${formatDateShort(ev.endDate, 'bn')}`
+                            : ''}
+                          {ev.venue ? ` · ${ev.venue}` : ''}
+                        </p>
+                        {ev.description && <p className="text-sm text-muted-foreground line-clamp-1 mt-0.5">{ev.description}</p>}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Switch
+                        checked={ev.isPublished}
+                        onChange={() => toggleCms({ collection: 'events', id: ev.id, field: 'isPublished' })}
+                        label={ev.isPublished ? 'প্রকাশিত' : 'খসড়া'}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEventForm({
+                            id: ev.id,
+                            title: ev.title,
+                            description: ev.description ?? '',
+                            venue: ev.venue ?? '',
+                            image: ev.image ?? '',
+                            startDate: toDateInput(ev.startDate),
+                            endDate: toDateInput(ev.endDate),
+                            categoryId: ev.categoryId,
+                            isPublished: ev.isPublished,
+                          });
+                          setEventModalOpen(true);
+                        }}
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={async () => {
+                          await deleteCms({ collection: 'events', id: ev.id }).unwrap();
+                          toast.success('অনুষ্ঠান মুছে ফেলা হয়েছে।');
+                        }}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </Card>
+          </div>
+        );
+      })()}
 
       {tab === 'careers' && (
         <Card className="divide-y divide-border">
@@ -813,6 +919,7 @@ export function AdminNoticesAndEventsPage({
                 venue: eventForm.venue.trim() || null,
                 image: eventForm.image.trim() || null,
                 startDate: eventForm.startDate,
+                endDate: eventForm.endDate || null,
                 categoryId: eventForm.categoryId || db?.eventCategories[0]?.id || undefined,
                 isPublished: eventForm.isPublished,
               },
@@ -825,9 +932,12 @@ export function AdminNoticesAndEventsPage({
           <FormField label={'অনুষ্ঠানের শিরোনাম'} required>
             <Input placeholder="অনুষ্ঠানের শিরোনাম লিখুন" value={eventForm.title} onChange={(e) => setEventForm({ ...eventForm, title: e.target.value })} />
           </FormField>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <FormField label={'তারিখ'} required>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <FormField label={'শুরুর তারিখ'} required>
               <Input type="date" value={eventForm.startDate} onChange={(e) => setEventForm({ ...eventForm, startDate: e.target.value })} />
+            </FormField>
+            <FormField label={'শেষ তারিখ (ঐচ্ছিক)'}>
+              <Input type="date" value={eventForm.endDate} onChange={(e) => setEventForm({ ...eventForm, endDate: e.target.value })} />
             </FormField>
             <FormField label={'ক্যাটাগরি'}>
               <Select value={eventForm.categoryId} onChange={(e) => setEventForm({ ...eventForm, categoryId: e.target.value })}>
@@ -841,28 +951,38 @@ export function AdminNoticesAndEventsPage({
             <Input placeholder="বিদ্যালয় অডিটোরিয়াম / মাঠ" value={eventForm.venue} onChange={(e) => setEventForm({ ...eventForm, venue: e.target.value })} />
           </FormField>
           <FormField label={'অনুষ্ঠানের ছবি R2 আপলোড (ঐচ্ছিক)'}>
-            <input
-              type="file"
-              accept="image/*"
-              disabled={uploadingMedia}
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                try {
-                  const uploaded = await uploadCmsMedia({ file, folder: 'events' }).unwrap();
-                  setEventForm((prev) => ({ ...prev, image: uploaded.url }));
-                  toast.success('অনুষ্ঠানের ছবি R2-তে আপলোড হয়েছে।');
-                } catch (error) {
-                  toast.error((error as { message?: string }).message ?? 'ছবি আপলোড ব্যর্থ হয়েছে।');
-                }
-              }}
-              className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
-            />
+            <div className="space-y-2">
+              <input
+                type="file"
+                accept="image/*"
+                disabled={uploadingMedia}
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  try {
+                    const uploaded = await uploadCmsMedia({ file, folder: 'events' }).unwrap();
+                    setEventForm((prev) => ({ ...prev, image: uploaded.url }));
+                    toast.success('অনুষ্ঠানের ছবি R2-তে আপলোড হয়েছে।');
+                  } catch (error) {
+                    toast.error((error as { message?: string }).message ?? 'ছবি আপলোড ব্যর্থ হয়েছে।');
+                  }
+                }}
+                className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
+              />
+              {eventForm.image && (
+                <img
+                  src={resolveMediaUrl(eventForm.image)}
+                  alt="Event cover"
+                  className="h-14 w-24 object-cover rounded border border-border"
+                />
+              )}
+            </div>
           </FormField>
           <FormField label={'বিবরণ'}>
             <Textarea placeholder="বিবরণ লিখুন..." rows={3} value={eventForm.description} onChange={(e) => setEventForm({ ...eventForm, description: e.target.value })} />
           </FormField>
-          <div className="flex justify-end">
+          <div className="flex items-center justify-between pt-2">
+            <Switch checked={eventForm.isPublished} onChange={(v) => setEventForm({ ...eventForm, isPublished: v })} label={'প্রকাশিত'} />
             <Button type="submit" variant="primary" disabled={savingCms || uploadingMedia}>
               <Save className="w-4 h-4" /> {'সংরক্ষণ করুন'}
             </Button>

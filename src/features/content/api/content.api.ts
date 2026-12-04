@@ -242,7 +242,7 @@ const LIVE_COLLECTION_ROUTES: Record<LiveCollection, CollectionRouteSpec> = {
   events: {
     basePath: '/cms/events',
     hasToggle: true,
-    allowedFields: ['categoryId', 'title', 'description', 'venue', 'image', 'startDate', 'endDate', 'isPublished'],
+    allowedFields: ['categoryId', 'title', 'description', 'image', 'startDate', 'endDate', 'isPublished'],
   },
   careers: {
     basePath: '/cms/careers',

@@ -91,7 +91,7 @@ export function HomeCampusLifeSection({
         title: 'বিদ্যালয় পাঠাগার',
         category: 'পাঠাগার',
         variant: 'library-room',
-        to: '/academics/library',
+        to: '/about/facilities',
       },
       {
         id: 'vis-sports',
