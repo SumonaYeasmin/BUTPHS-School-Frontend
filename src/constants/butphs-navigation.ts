@@ -107,6 +107,20 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'staff',
       },
       {
+        label: 'Manpower Structure',
+        labelBn: 'জনবল কাঠামো',
+        href: '/about/manpower',
+        description: 'অনুমোদিত পদ, কর্মরত জনবল ও প্রাতিষ্ঠানিক অর্গানোগ্রাম',
+        icon: 'curriculum',
+      },
+      {
+        label: 'Former Teachers',
+        labelBn: 'প্রাক্তন শিক্ষকবৃন্দ',
+        href: '/about/ex-teachers',
+        description: 'অবসরপ্রাপ্ত ও প্রাক্তন শিক্ষকমণ্ডলীর তালিকা',
+        icon: 'history',
+      },
+      {
         label: 'Student Overview',
         labelBn: 'শিক্ষার্থী তথ্য',
         href: '/about/students',

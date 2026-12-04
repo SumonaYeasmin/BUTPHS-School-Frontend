@@ -7,3 +7,4 @@ export { AboutAssistantHeadPage } from './components/AboutAssistantHeadPage';
 export { AboutCommitteePage } from './components/AboutCommitteePage';
 export { PublicTeachersListPage } from './components/PublicTeachersListPage';
 export { PublicTeacherDetailPage } from './components/PublicTeacherDetailPage';
+export { PublicManpowerPage, PublicExTeachersPage } from './components/PublicManpowerPage';
