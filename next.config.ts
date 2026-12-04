@@ -16,6 +16,17 @@ const nextConfig: NextConfig = {
     unoptimized: true,
   },
   turbopack: {},
+  async rewrites() {
+    const apiBase = (
+      process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1'
+    ).replace(/\/+$/, '');
+    return [
+      {
+        source: '/api/proxy/:path*',
+        destination: `${apiBase}/:path*`,
+      },
+    ];
+  },
   webpack: (config) => {
     config.resolve.alias['@'] = rootDir;
     return config;

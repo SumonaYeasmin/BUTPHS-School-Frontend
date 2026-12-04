@@ -10,7 +10,7 @@ import {
   AUTH_STORAGE_KEY,
   type AppRole,
 } from '@/src/store/slices/authSlice';
-import { env } from '@/src/lib/env';
+import { getRestApiBaseUrl } from '@/src/lib/env';
 
 const PROTECTED_PREFIXES = ['/admin', '/accountant', '/teacher', '/parent'];
 
@@ -41,7 +41,7 @@ async function fetchHydrationSession() {
 
   inFlightHydrationRefresh = (async () => {
     try {
-      const response = await fetch(`${env.NEXT_PUBLIC_API_URL}/auth/refresh`, {
+      const response = await fetch(`${getRestApiBaseUrl()}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
