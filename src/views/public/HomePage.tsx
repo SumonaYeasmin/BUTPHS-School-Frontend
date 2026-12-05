@@ -633,7 +633,7 @@ export function HomePage() {
                 href="/about/facilities"
                 className="text-sm font-semibold text-primary hover:text-secondary inline-flex items-center gap-1 whitespace-nowrap"
               >
-                <span>সব সুবিধা ও ছবি দেখুন</span>
+                <span>সব সুবিধা দেখুন</span>
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
