@@ -8,6 +8,7 @@ import {
   ArrowDown,
   ArrowUp,
   ExternalLink,
+  Eye,
   FileText,
   Film,
   GripVertical,
@@ -36,6 +37,7 @@ import {
 import { resolveMediaUrl } from '@/src/lib/media-url';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import {
+  ConfirmDialog,
   getCampusPhoto,
   getCommitteePortrait,
   LoadingSkeleton,
@@ -186,6 +188,7 @@ export function AdminWebsiteMediaPage({
     requiredDocuments: DEFAULT_ADMISSION_DOCUMENTS,
   });
   const [newDocItem, setNewDocItem] = useState('');
+  const [deleteDocTarget, setDeleteDocTarget] = useState<{ index: number; text: string } | null>(null);
 
   // Gallery Album Modal State
   const [galleryModalOpen, setGalleryModalOpen] = useState(false);
@@ -345,7 +348,6 @@ export function AdminWebsiteMediaPage({
         admissionTestDate: admForm.admissionTestDate || null,
         applicationFee: Number(admForm.applicationFee) || 0,
         helplinePhone: admForm.helplinePhone.trim() || null,
-        formPdfUrl: admForm.formPdfUrl.trim() || null,
         requiredDocuments: admForm.requiredDocuments.map((d) => d.trim()).filter(Boolean),
       }).unwrap();
       toast.success('মৌসুমি ভর্তি ক্যাম্পেইন ও নির্দেশিকা সংরক্ষিত হয়েছে।');
@@ -604,7 +606,7 @@ export function AdminWebsiteMediaPage({
       {tab === 'admission' && (
         <form onSubmit={handleSaveAdmission} className="space-y-6">
           <Card className="p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-border">
               <div>
                 <h3 className="text-base font-bold text-foreground">
                   {'ভর্তি ক্যাম্পেইন ও হোমপেজ ব্যানার নিয়ন্ত্রণ'}
@@ -613,17 +615,26 @@ export function AdminWebsiteMediaPage({
                   {'ভর্তি কার্যক্রম চালু/বন্ধ করুন, যোগ্য শ্রেণি, তারিখ ও ফি হালনাগাদ করুন — হোমপেজ ও সকল ভর্তি পেজে সাথে সাথে প্রতিফলিত হবে।'}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-4">
-                <Switch
-                  checked={admForm.isPublished}
-                  onChange={(v) => setAdmForm({ ...admForm, isPublished: v })}
-                  label={'ভর্তি পাতা সক্রিয়'}
-                />
-                <Switch
-                  checked={admForm.showOnHomepage}
-                  onChange={(v) => setAdmForm({ ...admForm, showOnHomepage: v })}
-                  label={'হোমপেজে ব্যানার দেখান'}
-                />
+              <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+                <Link href="/admission/apply" target="_blank" rel="noopener noreferrer">
+                  <Button type="button" variant="outline" size="sm" className="whitespace-nowrap">
+                    <Eye className="w-3.5 h-3.5" />
+                    <span>{'লাইভ প্রিভিউ'}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </Button>
+                </Link>
+                <div className="flex flex-wrap items-center gap-4">
+                  <Switch
+                    checked={admForm.isPublished}
+                    onChange={(v) => setAdmForm({ ...admForm, isPublished: v })}
+                    label={'ভর্তি পাতা সক্রিয়'}
+                  />
+                  <Switch
+                    checked={admForm.showOnHomepage}
+                    onChange={(v) => setAdmForm({ ...admForm, showOnHomepage: v })}
+                    label={'হোমপেজে ব্যানার দেখান'}
+                  />
+                </div>
               </div>
             </div>
 
@@ -679,59 +690,34 @@ export function AdminWebsiteMediaPage({
                   <Textarea placeholder="ব্যানার উপ-শিরোনাম / বিবরণ লিখুন..." rows={2} value={admForm.bannerSubtitle} onChange={(e) => setAdmForm({ ...admForm, bannerSubtitle: e.target.value })} />
                 </FormField>
               </div>
-              <div className="md:col-span-2">
-                <FormField label={'অফিসিয়াল ফরম পিডিএফ (R2 আপলোড বা URL)'}>
-                  <div className="space-y-2">
-                    <input
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      disabled={uploadingMedia}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const uploaded = await uploadCmsMedia({ file, folder: 'admission' }).unwrap();
-                          setAdmForm((prev) => ({ ...prev, formPdfUrl: uploaded.url }));
-                          toast.success('ভর্তি ফরম পিডিএফ R2-তে আপলোড হয়েছে।');
-                        } catch (error) {
-                          toast.error((error as { message?: string }).message ?? 'পিডিএফ আপলোড ব্যর্থ হয়েছে।');
-                        }
-                      }}
-                      className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
-                    />
-                    <Input
-                      value={admForm.formPdfUrl}
-                      onChange={(e) => setAdmForm({ ...admForm, formPdfUrl: e.target.value })}
-                      placeholder="https://..., /cms/media?key=..., বা #official-admission-form"
-                    />
-                  </div>
-                </FormField>
-              </div>
+            </div>
+
+            <div className="pt-3 border-t border-border flex justify-end">
+              <Button type="submit" variant="primary" disabled={savingAdmission || uploadingMedia}>
+                <Save className="w-4 h-4" />
+                {savingAdmission ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+              </Button>
             </div>
           </Card>
 
           {/* Required Documents & Guidelines CMS */}
           <Card className="p-6 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
+            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border">
               <div>
                 <h3 className="text-base font-bold text-foreground">
-                  {'প্রয়োজনীয় কাগজপত্র, নির্দেশিকা ও ১৩-দফা ভর্তি ফরম'}
+                  {'প্রয়োজনীয় কাগজপত্রের তালিকা ও ফরম কাঠামো'}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  {'পাবলিক /admission, /admission/requirements, /admission/guidelines এবং /admission/download-form পেজের সব তথ্য এখান থেকে নিয়ন্ত্রণ করুন।'}
+                  {'ভর্তির প্রয়োজনীয় কাগজপত্রের তালিকা এখান থেকে যুক্ত, পরিবর্তন বা অপসারণ করুন।'}
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-                <Link href="/admission/requirements" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                  {'কাগজপত্র পেজ ↗'}
-                </Link>
-                <Link href="/admission/guidelines" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                  {'নির্দেশিকা ↗'}
-                </Link>
-                <Link href="/admission/download-form" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                  {'মুদ্রণযোগ্য ফরম ↗'}
-                </Link>
-              </div>
+              <Link href="/admission/requirements" target="_blank" rel="noopener noreferrer">
+                <Button type="button" variant="outline" size="sm" className="whitespace-nowrap shrink-0">
+                  <Eye className="w-3.5 h-3.5" />
+                  <span>{'লাইভ প্রিভিউ'}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Button>
+              </Link>
             </div>
 
             {/* Required Documents List */}
@@ -751,14 +737,10 @@ export function AdminWebsiteMediaPage({
                       }}
                     />
                     <Button
+                      type="button"
                       variant="ghost"
                       size="sm"
-                      onClick={() =>
-                        setAdmForm({
-                          ...admForm,
-                          requiredDocuments: admForm.requiredDocuments.filter((_, i) => i !== idx),
-                        })
-                      }
+                      onClick={() => setDeleteDocTarget({ index: idx, text: doc })}
                       aria-label="Remove document item"
                     >
                       <X className="w-4 h-4 text-destructive" />
@@ -773,6 +755,7 @@ export function AdminWebsiteMediaPage({
                   placeholder={'নতুন প্রয়োজনীয় কাগজপত্র যুক্ত করুন...'}
                 />
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
                   onClick={() => {
@@ -802,17 +785,37 @@ export function AdminWebsiteMediaPage({
               </p>
             </div>
 
-            <div className="pt-2">
+            <div className="pt-2 flex justify-end">
               <Button type="submit" variant="primary" disabled={savingAdmission || uploadingMedia}>
                 <Save className="w-4 h-4" />
-                {savingAdmission
-                  ? 'সংরক্ষণ হচ্ছে...'
-                  : 'মৌসুমি ভর্তি ক্যাম্পেইন সংরক্ষণ করুন'}
+                {savingAdmission ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
               </Button>
             </div>
           </Card>
         </form>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteDocTarget)}
+        onClose={() => setDeleteDocTarget(null)}
+        onConfirm={() => {
+          if (!deleteDocTarget) return;
+          setAdmForm((prev) => ({
+            ...prev,
+            requiredDocuments: prev.requiredDocuments.filter((_, i) => i !== deleteDocTarget.index),
+          }));
+          setDeleteDocTarget(null);
+          toast.success('তালিকা থেকে আইটেমটি সরানো হয়েছে। স্থায়ীভাবে সংরক্ষণের জন্য "সংরক্ষণ করুন" বাটনে ক্লিক করুন।');
+        }}
+        title="প্রয়োজনীয় কাগজপত্র মুছে ফেলুন"
+        description={
+          deleteDocTarget?.text.trim()
+            ? `আপনি কি নিশ্চিতভাবে "${deleteDocTarget.text}"-কে প্রয়োজনীয় কাগজপত্রের তালিকা থেকে মুছে ফেলতে চান?`
+            : 'আপনি কি নিশ্চিতভাবে এই কাগজপত্রের আইটেমটি তালিকা থেকে মুছে ফেলতে চান?'
+        }
+        confirmLabel="মুছে ফেলুন"
+        destructive
+      />
 
       {/* ==================== TAB 3: ACHIEVEMENTS ==================== */}
       {tab === 'achievements' && (
