@@ -29,7 +29,7 @@ export const STATUS_OPTIONS = [
     en: 'Late',
     shortBn: 'দেরি',
     shortEn: 'L',
-    on: 'bg-warning text-white border-warning',
+    on: 'bg-warning text-warning-foreground border-warning',
   },
   {
     value: AttendanceStatus.LEAVE,

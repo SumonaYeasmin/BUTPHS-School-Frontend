@@ -19,7 +19,7 @@ export function OfflineBanner() {
 
   if (!offline) return null;
   return (
-    <div className="bg-warning text-white text-sm font-medium py-2 px-4 flex items-center justify-center gap-2 no-print">
+    <div className="bg-warning text-warning-foreground text-sm font-medium py-2 px-4 flex items-center justify-center gap-2 no-print">
       <WifiOff className="w-4 h-4" />
       <span>
         {'ইন্টারনেট সংযোগ বিচ্ছিন্ন। সংযোগ ফিরে এলে পরিবর্তনগুলো পুনরায় সিঙ্ক করুন।'}

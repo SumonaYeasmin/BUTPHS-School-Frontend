@@ -72,7 +72,7 @@ export function NoticeFormatBadge({
       <span
         className={cn(
           'inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm font-semibold border leading-none whitespace-nowrap',
-          'bg-secondary/10 text-secondary border-secondary/20',
+          'bg-info/10 text-info border-info/20',
           className
         )}
       >
@@ -570,7 +570,7 @@ export function NoticeDocumentViewer({
                     href={pdfUrl}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-block px-5 py-2.5 rounded-lg bg-[#102A78] hover:bg-[#0074D9] text-white font-medium transition-colors"
+                    className="inline-block px-5 py-2.5 rounded-lg bg-[#102A78] hover:bg-school-green text-white font-medium transition-colors"
                   >
                     {'পিডিএফ ফাইল ডাউনলোড / ওপেন করুন'}
                   </a>

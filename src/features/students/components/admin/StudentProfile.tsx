@@ -79,7 +79,7 @@ function monthCells(month: string) {
 
 function dayTone(status?: AttendanceStatus) {
   if (status === AttendanceStatus.PRESENT) return 'bg-primary/10 text-primary border-primary/30';
-  if (status === AttendanceStatus.LATE) return 'bg-secondary/15 text-secondary border-secondary/30';
+  if (status === AttendanceStatus.LATE) return 'bg-warning/15 text-warning border-warning/30';
   if (status === AttendanceStatus.ABSENT)
     return 'bg-destructive/12 text-destructive border-destructive/30';
   if (status === AttendanceStatus.LEAVE) return 'bg-info/12 text-info border-info/30';
@@ -168,7 +168,7 @@ function AttendanceMonth({
             {'উপস্থিত'}
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-secondary/45" />
+            <span className="h-2.5 w-2.5 rounded-sm bg-warning/45" />
             {'বিলম্ব'}
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -675,7 +675,7 @@ export function StudentProfile({
                   )}
                 </>
               ) : method === AttendanceMethod.RFID ? (
-                <span className="text-sm font-semibold text-secondary">
+                <span className="text-sm font-semibold text-info">
                   {'এখনো স্ক্যান হয়নি'}
                 </span>
               ) : (
@@ -1088,7 +1088,7 @@ export function StudentProfile({
               <span className="text-base font-bold text-foreground">
                 {'বিলম্বে উপস্থিত'}
               </span>
-              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-secondary mt-1">
+              <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-warning mt-1">
                 {formatNumber(totalLate, 'bn')}
               </p>
               <p className="text-sm text-muted-foreground mt-0.5">

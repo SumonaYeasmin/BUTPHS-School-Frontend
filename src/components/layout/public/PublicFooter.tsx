@@ -44,11 +44,11 @@ export function PublicFooter() {
           <div>
             <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
             <ul className="space-y-2 text-sm text-white/85 font-bn">
-              <li><Link href="/academics/notices" className="hover:text-[#38A3FF] transition-colors">প্রাতিষ্ঠানিক নোটিশ বোর্ড</Link></li>
-              <li><Link href="/academics/results" className="hover:text-[#38A3FF] transition-colors">অনলাইন ফলাফল ও মার্কশিট</Link></li>
-              <li><Link href="/academics/class-routine" className="hover:text-[#38A3FF] transition-colors">সাপ্তাহিক ক্লাস রুটিন</Link></li>
-              <li><Link href="/about/teachers" className="hover:text-[#38A3FF] transition-colors">শিক্ষকমণ্ডলী ও প্রোফাইল</Link></li>
-              <li><Link href="/academics/calendar" className="hover:text-[#38A3FF] transition-colors">একাডেমিক ক্যালেন্ডার</Link></li>
+              <li><Link href="/academics/notices" className="hover:text-school-green-light transition-colors">প্রাতিষ্ঠানিক নোটিশ বোর্ড</Link></li>
+              <li><Link href="/academics/results" className="hover:text-school-green-light transition-colors">অনলাইন ফলাফল ও মার্কশিট</Link></li>
+              <li><Link href="/academics/class-routine" className="hover:text-school-green-light transition-colors">সাপ্তাহিক ক্লাস রুটিন</Link></li>
+              <li><Link href="/about/teachers" className="hover:text-school-green-light transition-colors">শিক্ষকমণ্ডলী ও প্রোফাইল</Link></li>
+              <li><Link href="/academics/calendar" className="hover:text-school-green-light transition-colors">একাডেমিক ক্যালেন্ডার</Link></li>
             </ul>
           </div>
 
@@ -56,9 +56,9 @@ export function PublicFooter() {
           <div>
             <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
             <ul className="space-y-2 text-sm text-white/85 font-bn">
-              <li><Link href="/admission" className="hover:text-[#38A3FF] transition-colors">ভর্তি নির্দেশিকা</Link></li>
-              <li><Link href="/others/fees" className="hover:text-[#38A3FF] transition-colors">বেতন ও ফি কাঠামো</Link></li>
-              <li><Link href="/login" className="hover:text-[#38A3FF] transition-colors">শিক্ষক ও অভিভাবক পোর্টাল লগইন</Link></li>
+              <li><Link href="/admission" className="hover:text-school-green-light transition-colors">ভর্তি নির্দেশিকা</Link></li>
+              <li><Link href="/others/fees" className="hover:text-school-green-light transition-colors">বেতন ও ফি কাঠামো</Link></li>
+              <li><Link href="/login" className="hover:text-school-green-light transition-colors">শিক্ষক ও অভিভাবক পোর্টাল লগইন</Link></li>
             </ul>
           </div>
 
@@ -91,7 +91,7 @@ export function PublicFooter() {
                 href={identity.officialWebsite}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 hover:text-[#38A3FF] transition-colors"
+                className="inline-flex items-center gap-1.5 hover:text-school-green-light transition-colors"
               >
                 <span>শিক্ষা বোর্ডে বিদ্যালয়ের পোর্টাল</span>
                 <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />

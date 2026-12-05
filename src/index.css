@@ -2,12 +2,20 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Design Tokens — BUTPHS Official Crest Theme System
- * Derived directly from Bijhari Upashi Tara Prasanna High School (BUTPHS) Emblem:
- * - #102A78: Royal Crest Navy (Primary — Emblem Title & Crest Authority)
- * - #0074D9: Laurel Cerulean Blue (Secondary — Outer Laurel Wreaths & Est. 1898)
- * - #C4A449: Heritage Crest Gold (Accent / Highlight — Double Ring & Motto Ribbon)
- * - #D62828: Torch Crimson (Destructive / Alert — 5 Stars & Radiant Torch Flame)
+ * Design Tokens — BUTPHS Crest + Uniform Theme System
+ * Derived from the Bijhari Upashi Tara Prasanna High School (BUTPHS) emblem and school uniform:
+ * - #102A78: Royal Crest Navy (Primary — emblem title; boys' uniform navy trim & trousers)
+ * - #0E7A43: School Uniform Green (Secondary — girls' uniform kameez)
+ * - #0074D9: Laurel Cerulean Blue (Info / Focus ring — outer laurel wreaths)
+ * - #C4A449: Heritage Crest Gold (Accent / decoration only — double ring & motto ribbon)
+ * - #B45309: Amber (Warning — semantic only, kept distinct from brand gold)
+ * - #D62828: Torch Crimson (Destructive / Alert — 5 stars & torch flame)
+ *
+ * Usage rules:
+ * - White is the base surface (shared by both uniforms). Navy leads, green supports, gold decorates.
+ * - Never place navy text on green (or vice versa): contrast 1.96:1. Separate them with white.
+ * - Never set text on gold over white (2.40:1); gold text is only legible on navy.
+ * - Green is also the success hue: always pair status colour with an icon and a label.
  * - #E5ECFB: Royal Navy Light Tint
  * - #E0F1FE: Cerulean Light Tint
  * - #FBF4DE: Heritage Gold Light Tint
@@ -17,8 +25,9 @@
 :root {
   --primary: #102A78;
   --primary-foreground: #FFFFFF;
-  --secondary: #0074D9;
+  --secondary: #0E7A43;
   --secondary-foreground: #FFFFFF;
+  --secondary-hover: #0B6B3A;
   --accent: #C4A449;
   --accent-foreground: #1A1405;
   --info: #0074D9;
@@ -27,8 +36,8 @@
   --destructive-foreground: #FFFFFF;
   --success: #15803D;
   --success-foreground: #FFFFFF;
-  --warning: #C4A449;
-  --warning-foreground: #1A1405;
+  --warning: #B45309;
+  --warning-foreground: #FFFFFF;
 
   --tint-green: #DCFCE7;
   --tint-amber: #FBF4DE;
@@ -49,8 +58,9 @@
 .dark {
   --primary: #4D88FF;
   --primary-foreground: #06112E;
-  --secondary: #38A3FF;
-  --secondary-foreground: #051B33;
+  --secondary: #2EB872;
+  --secondary-foreground: #06150D;
+  --secondary-hover: #4CC98A;
   --accent: #E2C15A;
   --accent-foreground: #1F1704;
   --info: #38A3FF;
@@ -59,8 +69,8 @@
   --destructive-foreground: #FFFFFF;
   --success: #22C55E;
   --success-foreground: #052E16;
-  --warning: #E2C15A;
-  --warning-foreground: #1F1704;
+  --warning: #F59E0B;
+  --warning-foreground: #1F1305;
 
   --tint-green: #0F2E1E;
   --tint-amber: #382D12;
@@ -82,6 +92,7 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-hover: var(--secondary-hover);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-info: var(--info);
@@ -96,6 +107,9 @@
   --color-amber: #C4A449;
   --color-sky: #0074D9;
   --color-coral: #D62828;
+  /* Fixed (mode-independent) school green, for surfaces that stay navy/white in both modes */
+  --color-school-green: #0E7A43;
+  --color-school-green-light: #2EB872;
   --color-tint-green: var(--tint-green);
   --color-tint-amber: var(--tint-amber);
   --color-tint-blue: var(--tint-blue);

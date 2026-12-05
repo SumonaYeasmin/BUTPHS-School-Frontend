@@ -124,7 +124,7 @@ export function AdminDashboardAcademicCharts({
         {passRateData.length > 0 && (
           <div className="pt-3 border-t border-border flex items-center justify-between text-base text-muted-foreground">
             <span>{'নির্বাচিত পরীক্ষার সামগ্রিক পাসের হার:'}</span>
-            <strong className="text-secondary font-bold text-base tabular-nums">
+            <strong className="text-info font-bold text-base tabular-nums">
               {passRateData[0].passRate}%
             </strong>
           </div>

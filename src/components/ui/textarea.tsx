@@ -10,7 +10,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'w-full min-h-[96px] p-3.5 rounded-2xl border border-border bg-surface text-foreground text-base placeholder:text-muted-foreground/50 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-secondary/25 focus:border-secondary shadow-xs transition-all disabled:opacity-60',
+      'w-full min-h-[96px] p-3.5 rounded-2xl border border-border bg-surface text-foreground text-base placeholder:text-muted-foreground/50 placeholder:font-normal focus:outline-none focus:ring-2 focus:ring-ring/25 focus:border-ring shadow-xs transition-all disabled:opacity-60',
       className
     )}
     {...props}

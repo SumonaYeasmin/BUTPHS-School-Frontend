@@ -155,7 +155,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="w-11 h-11 rounded-xl bg-[#0074D9]/[0.09] border border-[#0074D9]/25 text-[#102A78] dark:text-[#38A3FF] group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    <div className="w-11 h-11 rounded-xl bg-secondary/[0.09] border border-secondary/25 text-[#102A78] dark:text-info group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
                       <Icon className="size-5" aria-hidden="true" />
                     </div>
                     <span className="text-xs font-semibold text-secondary whitespace-nowrap">
@@ -190,7 +190,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
       >
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div>
-            <span className="inline-flex items-center gap-2 text-primary dark:text-[#38A3FF] font-bold text-sm sm:text-base tracking-wide">
+            <span className="inline-flex items-center gap-2 text-primary dark:text-info font-bold text-sm sm:text-base tracking-wide">
               <span className="w-6 h-0.5 rounded-full bg-[#C4A449]" aria-hidden="true" />
               {'ডিজিটাল হাজিরা ও অভিভাবক সংযোগ'}
             </span>
@@ -224,7 +224,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
                 }}
                 className={`relative p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3.5 cursor-pointer group ${
                   isActive
-                    ? 'bg-[#102A78]/[0.07] dark:bg-[#38A3FF]/15 border-[#102A78] dark:border-[#38A3FF] shadow-xs'
+                    ? 'bg-[#102A78]/[0.07] dark:bg-info/15 border-[#102A78] dark:border-info shadow-xs'
                     : 'bg-surface-muted/60 hover:bg-surface border-border hover:border-secondary'
                 }`}
               >
@@ -233,7 +233,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
                     className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
                       isActive
                         ? 'bg-[#102A78] text-white'
-                        : 'bg-[#0074D9]/[0.1] text-[#102A78] dark:text-[#38A3FF] group-hover:bg-[#102A78] group-hover:text-white'
+                        : 'bg-secondary/[0.1] text-[#102A78] dark:text-info group-hover:bg-[#102A78] group-hover:text-white'
                     }`}
                   >
                     <StepIcon className="w-5 h-5" aria-hidden="true" />
@@ -249,7 +249,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
                   </span>
                 </div>
                 <div>
-                  <p className={`text-base font-bold leading-tight ${isActive ? 'text-primary dark:text-[#38A3FF]' : 'text-foreground'}`}>
+                  <p className={`text-base font-bold leading-tight ${isActive ? 'text-primary dark:text-info' : 'text-foreground'}`}>
                     {step.titleBn}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1 font-medium">
@@ -262,7 +262,7 @@ export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
         </div>
 
         <div className="bg-surface-muted/80 border border-border rounded-xl p-4 text-center text-sm sm:text-base text-foreground flex flex-col sm:flex-row items-center justify-center gap-2 shadow-2xs">
-          <span className="font-bold text-primary dark:text-[#38A3FF] text-base whitespace-nowrap">
+          <span className="font-bold text-primary dark:text-info text-base whitespace-nowrap">
             {`ধাপ ${RFID_WORKFLOW_STEPS[activeRfidStep].stepBn} —`}
           </span>
           <span className="text-foreground/90 text-base leading-relaxed">

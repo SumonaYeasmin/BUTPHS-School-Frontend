@@ -23,7 +23,7 @@ export function AdminDashboardHero({
     <div className="relative mb-4! rounded-3xl px-5 py-5 sm:px-6 sm:py-6 bg-gradient-to-r from-[#102A78] via-[#0B1E59] to-[#081642] text-white overflow-hidden shadow-lg border border-[#C4A449]/35">
       {/* Background decorative concentric watermark rings */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute top-1/2 left-[48%] -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-gradient-to-tr from-[#0074D9]/30 via-white/[0.04] to-transparent blur-2xl" />
+        <div className="absolute top-1/2 left-[48%] -translate-x-1/2 -translate-y-1/2 w-72 h-72 rounded-full bg-gradient-to-tr from-school-green/30 via-white/[0.04] to-transparent blur-2xl" />
         <div className="absolute top-[-20px] left-[52%] w-48 h-48 rounded-full border border-[#C4A449]/[0.2] bg-white/[0.02]" />
         <div className="absolute bottom-[-30px] left-[42%] w-56 h-56 rounded-full border border-white/[0.06] bg-white/[0.02]" />
 

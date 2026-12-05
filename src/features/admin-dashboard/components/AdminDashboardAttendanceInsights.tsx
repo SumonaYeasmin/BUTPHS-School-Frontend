@@ -80,7 +80,7 @@ export function AdminDashboardAttendanceInsights({
                         {row.absent} অনুপস্থিত
                       </span>
                     )}
-                    <strong className="text-secondary font-bold">
+                    <strong className="text-info font-bold">
                       {row.rate !== null ? `${row.rate}%` : '—'}
                     </strong>
                   </div>
@@ -180,7 +180,7 @@ export function AdminDashboardAttendanceInsights({
                           ? 'bg-tint-coral text-destructive'
                           : ev.type === 'EXAM'
                             ? 'bg-tint-blue text-primary'
-                            : 'bg-tint-sky text-secondary'
+                            : 'bg-tint-sky text-info'
                       }`}
                     >
                       {ev.type === 'HOLIDAY' ? 'ছুটি' : ev.type === 'EXAM' ? 'পরীক্ষা' : 'ইভেন্ট'}
