@@ -726,8 +726,25 @@ export function HomePage() {
                   </p>
                 </div>
               ) : (
-                <div className={`space-y-1 p-2 sm:p-3 ${noticesFetching ? 'opacity-70 transition-opacity' : ''}`}>
-                  {latestNotices.slice(0, 5).map((n) => renderNoticeRow(n, 'latest'))}
+                <div className="flex flex-1 flex-col">
+                  <div className={`space-y-1 p-2 sm:p-3 ${noticesFetching ? 'opacity-70 transition-opacity' : ''}`}>
+                    {latestNotices.slice(0, 5).map((n) => renderNoticeRow(n, 'latest'))}
+                  </div>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-4 py-3.5 dark:border-white/10 sm:px-5">
+                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Bell className="size-4 text-secondary" aria-hidden="true" />
+                      <span>
+                        {`সর্বশেষ ${toBanglaDigits(Math.min(latestNotices.length, 5))}টি বিজ্ঞপ্তি দেখানো হচ্ছে`}
+                      </span>
+                    </p>
+                    <Link
+                      href="/notices"
+                      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
+                    >
+                      <span>{'নোটিশ আর্কাইভ'}</span>
+                      <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                    </Link>
+                  </div>
                 </div>
               )}
             </div>

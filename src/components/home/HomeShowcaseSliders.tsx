@@ -453,12 +453,12 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
                   : 'lp-glass w-[264px] shrink-0 snap-start rounded-3xl sm:w-[280px] lg:w-[300px]'
               } ${href ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-xl' : ''} ${href && directory ? 'hover:border-secondary' : ''}`}
             >
-              <div className={`relative flex h-56 items-center justify-center overflow-hidden p-2 ${directory ? 'bg-surface-muted/50' : 'bg-gradient-to-b from-primary/[0.06] to-secondary/[0.06]'}`}>
+              <div className={`relative flex items-center justify-center overflow-hidden ${directory ? 'h-56 bg-surface-muted/50 p-2' : 'm-2.5 mb-0 h-60 rounded-[1.25rem] bg-gradient-to-b from-primary/[0.06] to-secondary/[0.06]'}`}>
                 <img
                   src={resolveMediaUrl(star.photoUrl)}
                   alt={star.nameBn}
                   loading="lazy"
-                  className="h-full w-full object-contain object-center transition-transform duration-500 group-hover:scale-[1.04]"
+                  className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.04] ${directory ? 'object-contain object-center' : 'object-cover object-[center_22%]'}`}
                 />
                 {star.passingYear && (
                   <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#F0D580] tabular-nums shadow-xs backdrop-blur-sm">
