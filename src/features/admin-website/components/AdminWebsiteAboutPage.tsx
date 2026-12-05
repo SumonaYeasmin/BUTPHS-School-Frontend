@@ -38,6 +38,7 @@ import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import {
   getCampusPhoto,
   getCommitteePortrait,
+  getStaffPortrait,
   LoadingSkeleton,
   PageHeader,
   SchoolEmblem,
@@ -64,6 +65,7 @@ import {
 } from '@/src/types/enums';
 import type {
   Achievement,
+  Administrator,
   Gallery,
   GalleryCategory,
   GalleryMedia,
@@ -119,7 +121,7 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
 export function AdminWebsiteAboutPage({
   defaultTab = 'history',
 }: {
-  defaultTab?: 'history' | 'mission' | 'leadership' | 'committee' | 'facilities';
+  defaultTab?: 'history' | 'mission' | 'leadership' | 'administrators' | 'committee' | 'facilities';
 }) {
   const { data: db, isLoading } = useGetAdminCmsBundleQuery();
   const [updateProfile, { isLoading: savingMission }] = useUpdateCmsProfileMutation();
@@ -177,6 +179,22 @@ export function AdminWebsiteAboutPage({
     image: '',
     showOnHome: false,
     homeSortOrder: 0,
+    isActive: true,
+  });
+
+  // Administrator / Assistant Head Modal
+  const [adminModalOpen, setAdminModalOpen] = useState(false);
+  const [adminForm, setAdminForm] = useState({
+    id: '',
+    name: '',
+    designation: 'সহকারী প্রধান শিক্ষক',
+    qualification: '',
+    department: '',
+    phone: '',
+    email: '',
+    photo: '',
+    message: '',
+    startDate: '',
     isActive: true,
   });
 
@@ -253,6 +271,23 @@ export function AdminWebsiteAboutPage({
     setFacilityModalOpen(true);
   };
 
+  const openAdminEditor = (a?: Administrator) => {
+    setAdminForm({
+      id: a?.id ?? '',
+      name: a?.name ?? '',
+      designation: a?.designation ?? 'সহকারী প্রধান শিক্ষক',
+      qualification: a?.qualification ?? '',
+      department: a?.department ?? '',
+      phone: a?.phone ?? '',
+      email: a?.email ?? '',
+      photo: a?.photo ?? '',
+      message: a?.message ?? '',
+      startDate: a?.startDate ? String(a.startDate).slice(0, 10) : '',
+      isActive: a?.isActive ?? true,
+    });
+    setAdminModalOpen(true);
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -275,6 +310,7 @@ export function AdminWebsiteAboutPage({
           { value: 'history', label: 'ইতিহাস ও পরিচিতি', count: db.institutionContents.length },
           { value: 'mission', label: 'লক্ষ্য ও দৃষ্টিভঙ্গি' },
           { value: 'leadership', label: 'নেতৃত্বের বাণী', count: db.leadershipMessages.length },
+          { value: 'administrators', label: 'সহকারী প্রধান ও প্রশাসক', count: db.administrators.length },
           { value: 'committee', label: 'ম্যানেজিং কমিটি', count: db.managingCommittee.length },
           { value: 'facilities', label: 'অবকাঠামো ও সুবিধা', count: db.facilities.length },
         ]}
@@ -404,7 +440,88 @@ export function AdminWebsiteAboutPage({
                     label={m.isPublished ? 'ওয়েবসাইটে প্রকাশিত' : 'খসড়া'}
                   />
                   <Link
-                    href={m.type === LeadershipType.PRINCIPAL ? '/about/principal-message' : '/about/president-message'}
+                    href={m.type === LeadershipType.PRINCIPAL ? '/about/head-teacher-message' : '/about/chairman-message'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-semibold text-primary hover:underline"
+                  >
+                    {'পাবলিক পেজে দেখুন ↗'}
+                  </Link>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {tab === 'administrators' && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-sm text-muted-foreground">
+              {'সহকারী প্রধান শিক্ষক ও প্রশাসনিক প্রধানদের নাম, পদবি, ছবি, দায়িত্বকাল ও বক্তব্য এখান থেকে যোগ বা পরিবর্তন করুন।'}
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link href="/about/assistant-head" target="_blank" rel="noopener noreferrer">
+                <Button variant="outline" size="sm">
+                  <ExternalLink className="w-4 h-4" />
+                  {'সহকারী প্রধান পেজ দেখুন'}
+                </Button>
+              </Link>
+              <Button variant="primary" size="sm" onClick={() => openAdminEditor()}>
+                <Plus className="w-4 h-4" />
+                {'নতুন প্রশাসক যুক্ত করুন'}
+              </Button>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            {db.administrators.map((a) => (
+              <Card key={a.id} className="p-5 space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3.5">
+                    <img
+                      src={getStaffPortrait(a.photo, null, a.staffId || a.id)}
+                      alt={a.name}
+                      referrerPolicy="no-referrer"
+                      className="w-14 h-14 rounded-full object-cover object-top border border-border shrink-0"
+                    />
+                    <div>
+                      <p className="text-base font-bold text-foreground">{a.name}</p>
+                      <p className="text-sm text-primary font-medium">{a.designation}</p>
+                      {a.startDate && (
+                        <p className="text-sm text-muted-foreground tabular-nums">
+                          {`দায়িত্বকাল শুরু: ${formatDateShort(a.startDate, 'bn')}`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <Button variant="outline" size="sm" onClick={() => openAdminEditor(a)}>
+                      <Pencil className="w-3.5 h-3.5" />
+                      {'সম্পাদনা'}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        await deleteCms({ collection: 'administrators', id: a.id }).unwrap();
+                        toast.success('প্রশাসনিক সদস্য মুছে ফেলা হয়েছে।');
+                      }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                    </Button>
+                  </div>
+                </div>
+                {a.message && (
+                  <p className="text-sm text-muted-foreground line-clamp-3 leading-relaxed whitespace-pre-line">{a.message}</p>
+                )}
+                <div className="pt-3 border-t border-border flex items-center justify-between">
+                  <Switch
+                    checked={a.isActive}
+                    onChange={() => toggleCms({ collection: 'administrators', id: a.id, field: 'isActive' })}
+                    label={a.isActive ? 'ওয়েবসাইটে সক্রিয়' : 'নিষ্ক্রিয়'}
+                  />
+                  <Link
+                    href="/about/assistant-head"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-semibold text-primary hover:underline"
@@ -796,6 +913,154 @@ export function AdminWebsiteAboutPage({
             </FormField>
           )}
           <div className="flex justify-end">
+            <Button type="submit" variant="primary" disabled={saving || uploadingMedia}>
+              <Save className="w-4 h-4" /> {'সংরক্ষণ করুন'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Administrator / Assistant Head Modal */}
+      <Modal
+        open={adminModalOpen}
+        onClose={() => setAdminModalOpen(false)}
+        title={adminForm.id ? 'সহকারী প্রধান / প্রশাসক সম্পাদনা' : 'নতুন প্রশাসক / সহকারী প্রধান যুক্ত করুন'}
+        maxWidth="max-w-2xl"
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!adminForm.name.trim() || !adminForm.designation.trim()) return;
+            await upsertCms({
+              collection: 'administrators',
+              item: {
+                ...(adminForm.id ? { id: adminForm.id } : {}),
+                name: adminForm.name.trim(),
+                designation: adminForm.designation.trim(),
+                qualification: adminForm.qualification.trim() || null,
+                department: adminForm.department.trim() || null,
+                phone: adminForm.phone.trim() || null,
+                email: adminForm.email.trim() || null,
+                photo: adminForm.photo || null,
+                message: adminForm.message.trim() || null,
+                startDate: adminForm.startDate ? adminForm.startDate : null,
+                isActive: adminForm.isActive,
+              },
+            }).unwrap();
+            toast.success('প্রশাসনিক তথ্য সফলভাবে সংরক্ষিত হয়েছে।');
+            setAdminModalOpen(false);
+          }}
+          className="space-y-4"
+        >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <FormField label={'পূর্ণ নাম'} required>
+              <Input
+                placeholder="নাম লিখুন"
+                value={adminForm.name}
+                onChange={(e) => setAdminForm({ ...adminForm, name: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'পদবি'} required hint={'পাবলিক পেজে দেখাতে “সহকারী প্রধান শিক্ষক” লিখুন'}>
+              <Input
+                placeholder="যেমন: সহকারী প্রধান শিক্ষক"
+                value={adminForm.designation}
+                onChange={(e) => setAdminForm({ ...adminForm, designation: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'শিক্ষাগত যোগ্যতা'}>
+              <Input
+                placeholder="যেমন: এম.এসসি (গণিত), বি.এড"
+                value={adminForm.qualification}
+                onChange={(e) => setAdminForm({ ...adminForm, qualification: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'বিভাগ / বিষয়'}>
+              <Input
+                placeholder="যেমন: গণিত ও বিজ্ঞান"
+                value={adminForm.department}
+                onChange={(e) => setAdminForm({ ...adminForm, department: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'মোবাইল নম্বর'}>
+              <Input
+                placeholder="যেমন: +88017XXXXXXXX"
+                value={adminForm.phone}
+                onChange={(e) => setAdminForm({ ...adminForm, phone: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'ইমেইল'}>
+              <Input
+                type="email"
+                placeholder="যেমন: assistant.head@butphs.edu.bd"
+                value={adminForm.email}
+                onChange={(e) => setAdminForm({ ...adminForm, email: e.target.value })}
+              />
+            </FormField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <FormField label={'দায়িত্বকাল শুরুর তারিখ'}>
+              <Input
+                type="date"
+                value={adminForm.startDate}
+                onChange={(e) => setAdminForm({ ...adminForm, startDate: e.target.value })}
+              />
+            </FormField>
+            <FormField label={'পোর্ট্রেট ছবি আপলোড (R2 স্টোরেজ)'}>
+              <div className="space-y-2">
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={uploadingMedia}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      const uploaded = await uploadCmsMedia({ file, folder: 'administrators' }).unwrap();
+                      setAdminForm((prev) => ({ ...prev, photo: uploaded.url }));
+                      toast.success('পোর্ট্রেট ছবি R2-তে আপলোড হয়েছে।');
+                    } catch (error) {
+                      toast.error((error as { message?: string }).message ?? 'ছবি আপলোড ব্যর্থ হয়েছে।');
+                    }
+                  }}
+                  className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
+                />
+                {adminForm.photo && (
+                  <div className="flex items-center gap-2">
+                    <img
+                      src={resolveMediaUrl(adminForm.photo)}
+                      alt="Admin preview"
+                      className="h-12 w-12 rounded-full object-cover object-top border border-border"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAdminForm((prev) => ({ ...prev, photo: '' }))}
+                    >
+                      {'ছবি সরান'}
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </FormField>
+          </div>
+
+          <FormField label={'সংক্ষিপ্ত বক্তব্য / দায়িত্ব বিবরণ'}>
+            <Textarea
+              placeholder="সহকারী প্রধান শিক্ষকের সংক্ষিপ্ত বক্তব্য বা দায়িত্ব লিখুন..."
+              rows={4}
+              value={adminForm.message}
+              onChange={(e) => setAdminForm({ ...adminForm, message: e.target.value })}
+            />
+          </FormField>
+
+          <div className="flex items-center justify-between pt-2">
+            <Switch
+              checked={adminForm.isActive}
+              onChange={(v) => setAdminForm({ ...adminForm, isActive: v })}
+              label={'ওয়েবসাইটে প্রকাশ করুন'}
+            />
             <Button type="submit" variant="primary" disabled={saving || uploadingMedia}>
               <Save className="w-4 h-4" /> {'সংরক্ষণ করুন'}
             </Button>

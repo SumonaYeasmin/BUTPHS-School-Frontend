@@ -56,6 +56,10 @@ export interface Administrator {
   staffId?: string | null;
   name: string;
   designation: string;
+  qualification?: string | null;
+  department?: string | null;
+  phone?: string | null;
+  email?: string | null;
   photo?: string | null;
   message?: string | null;
   startDate?: string | null;

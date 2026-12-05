@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowRight, Award, Calendar, GraduationCap, Mail, Phone, UserCheck } from 'lucide-react';
+import { ArrowRight, Award, Calendar, GraduationCap, UserCheck } from 'lucide-react';
 import {
   useGetPublicWebsiteHomeQuery,
   useGetPublicWebsiteManpowerQuery,
@@ -135,6 +135,10 @@ export function AboutAssistantHeadPage() {
         name: adm.name,
         designation: adm.designation,
         photo: adm.photo,
+        qualification: adm.qualification,
+        department: adm.department,
+        phone: adm.phone,
+        email: adm.email,
         message: adm.message,
         startDate: adm.startDate,
         profileHref: adm.staffId ? `/about/teachers/${adm.staffId}` : undefined,
@@ -177,20 +181,13 @@ export function AboutAssistantHeadPage() {
 
       <PageHeader
         title={'সহকারী প্রধান শিক্ষক'}
-        description={'বিদ্যালয়ের একাডেমিক শৃঙ্খলা, পাঠদান তদারকি ও প্রাতিষ্ঠানিক প্রশাসনে নিয়োজিত সহকারী প্রধান শিক্ষকবৃন্দের পরিচিতি।'}
+        description={'বিদ্যালয়ের একাডেমিক শৃঙ্খলা, পাঠদান তদারকি ও প্রাতিষ্ঠানিক প্রশাসনে নিয়োজিত সহকারী প্রধান শিক্ষকের পরিচিতি।'}
         actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/about/leadership">
-              <Button variant="outline" size="sm">
-                {'নেতৃত্বের বাণী'}
-              </Button>
-            </Link>
-            <Link href="/about/teachers">
-              <Button variant="outline" size="sm">
-                {'শিক্ষকমণ্ডলী'}
-              </Button>
-            </Link>
-          </div>
+          <Link href="/about/teachers">
+            <Button variant="outline" size="sm">
+              {'শিক্ষকমণ্ডলী'}
+            </Button>
+          </Link>
         }
       />
 
@@ -199,6 +196,144 @@ export function AboutAssistantHeadPage() {
           title={'সহকারী প্রধান শিক্ষকের তথ্য এখনো প্রকাশিত হয়নি'}
           description={'অ্যাডমিন প্যানেলের প্রশাসন বা শিক্ষক মডিউল থেকে সহকারী প্রধান শিক্ষকের তথ্য যুক্ত করলে এখানে প্রদর্শিত হবে।'}
         />
+      ) : profiles.length === 1 ? (
+        (() => {
+          const person = profiles[0];
+          const portrait = getStaffPortrait(person.photo, person.gender, person.staffId || person.id);
+          const paragraphs = (person.message ?? '')
+            .split('\n')
+            .map((p) => p.trim())
+            .filter(Boolean);
+          const schoolName = homeData?.schoolProfile?.name;
+          const schoolEiin = homeData?.schoolProfile?.eiin;
+
+          return (
+            <div className="space-y-6">
+              {/* Top Profile Card: Left Portrait + Right Identity & Credentials */}
+              <article className="bg-surface border border-border rounded-2xl overflow-hidden">
+                <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
+                  {/* Left Portrait */}
+                  <div className="lg:col-span-4 relative bg-surface-muted h-[280px] sm:h-[320px] lg:h-[330px]">
+                    <img
+                      src={portrait}
+                      alt={person.name}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </div>
+
+                  {/* Right Identity & Academic Credentials */}
+                  <div className="lg:col-span-8 p-6 sm:p-8 lg:p-10 flex flex-col justify-center gap-6">
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-muted-foreground tabular-nums">
+                        <span className="inline-flex items-center gap-1.5 font-semibold text-primary">
+                          <UserCheck className="w-4 h-4" aria-hidden="true" />
+                          <span>{'প্রশাসনিক নেতৃত্ব'}</span>
+                        </span>
+                        {schoolName && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{schoolName}</span>
+                          </>
+                        )}
+                        {schoolEiin && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>{`EIIN: ${schoolEiin}`}</span>
+                          </>
+                        )}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight text-balance">
+                          {person.name}
+                        </h2>
+                        <p className="text-base font-semibold text-primary">
+                          {person.designation}
+                        </p>
+                      </div>
+                    </div>
+
+                    {(person.qualification || person.department || person.startDate) && (
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-5 border-t border-border text-sm tabular-nums">
+                        {person.qualification && (
+                          <div className="flex items-start gap-2.5">
+                            <GraduationCap className="w-4 h-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                            <div>
+                              <p className="text-muted-foreground">{'শিক্ষাগত যোগ্যতা'}</p>
+                              <p className="text-base font-semibold text-foreground mt-0.5">
+                                {person.qualification}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {person.department && (
+                          <div className="flex items-start gap-2.5">
+                            <Award className="w-4 h-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                            <div>
+                              <p className="text-muted-foreground">{'বিভাগ / বিষয়'}</p>
+                              <p className="text-base font-semibold text-foreground mt-0.5">
+                                {person.department}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                        {person.startDate && (
+                          <div className="flex items-start gap-2.5">
+                            <Calendar className="w-4 h-4 text-primary shrink-0 mt-1" aria-hidden="true" />
+                            <div>
+                              <p className="text-muted-foreground">{'দায়িত্বকাল শুরু'}</p>
+                              <p className="text-base font-semibold text-foreground mt-0.5">
+                                {formatDateLong(person.startDate, 'bn')}
+                              </p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </article>
+
+              {/* Bottom Statement Card */}
+              {paragraphs.length > 0 && (
+                <Card className="p-6 sm:p-8 space-y-5">
+                  <div className="pb-3 border-b border-border">
+                    <h3 className="text-lg font-bold text-foreground">
+                      {'প্রশাসনিক বক্তব্য ও দায়িত্ব'}
+                    </h3>
+                  </div>
+                  <div className="space-y-4 text-base text-foreground/90 leading-[1.85]">
+                    {paragraphs.map((para, idx) => (
+                      <p key={idx} className="max-w-[75ch]">{para}</p>
+                    ))}
+                  </div>
+                  <div className="pt-4 border-t border-border flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <p className="text-base font-bold text-foreground">{person.name}</p>
+                      <p className="text-sm text-muted-foreground">{person.designation}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {person.profileHref && (
+                        <Link href={person.profileHref}>
+                          <Button variant="primary" size="sm">
+                            {'শিক্ষক প্রোফাইল দেখুন'}
+                            <ArrowRight className="w-4 h-4" />
+                          </Button>
+                        </Link>
+                      )}
+                      <Link href="/contact">
+                        <Button variant="outline" size="sm">
+                          {'যোগাযোগ করুন'}
+                        </Button>
+                      </Link>
+                    </div>
+                  </div>
+                </Card>
+              )}
+            </div>
+          );
+        })()
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {profiles.map((person) => {
@@ -217,7 +352,7 @@ export function AboutAssistantHeadPage() {
 
                 <div className="sm:col-span-7 p-6 flex flex-col justify-between gap-4">
                   <div className="space-y-3">
-                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
+                    <div className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
                       <UserCheck className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{'প্রশাসনিক নেতৃত্ব'}</span>
                     </div>
@@ -228,8 +363,8 @@ export function AboutAssistantHeadPage() {
                     </div>
 
                     {person.message && (
-                      <p className="text-sm text-foreground/85 leading-relaxed italic border-l-2 border-primary/40 pl-3">
-                        “{person.message}”
+                      <p className="text-base text-foreground/85 leading-relaxed border-l-2 border-primary/40 pl-3">
+                        {person.message}
                       </p>
                     )}
 
@@ -251,18 +386,6 @@ export function AboutAssistantHeadPage() {
                           <Calendar className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
                           <span>{`দায়িত্বকাল শুরু: ${formatDateLong(person.startDate, 'bn')}`}</span>
                         </p>
-                      )}
-                      {person.phone && (
-                        <a href={`tel:${person.phone}`} className="flex items-center gap-2 hover:text-primary transition-colors tabular-nums">
-                          <Phone className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                          <span>{person.phone}</span>
-                        </a>
-                      )}
-                      {person.email && (
-                        <a href={`mailto:${person.email}`} className="flex items-center gap-2 hover:text-primary transition-colors break-all">
-                          <Mail className="w-4 h-4 text-primary shrink-0" aria-hidden="true" />
-                          <span>{person.email}</span>
-                        </a>
                       )}
                     </div>
                   </div>
