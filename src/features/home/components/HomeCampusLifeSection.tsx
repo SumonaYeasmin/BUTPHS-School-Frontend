@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import type { Gallery, GalleryMedia } from '@/src/types/entities';
 import { getCampusPhoto, InstitutionalArtwork } from '@/src/components/shared/Feedback';
 import { cn } from '@/src/lib/utils/cn';
+import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
@@ -20,6 +21,15 @@ export function HomeCampusLifeSection({
   galleryMedia,
 }: HomeCampusLifeSectionProps) {
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIdx(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxIdx]);
 
   const galleryShowcase = useMemo(() => {
     const publishedGalleries = (galleries ?? []).filter((g) => g.isPublished);
@@ -118,67 +128,65 @@ export function HomeCampusLifeSection({
 
   return (
     <>
-      <motion.section
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.1 }}
-        transition={{ duration: 0.5, ease: EASE_OUT }}
-        className="space-y-6"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <h2 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight">
-              {'ক্যাম্পাস অবকাঠামো ও ফটো গ্যালারি'}
-            </h2>
-            <p className="text-base text-muted-foreground mt-1">
-              {'ঐতিহ্যবাহী ভবন, স্মার্ট শ্রেণিকক্ষ, বিজ্ঞান গবেষণাগার, পাঠাগার ও খেলার মাঠ।'}
-            </p>
-          </div>
-          <div className="flex items-center gap-4 text-sm font-semibold">
-            <Link href="/about/facilities" className="text-primary hover:underline">
-              {'সব সুবিধা'}
-            </Link>
-            <Link href="/gallery" className="text-primary hover:underline">
-              {'সম্পূর্ণ গ্যালারি'}
-            </Link>
-          </div>
-        </div>
+      <Reveal as="section" ariaLabelledby="home-campus-title" className="space-y-8">
+        <SectionHeading
+          id="home-campus-title"
+          eyebrow={'ক্যাম্পাস জীবন'}
+          title={'ক্যাম্পাস অবকাঠামো ও ফটো গ্যালারি'}
+          description={'ঐতিহ্যবাহী ভবন, স্মার্ট শ্রেণিকক্ষ, বিজ্ঞান গবেষণাগার, পাঠাগার ও খেলার মাঠ।'}
+          action={
+            <>
+              <Link href="/about/facilities" className={sectionActionClass}>
+                {'সব সুবিধা'}
+              </Link>
+              <Link href="/gallery" className={sectionActionClass}>
+                <span>{'সম্পূর্ণ গ্যালারি'}</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </>
+          }
+        />
 
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-4">
-          {galleryShowcase.slice(0, 5).map((item, idx) => {
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-12 md:gap-5">
+          {galleryShowcase.slice(0, 5).map((item, idx, arr) => {
             const spanClass =
               idx === 0
-                ? 'md:col-span-7 h-72 sm:h-80'
+                ? 'sm:col-span-2 md:col-span-7 h-72 sm:h-80 lg:h-[22rem]'
                 : idx === 1
-                  ? 'md:col-span-5 h-72 sm:h-80'
-                  : 'md:col-span-4 h-56';
+                  ? 'sm:col-span-2 md:col-span-5 h-72 sm:h-80 lg:h-[22rem]'
+                  : idx === arr.length - 1 && arr.length % 2 === 1
+                    ? 'sm:col-span-2 md:col-span-4 h-60'
+                    : 'md:col-span-4 h-60';
             return (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => setLightboxIdx(idx)}
+                aria-label={`${item.title} — বড় করে দেখুন`}
                 className={cn(
-                  'group relative rounded-xl overflow-hidden text-left cursor-pointer focus-visible:ring-2 focus-visible:ring-primary',
+                  'group relative overflow-hidden rounded-3xl text-left cursor-pointer shadow-[0_18px_40px_-24px_rgba(16,42,120,0.55)] ring-1 ring-primary/10 transition-shadow hover:shadow-[0_26px_50px_-24px_rgba(16,42,120,0.7)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
                   spanClass
                 )}
               >
-                <InstitutionalArtwork
-                  variant={item.variant}
-                  title={item.title}
-                  subtitle={item.category}
-                  className="w-full h-full"
-                />
-                <span
-                  aria-hidden="true"
-                  className="absolute top-3 right-3 h-8 w-8 rounded-lg bg-black/45 backdrop-blur-md text-white/90 inline-flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
-                >
-                  <Maximize2 className="w-3.5 h-3.5" />
+                <InstitutionalArtwork variant={item.variant} className="absolute inset-0 h-full w-full rounded-none" />
+                <span className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#081642]/80 via-[#081642]/10 to-transparent" aria-hidden="true" />
+                <span className="lp-glass-dark absolute inset-x-3 bottom-3 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-white">
+                  <span className="min-w-0">
+                    <span className="block text-xs font-medium text-white/75">{item.category}</span>
+                    <span className="mt-0.5 block truncate text-base font-semibold leading-snug">{item.title}</span>
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/25 transition-colors group-hover:bg-school-green"
+                  >
+                    <Maximize2 className="size-3.5" />
+                  </span>
                 </span>
               </button>
             );
           })}
         </div>
-      </motion.section>
+      </Reveal>
 
       {/* Lightbox Modal */}
       <AnimatePresence>
@@ -188,7 +196,9 @@ export function HomeCampusLifeSection({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 bg-[#050C24]/85 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
             onClick={() => setLightboxIdx(null)}
           >
             <motion.div
@@ -196,14 +206,14 @@ export function HomeCampusLifeSection({
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.22, ease: EASE_OUT }}
-              className="relative max-w-4xl w-full bg-[#0A140F] border border-white/15 rounded-2xl overflow-hidden shadow-2xl"
+              className="relative max-w-4xl w-full bg-[#0B1838] border border-white/15 rounded-3xl overflow-hidden shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 type="button"
-                aria-label="Close lightbox"
+                aria-label="বন্ধ করুন"
                 onClick={() => setLightboxIdx(null)}
-                className="absolute top-3 right-3 z-20 h-9 w-9 rounded-lg bg-black/55 hover:bg-black/75 text-white inline-flex items-center justify-center cursor-pointer"
+                className="absolute top-3 right-3 z-20 h-10 w-10 rounded-full bg-black/45 backdrop-blur-md ring-1 ring-white/20 hover:bg-black/70 text-white inline-flex items-center justify-center cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -227,24 +237,24 @@ export function HomeCampusLifeSection({
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    aria-label="Previous photo"
+                    aria-label="পূর্ববর্তী ছবি"
                     onClick={() =>
                       setLightboxIdx(
                         (prev) =>
                           ((prev ?? 0) - 1 + galleryShowcase.length) % galleryShowcase.length
                       )
                     }
-                    className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer"
+                    className="h-10 w-10 rounded-full bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer"
                   >
                     <ChevronLeft className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
-                    aria-label="Next photo"
+                    aria-label="পরবর্তী ছবি"
                     onClick={() =>
                       setLightboxIdx((prev) => ((prev ?? 0) + 1) % galleryShowcase.length)
                     }
-                    className="h-9 w-9 rounded-lg bg-white/10 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer"
+                    className="h-10 w-10 rounded-full bg-white/10 ring-1 ring-white/20 hover:bg-white/20 text-white inline-flex items-center justify-center cursor-pointer"
                   >
                     <ChevronRight className="w-4 h-4" />
                   </button>

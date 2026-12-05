@@ -212,6 +212,115 @@
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
+/* ------------------------------------------------------------------
+ * Public landing page — glass surfaces, ambient light & river waves
+ * (navy crest + school-uniform green). Fallbacks keep everything
+ * readable where backdrop-filter is unsupported.
+ * ------------------------------------------------------------------ */
+
+/* Frosted card on the light/dark page canvas */
+.lp-glass {
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(16, 42, 120, 0.04),
+    0 12px 32px -14px rgba(16, 42, 120, 0.2);
+}
+
+.dark .lp-glass {
+  background: rgba(16, 27, 56, 0.58);
+  border-color: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 14px 36px -16px rgba(0, 0, 0, 0.6);
+}
+
+/* Frosted card laid over photography or navy surfaces (always light text) */
+.lp-glass-dark {
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 18px 40px -18px rgba(4, 10, 32, 0.65);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lp-glass { background: rgba(255, 255, 255, 0.96); }
+  .dark .lp-glass { background: rgba(16, 27, 56, 0.97); }
+  .lp-glass-dark { background: rgba(8, 22, 66, 0.86); }
+}
+
+/* Soft navy/green light behind landing content so glass has depth.
+   Pure gradients (no filter) to stay cheap on low-end phones. */
+.lp-ambient {
+  background:
+    radial-gradient(38rem 28rem at 8% 2%, rgba(14, 122, 67, 0.1), transparent 70%),
+    radial-gradient(42rem 30rem at 96% 12%, rgba(16, 42, 120, 0.1), transparent 70%),
+    radial-gradient(36rem 26rem at 4% 30%, rgba(16, 42, 120, 0.08), transparent 70%),
+    radial-gradient(40rem 28rem at 92% 44%, rgba(14, 122, 67, 0.09), transparent 70%),
+    radial-gradient(38rem 26rem at 10% 60%, rgba(14, 122, 67, 0.08), transparent 70%),
+    radial-gradient(42rem 30rem at 94% 76%, rgba(16, 42, 120, 0.09), transparent 70%),
+    radial-gradient(36rem 26rem at 6% 92%, rgba(16, 42, 120, 0.07), transparent 70%);
+}
+
+.dark .lp-ambient {
+  background:
+    radial-gradient(38rem 28rem at 8% 2%, rgba(46, 184, 114, 0.09), transparent 70%),
+    radial-gradient(42rem 30rem at 96% 12%, rgba(77, 136, 255, 0.1), transparent 70%),
+    radial-gradient(36rem 26rem at 4% 30%, rgba(77, 136, 255, 0.07), transparent 70%),
+    radial-gradient(40rem 28rem at 92% 44%, rgba(46, 184, 114, 0.08), transparent 70%),
+    radial-gradient(38rem 26rem at 10% 60%, rgba(46, 184, 114, 0.07), transparent 70%),
+    radial-gradient(42rem 30rem at 94% 76%, rgba(77, 136, 255, 0.08), transparent 70%),
+    radial-gradient(36rem 26rem at 6% 92%, rgba(77, 136, 255, 0.06), transparent 70%);
+}
+
+/* Subtle dot texture for navy bands */
+.lp-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* River waves (Padma at Naria): layered SVG waves drifting horizontally */
+.lp-waves > use {
+  animation: lp-wave-drift 22s cubic-bezier(0.55, 0.5, 0.45, 0.5) infinite;
+}
+.lp-waves > use:nth-child(1) { animation-delay: -2s; animation-duration: 9s; }
+.lp-waves > use:nth-child(2) { animation-delay: -3s; animation-duration: 12s; }
+.lp-waves > use:nth-child(3) { animation-delay: -4s; animation-duration: 15s; }
+.lp-waves > use:nth-child(4) { animation-delay: -5s; animation-duration: 22s; }
+
+@keyframes lp-wave-drift {
+  0% { transform: translate3d(-90px, 0, 0); }
+  100% { transform: translate3d(85px, 0, 0); }
+}
+
+/* Slow cinematic zoom on the active hero photograph */
+@keyframes lp-kenburns {
+  0% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.lp-kenburns {
+  animation: lp-kenburns 9s ease-out both;
+}
+
+/* Hero slide progress bar */
+@keyframes lp-progress {
+  0% { transform: scaleX(0); }
+  100% { transform: scaleX(1); }
+}
+.lp-progress {
+  transform-origin: left center;
+  animation: lp-progress 6s linear both;
+}
+.lp-progress-paused {
+  animation-play-state: paused;
+}
+
 /* Institutional Notice Ticker Marquee */
 @keyframes notice-marquee {
   0% {
