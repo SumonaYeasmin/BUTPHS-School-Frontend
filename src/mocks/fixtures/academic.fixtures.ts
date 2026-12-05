@@ -34,11 +34,11 @@ export function createAcademicFixtures() {
   ];
 
   const classes: SchoolClass[] = [
-    { id: 'cls-6', name: 'Class 6', nameBn: '৬ষ্ঠ শ্রেণি', numericValue: 6, isActive: true, createdAt: NOW, updatedAt: NOW },
-    { id: 'cls-7', name: 'Class 7', nameBn: '৭ম শ্রেণি', numericValue: 7, isActive: true, createdAt: NOW, updatedAt: NOW },
-    { id: 'cls-8', name: 'Class 8', nameBn: '৮ম শ্রেণি', numericValue: 8, isActive: true, createdAt: NOW, updatedAt: NOW },
-    { id: 'cls-9', name: 'Class 9', nameBn: '৯ম শ্রেণি', numericValue: 9, isActive: true, createdAt: NOW, updatedAt: NOW },
-    { id: 'cls-10', name: 'Class 10', nameBn: '১০ম শ্রেণি (এসএসসি ব্যাচ)', numericValue: 10, isActive: true, createdAt: NOW, updatedAt: NOW },
+    { id: 'cls-6', name: 'Class 6', nameBn: '৬ষ্ঠ শ্রেণি', numericValue: 6, hasBoardCode: false, isActive: true, createdAt: NOW, updatedAt: NOW },
+    { id: 'cls-7', name: 'Class 7', nameBn: '৭ম শ্রেণি', numericValue: 7, hasBoardCode: false, isActive: true, createdAt: NOW, updatedAt: NOW },
+    { id: 'cls-8', name: 'Class 8', nameBn: '৮ম শ্রেণি', numericValue: 8, hasBoardCode: false, isActive: true, createdAt: NOW, updatedAt: NOW },
+    { id: 'cls-9', name: 'Class 9', nameBn: '৯ম শ্রেণি', numericValue: 9, hasBoardCode: true, isActive: true, createdAt: NOW, updatedAt: NOW },
+    { id: 'cls-10', name: 'Class 10', nameBn: '১০ম শ্রেণি (এসএসসি ব্যাচ)', numericValue: 10, hasBoardCode: true, isActive: true, createdAt: NOW, updatedAt: NOW },
   ];
 
   const sections: Section[] = [];
@@ -117,10 +117,11 @@ export function createAcademicFixtures() {
   ];
 
   // ClassSubject mappings for 2026
+  const subjectCodeById = new Map(subjects.map((s) => [s.id, s.officialCode ?? null]));
   const classSubjects: ClassSubject[] = [];
   const commonSubs = ['sub-ban', 'sub-eng', 'sub-math', 'sub-ict', 'sub-rel'];
   classes.forEach((cls) => {
-    if (cls.numericValue <= 8) {
+    if (!cls.hasBoardCode) {
       [...commonSubs, 'sub-sci', 'sub-bgs', 'sub-agri'].forEach((subId, idx) => {
         classSubjects.push({
           id: `cs-${cls.numericValue}-${subId}`,
@@ -128,6 +129,7 @@ export function createAcademicFixtures() {
           classId: cls.id,
           subjectId: subId,
           groupId: null,
+          subjectCode: null,
           isOptional: subId === 'sub-agri',
           displayOrder: idx + 1,
           isActive: true,
@@ -144,6 +146,7 @@ export function createAcademicFixtures() {
           classId: cls.id,
           subjectId: subId,
           groupId: null,
+          subjectCode: subjectCodeById.get(subId) ?? null,
           isOptional: false,
           displayOrder: idx + 1,
           isActive: true,
@@ -159,6 +162,7 @@ export function createAcademicFixtures() {
           classId: cls.id,
           subjectId: subId,
           groupId: 'grp-sci',
+          subjectCode: subjectCodeById.get(subId) ?? null,
           isOptional: subId === 'sub-hmath' || subId === 'sub-agri',
           displayOrder: 6 + idx,
           isActive: true,
@@ -174,6 +178,7 @@ export function createAcademicFixtures() {
           classId: cls.id,
           subjectId: subId,
           groupId: 'grp-hum',
+          subjectCode: subjectCodeById.get(subId) ?? null,
           isOptional: subId === 'sub-agri' || subId === 'sub-home',
           displayOrder: 6 + idx,
           isActive: true,
@@ -189,6 +194,7 @@ export function createAcademicFixtures() {
           classId: cls.id,
           subjectId: subId,
           groupId: 'grp-bus',
+          subjectCode: subjectCodeById.get(subId) ?? null,
           isOptional: subId === 'sub-agri' || subId === 'sub-home',
           displayOrder: 6 + idx,
           isActive: true,

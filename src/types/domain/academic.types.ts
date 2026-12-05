@@ -30,6 +30,7 @@ export interface SchoolClass {
   name: string;
   nameBn?: string;
   numericValue: number;
+  hasBoardCode?: boolean;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
@@ -85,6 +86,7 @@ export interface ClassSubject {
   classId: string;
   subjectId: string;
   groupId?: string | null;
+  subjectCode?: string | null;
   isOptional: boolean;
   displayOrder: number;
   isActive: boolean;
@@ -102,6 +104,7 @@ export interface ClassSubject {
     name: string;
     nameBn?: string | null;
     numericValue: number;
+    hasBoardCode?: boolean;
   };
   subject?: {
     id: string;

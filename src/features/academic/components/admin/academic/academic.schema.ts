@@ -104,6 +104,12 @@ export const assignClassSubjectSchema = z.object({
   classId: z.string().min(1, 'শ্রেণি নির্বাচন করুন'),
   subjectId: z.string().min(1, 'বিষয় নির্বাচন করুন'),
   groupId: z.string(),
+  subjectCode: z
+    .string()
+    .trim()
+    .max(30, 'বিষয় কোড ৩০ অক্ষরের বেশি হতে পারবে না')
+    .optional()
+    .or(z.literal('')),
   isOptional: z.boolean(),
 });
 

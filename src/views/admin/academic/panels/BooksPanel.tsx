@@ -173,7 +173,7 @@ export function BooksPanel({
   }, [subjectList, formSubjectId, setValue]);
 
   const currentClass = classList.find((c) => c.id === selectedClassId);
-  const isJuniorClass = (currentClass?.numericValue ?? 0) < 9;
+  const classHasBoardCode = Boolean(currentClass?.hasBoardCode);
 
   const startCreate = () => {
     setEditingId(null);
@@ -208,7 +208,8 @@ export function BooksPanel({
 
   const onSubmit = async (values: BookFormValues) => {
     try {
-      const sanitizedCode = !isJuniorClass && values.bookCode?.trim() ? values.bookCode.trim() : undefined;
+      const sanitizedCode =
+        classHasBoardCode && values.bookCode?.trim() ? values.bookCode.trim() : undefined;
       if (editingId) {
         await updateBook({
           id: editingId,
@@ -561,9 +562,9 @@ export function BooksPanel({
                     </td>
 
                     <td className="p-3.5 font-mono text-sm text-muted-foreground">
-                      {!isJuniorClass && (book.bookCode || sub.code) ? (
+                      {classHasBoardCode && book.bookCode ? (
                         <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold font-mono bg-surface-muted text-foreground border border-border">
-                          {book.bookCode || sub.code}
+                          {book.bookCode}
                         </span>
                       ) : (
                         <span className="text-muted-foreground text-sm">—</span>
@@ -695,16 +696,16 @@ export function BooksPanel({
           </FormField>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
-            {!isJuniorClass ? (
+            {classHasBoardCode ? (
               <FormField label={'বিষয় কোড'} error={errors.bookCode?.message}>
                 <Input
                   {...register('bookCode')}
-                  placeholder={'যেমন: ১০১, ১০৭ (শুধুমাত্র ৯ম–১০ম শ্রেণির জন্য)'}
+                  placeholder={'যেমন: ১০১, ১০৭ (বোর্ড কোড)'}
                 />
               </FormField>
             ) : (
               <div className="p-2.5 rounded-lg bg-surface-muted border border-border text-sm text-muted-foreground flex items-center h-10 mt-2">
-                <span>{'৬ষ্ঠ–৮ম শ্রেণির জন্য কোনো বিষয় কোড নেই।'}</span>
+                <span>{'এই শ্রেণির জন্য কোনো বোর্ড বিষয় কোড নেই।'}</span>
               </div>
             )}
 

@@ -468,6 +468,9 @@ function saveClassSubject(body: unknown): { data?: ClassSubject; error?: { statu
   if (payload.id) {
     const existing = db.classSubjects.find((item) => item.id === payload.id);
     if (!existing) return { error: { status: 404, message: 'পাঠ্যক্রমের বিষয় পাওয়া যায়নি। / Class subject not found.' } };
+    if (payload.subjectCode !== undefined) {
+      existing.subjectCode = schoolClass.hasBoardCode ? payload.subjectCode?.trim() || null : null;
+    }
     existing.isOptional = payload.isOptional ?? existing.isOptional;
     existing.displayOrder = payload.displayOrder ?? existing.displayOrder;
     existing.isActive = payload.isActive ?? existing.isActive;
@@ -482,6 +485,7 @@ function saveClassSubject(body: unknown): { data?: ClassSubject; error?: { statu
     classId: schoolClass.id,
     subjectId: subject.id,
     groupId,
+    subjectCode: schoolClass.hasBoardCode ? payload.subjectCode?.trim() || null : null,
     isOptional: payload.isOptional ?? false,
     displayOrder: payload.displayOrder ?? 0,
     isActive: true,

@@ -182,13 +182,6 @@ export function AboutAssistantHeadPage() {
       <PageHeader
         title={'সহকারী প্রধান শিক্ষক'}
         description={'বিদ্যালয়ের একাডেমিক শৃঙ্খলা, পাঠদান তদারকি ও প্রাতিষ্ঠানিক প্রশাসনে নিয়োজিত সহকারী প্রধান শিক্ষকের পরিচিতি।'}
-        actions={
-          <Link href="/about/teachers">
-            <Button variant="outline" size="sm">
-              {'শিক্ষকমণ্ডলী'}
-            </Button>
-          </Link>
-        }
       />
 
       {profiles.length === 0 ? (
@@ -313,21 +306,14 @@ export function AboutAssistantHeadPage() {
                       <p className="text-base font-bold text-foreground">{person.name}</p>
                       <p className="text-sm text-muted-foreground">{person.designation}</p>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                      {person.profileHref && (
-                        <Link href={person.profileHref}>
-                          <Button variant="primary" size="sm">
-                            {'শিক্ষক প্রোফাইল দেখুন'}
-                            <ArrowRight className="w-4 h-4" />
-                          </Button>
-                        </Link>
-                      )}
-                      <Link href="/contact">
-                        <Button variant="outline" size="sm">
-                          {'যোগাযোগ করুন'}
+                    {person.profileHref && (
+                      <Link href={person.profileHref}>
+                        <Button variant="primary" size="sm">
+                          {'শিক্ষক প্রোফাইল দেখুন'}
+                          <ArrowRight className="w-4 h-4" />
                         </Button>
                       </Link>
-                    </div>
+                    )}
                   </div>
                 </Card>
               )}
