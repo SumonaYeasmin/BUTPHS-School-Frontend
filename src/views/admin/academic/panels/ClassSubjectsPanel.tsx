@@ -134,6 +134,7 @@ export function ClassSubjectsPanel({
 
   const currentClass = classList.find((c) => c.id === selectedClassId);
   const usesGroup = (currentClass?.numericValue ?? 0) >= 9;
+  const classHasBoardCode = Boolean(currentClass?.hasBoardCode);
 
   // Paginated backend query for the main table
   const {
@@ -185,6 +186,7 @@ export function ClassSubjectsPanel({
 
   // React Hook Form for assigning subject
   const {
+    register,
     handleSubmit,
     reset,
     watch,
@@ -196,6 +198,7 @@ export function ClassSubjectsPanel({
       classId: selectedClassId || classList[0]?.id || '',
       subjectId: '',
       groupId: '',
+      subjectCode: '',
       isOptional: false,
     },
   });
@@ -216,7 +219,7 @@ export function ClassSubjectsPanel({
     const catalogItem = subjectList.find((entry) => entry.id === item.subjectId);
     const nameBn = item.subject?.nameBn || catalogItem?.nameBn;
     const nameEn = item.subject?.name || catalogItem?.name || item.subjectId;
-    const code = item.subject?.officialCode || catalogItem?.officialCode;
+    const code = item.subjectCode ?? null;
     const category = item.subject?.category || catalogItem?.category;
 
     return {
@@ -338,10 +341,12 @@ export function ClassSubjectsPanel({
         classId: values.classId,
         subjectId: values.subjectId,
         groupId: usesGroup && values.groupId?.trim() ? values.groupId.trim() : null,
+        subjectCode: classHasBoardCode && values.subjectCode?.trim() ? values.subjectCode.trim() : null,
         isOptional: values.isOptional,
         displayOrder: classSubjectsAll.length + 1,
       }).unwrap();
       toast.success('বিষয় সফলভাবে পাঠ্যক্রমে যুক্ত হয়েছে।');
+      setValue('subjectCode', '');
       setValue('isOptional', false);
       setAddModalOpen(false);
     } catch (err) {
@@ -566,7 +571,7 @@ export function ClassSubjectsPanel({
           <thead className="bg-surface-muted/80 border-b border-border text-sm text-muted-foreground">
             <tr>
               <th className="p-3.5 text-center w-14">{'ক্রম'}</th>
-              <th className="p-3.5 text-left w-24">{'কোড'}</th>
+              {classHasBoardCode && <th className="p-3.5 text-left w-24">{'কোড'}</th>}
               <th className="p-3.5 text-left">{'বিষয়'}</th>
               <th className="p-3.5 text-left">{'বিভাগ'}</th>
               <th className="p-3.5 text-left">{'ধরন'}</th>
@@ -581,9 +586,11 @@ export function ClassSubjectsPanel({
                   <td className="p-3.5 text-center">
                     <div className="h-4 w-6 bg-border/60 rounded mx-auto" />
                   </td>
-                  <td className="p-3.5">
-                    <div className="h-5 w-14 bg-border/60 rounded-full" />
-                  </td>
+                  {classHasBoardCode && (
+                    <td className="p-3.5">
+                      <div className="h-5 w-14 bg-border/60 rounded-full" />
+                    </td>
+                  )}
                   <td className="p-3.5">
                     <div className="h-4 w-40 bg-border/60 rounded mb-1" />
                     <div className="h-3 w-20 bg-border/40 rounded" />
@@ -604,7 +611,7 @@ export function ClassSubjectsPanel({
               ))
             ) : groupedSubjects.length === 0 ? (
               <tr>
-                <td className="p-10 text-center" colSpan={7}>
+                <td className="p-10 text-center" colSpan={classHasBoardCode ? 7 : 6}>
                   <div className="flex flex-col items-center justify-center max-w-md mx-auto space-y-3">
                     <div className="w-12 h-12 rounded-full bg-surface-muted flex items-center justify-center text-muted-foreground border border-border">
                       <BookOpen className="w-6 h-6" />
@@ -649,15 +656,17 @@ export function ClassSubjectsPanel({
                       </span>
                     </td>
 
-                    <td className="p-3.5">
-                      {usesGroup && resolved.code ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold font-mono bg-surface-muted text-foreground border border-border">
-                          {resolved.code}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-sm">—</span>
-                      )}
-                    </td>
+                    {classHasBoardCode && (
+                      <td className="p-3.5">
+                        {resolved.code ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold font-mono bg-surface-muted text-foreground border border-border">
+                            {resolved.code}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">—</span>
+                        )}
+                      </td>
+                    )}
 
                     <td className="p-3.5">
                       <div className="flex flex-col">
@@ -847,6 +856,15 @@ export function ClassSubjectsPanel({
                     </option>
                   ))}
               </Select>
+            </FormField>
+          )}
+
+          {classHasBoardCode && (
+            <FormField label={'বিষয় কোড (বোর্ড)'} error={errors.subjectCode?.message}>
+              <Input
+                {...register('subjectCode')}
+                placeholder={'যেমন: ১০১, ১০৭ (ঐচ্ছিক)'}
+              />
             </FormField>
           )}
 

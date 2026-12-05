@@ -6,6 +6,7 @@ export interface AssignClassSubjectPayload {
   classId: string;
   subjectId: string;
   groupId?: string | null;
+  subjectCode?: string | null;
   isOptional?: boolean;
   displayOrder?: number;
 }
@@ -13,6 +14,7 @@ export interface AssignClassSubjectPayload {
 export interface UpdateClassSubjectPayload {
   id: string;
   groupId?: string | null;
+  subjectCode?: string | null;
   isOptional?: boolean;
   displayOrder?: number;
 }
