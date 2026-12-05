@@ -8,17 +8,24 @@ import {
   Calendar,
   Download,
   FileText,
+  Phone,
   Search,
 } from 'lucide-react';
 import type { AdmissionContent } from '@/src/types/entities';
 import { formatBdt, formatDateLong } from '@/src/lib/formatters';
 import { getCampusPhoto } from '@/src/components/shared/Feedback';
+import { RiverWaves } from '@/src/components/home/landing/LandingUI';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
 interface HomeAdmissionBannerProps {
   admissionContent: AdmissionContent;
 }
+
+const primaryActionClass =
+  'group inline-flex w-full items-center justify-center gap-2 rounded-full bg-school-green px-5 py-3 text-base font-semibold text-white shadow-[0_12px_30px_-10px_rgba(14,122,67,0.85)] ring-1 ring-white/20 transition-colors hover:bg-[#0B6B3A]';
+const ghostActionClass =
+  'inline-flex w-full items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 py-2.5 text-sm font-medium text-white ring-1 ring-white/20 transition-colors hover:bg-white/20 whitespace-nowrap';
 
 export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerProps) {
   if (!admissionContent.isPublished || admissionContent.showOnHomepage === false) {
@@ -37,86 +44,87 @@ export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerPro
       ? 'শীঘ্রই শুরু হচ্ছে'
       : 'ভর্তি কার্যক্রম বন্ধ';
 
+  const keyDates = [
+    adm.startDate ? { label: 'আবেদন শুরু', value: formatDateLong(adm.startDate, 'bn') } : null,
+    adm.endDate ? { label: 'শেষ তারিখ', value: formatDateLong(adm.endDate, 'bn') } : null,
+    adm.admissionTestDate ? { label: 'ভর্তি পরীক্ষা', value: formatDateLong(adm.admissionTestDate, 'bn') } : null,
+    adm.applicationFee != null && adm.applicationFee > 0 ? { label: 'আবেদন ফি', value: formatBdt(adm.applicationFee, 'bn') } : null,
+  ].filter((item): item is { label: string; value: string } => item !== null);
+
   return (
     <motion.section
-      initial={{ opacity: 0, y: 18 }}
+      id="admission-campaign"
+      aria-labelledby="admission-campaign-title"
+      initial={{ opacity: 0, y: 22 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.5, ease: EASE_OUT }}
-      className="relative rounded-2xl overflow-hidden text-white"
+      transition={{ duration: 0.6, ease: EASE_OUT }}
+      className="relative isolate overflow-hidden rounded-[2rem] text-white shadow-[0_30px_60px_-30px_rgba(16,42,120,0.8)]"
     >
       <img
         src={getCampusPhoto('digital-classroom').src}
-        alt={'ভর্তি কার্যক্রম ব্যানার'}
+        alt=""
+        loading="lazy"
         referrerPolicy="no-referrer"
-        className="absolute inset-0 w-full h-full object-cover"
+        className="absolute inset-0 -z-20 h-full w-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#081642]/95 via-[#102A78]/85 to-[#081642]/70 border border-[#C4A449]/35 rounded-2xl" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#081642]/95 via-[#102A78]/88 to-[#081642]/75" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-24 -top-28 -z-10 size-96 rounded-full bg-[radial-gradient(circle,rgba(46,184,114,0.32),transparent_65%)]" aria-hidden="true" />
+      <RiverWaves
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-12 sm:h-16"
+        fills={['rgba(255,255,255,0.03)', 'rgba(46,184,114,0.12)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.07)']}
+      />
 
-      <div className="relative z-10 p-6 sm:p-10 lg:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        <div className="lg:col-span-7 space-y-3.5">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium text-white/85 tabular-nums">
-            <span className="font-semibold text-white">{statusText}</span>
-            <span className="text-white/40" aria-hidden="true">·</span>
-            <span>
+      <div className="grid grid-cols-1 items-center gap-8 p-6 pb-14 sm:p-10 sm:pb-16 lg:grid-cols-12 lg:p-12 lg:pb-16">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold ring-1 ${
+              isOpen
+                ? 'bg-school-green/30 text-white ring-school-green-light/50'
+                : isUpcoming
+                  ? 'bg-[#C4A449]/20 text-[#F0D580] ring-[#C4A449]/40'
+                  : 'bg-white/10 text-white/90 ring-white/20'
+            }`}>
+              <span className={`size-2 rounded-full ${isOpen ? 'bg-school-green-light motion-safe:animate-pulse' : isUpcoming ? 'bg-[#F0D580]' : 'bg-white/60'}`} aria-hidden="true" />
+              {statusText}
+            </span>
+            <span className="rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white/85 ring-1 ring-white/15 tabular-nums">
               {`শিক্ষাবর্ষ ${adm.academicSession ?? '২০২৭'}`}
             </span>
             {adm.eligibleClasses && (
-              <>
-                <span className="text-white/40 hidden sm:inline" aria-hidden="true">·</span>
-                <span className="hidden sm:inline text-white/90">{adm.eligibleClasses}</span>
-              </>
+              <span className="hidden rounded-full bg-white/10 px-3 py-1 text-sm font-medium text-white/85 ring-1 ring-white/15 sm:inline-flex">
+                {adm.eligibleClasses}
+              </span>
             )}
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-bold leading-tight text-white text-balance">
+          <h2 id="admission-campaign-title" className="text-2xl font-bold leading-tight text-white text-balance sm:text-3xl lg:text-4xl">
             {adm.bannerTitle || adm.title}
           </h2>
 
-          <p className="text-base text-white/90 leading-relaxed max-w-2xl">
+          <p className="max-w-2xl text-base leading-relaxed text-white/85">
             {adm.bannerSubtitle ||
               'যোগ্য ও মেধাবী শিক্ষার্থীদের জন্য নতুন শিক্ষাবর্ষের ভর্তি কার্যক্রম পরিচালিত হচ্ছে।'}
           </p>
 
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/80 tabular-nums pt-1">
-            {adm.startDate && (
-              <span>
-                {'আবেদন শুরু:'}{' '}
-                <strong className="text-white font-semibold">
-                  {formatDateLong(adm.startDate, 'bn')}
-                </strong>
-              </span>
-            )}
-            {adm.endDate && (
-              <span>
-                {'শেষ তারিখ:'}{' '}
-                <strong className="text-white font-semibold">
-                  {formatDateLong(adm.endDate, 'bn')}
-                </strong>
-              </span>
-            )}
-            {adm.admissionTestDate && (
-              <span>
-                {'ভর্তি পরীক্ষা:'}{' '}
-                <strong className="text-white font-semibold">
-                  {formatDateLong(adm.admissionTestDate, 'bn')}
-                </strong>
-              </span>
-            )}
-            {adm.applicationFee != null && adm.applicationFee > 0 && (
-              <span>
-                {'আবেদন ফি:'}{' '}
-                <strong className="text-white font-semibold">
-                  {formatBdt(adm.applicationFee, 'bn')}
-                </strong>
-              </span>
-            )}
-          </div>
+          {keyDates.length > 0 && (
+            <dl className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2 xl:grid-cols-4">
+              {keyDates.map((item) => (
+                <div key={item.label} className="lp-glass-dark rounded-2xl px-4 py-3">
+                  <dt className="flex items-center gap-1.5 text-xs font-medium text-white/70">
+                    <Calendar className="size-3.5 text-[#F0D580]" aria-hidden="true" />
+                    {item.label}
+                  </dt>
+                  <dd className="mt-1 text-sm font-semibold text-white tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </div>
 
         <div className="lg:col-span-5">
-          <div className="glass-dark-subtle rounded-xl p-5 space-y-3.5">
-            <p className="text-sm text-white/90 leading-relaxed">
+          <div className="lp-glass-dark space-y-4 rounded-3xl p-5 sm:p-6">
+            <p className="text-sm leading-relaxed text-white/90">
               {isOpen
                 ? 'অনলাইনে আবেদন সম্পন্ন করে আবেদন নম্বর ও ভর্তি পরীক্ষার প্রবেশপত্র সংরক্ষণ করুন।'
                 : isUpcoming
@@ -126,69 +134,47 @@ export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerPro
 
             <div className="flex flex-col gap-2.5">
               {isOpen ? (
-                <Link href="/admission/apply" className="w-full">
-                  <button
-                    type="button"
-                    className="w-full py-2.5 px-4 rounded-lg bg-primary hover:opacity-92 text-primary-foreground text-base font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer shadow-md"
-                  >
-                    <span>{'অনলাইন ভর্তি আবেদন করুন'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                <Link href="/admission/apply" className={primaryActionClass}>
+                  <span>{'অনলাইন ভর্তি আবেদন করুন'}</span>
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               ) : isUpcoming ? (
-                <Link href="/admission/guidelines" className="w-full">
-                  <button
-                    type="button"
-                    className="w-full py-2.5 px-4 rounded-lg bg-primary hover:opacity-92 text-primary-foreground text-base font-semibold inline-flex items-center justify-center gap-2 transition-opacity cursor-pointer shadow-md"
-                  >
-                    <span>{'ভর্তি নির্দেশিকা দেখুন'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
+                <Link href="/admission/guidelines" className={primaryActionClass}>
+                  <span>{'ভর্তি নির্দেশিকা দেখুন'}</span>
+                  <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               ) : (
-                <Link href="/admission/status" className="w-full">
-                  <button
-                    type="button"
-                    className="w-full py-2.5 px-4 rounded-lg bg-white/16 hover:bg-white/24 border border-white/25 text-white text-base font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <Search className="w-4 h-4" />
-                    <span>{'আবেদনের স্ট্যাটাস যাচাই করুন'}</span>
-                  </button>
+                <Link href="/admission/status" className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white/15 px-5 py-3 text-base font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white/25">
+                  <Search className="size-4" aria-hidden="true" />
+                  <span>{'আবেদনের স্ট্যাটাস যাচাই করুন'}</span>
                 </Link>
               )}
 
               <div className="grid grid-cols-2 gap-2.5">
-                <Link href="/admission/download-form">
-                  <button
-                    type="button"
-                    className="w-full py-2 px-3 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    <span>{'ফরম ডাউনলোড'}</span>
-                  </button>
+                <Link href="/admission/download-form" className={ghostActionClass}>
+                  <Download className="size-3.5" aria-hidden="true" />
+                  <span>{'ফরম ডাউনলোড'}</span>
                 </Link>
-                <Link href={isClosed ? '/admission/guidelines' : '/admission/status'}>
-                  <button
-                    type="button"
-                    className="w-full py-2 px-3 rounded-lg bg-white/12 hover:bg-white/20 border border-white/20 text-white text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
-                  >
-                    {isClosed ? <FileText className="w-3.5 h-3.5" /> : <Search className="w-3.5 h-3.5" />}
-                    <span>
-                      {isClosed
-                        ? 'ভর্তি নির্দেশিকা'
-                        : 'স্ট্যাটাস যাচাই'}
-                    </span>
-                  </button>
+                <Link href={isClosed ? '/admission/guidelines' : '/admission/status'} className={ghostActionClass}>
+                  {isClosed ? <FileText className="size-3.5" aria-hidden="true" /> : <Search className="size-3.5" aria-hidden="true" />}
+                  <span>
+                    {isClosed
+                      ? 'ভর্তি নির্দেশিকা'
+                      : 'স্ট্যাটাস যাচাই'}
+                  </span>
                 </Link>
               </div>
             </div>
 
             {adm.helplinePhone && (
-              <div className="pt-2.5 border-t border-white/12 flex items-center justify-between text-sm text-white/80 tabular-nums">
-                <span>{'ভর্তি সহায়তা ডেস্ক'}</span>
+              <div className="flex items-center justify-between border-t border-white/15 pt-3 text-sm text-white/80 tabular-nums">
+                <span className="inline-flex items-center gap-1.5">
+                  <Phone className="size-3.5 text-[#F0D580]" aria-hidden="true" />
+                  {'ভর্তি সহায়তা ডেস্ক'}
+                </span>
                 <a
                   href={`tel:${adm.helplinePhone}`}
-                  className="font-semibold text-white hover:underline"
+                  className="font-semibold text-white hover:underline underline-offset-4"
                 >
                   {adm.helplinePhone}
                 </a>
