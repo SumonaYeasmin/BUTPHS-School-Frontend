@@ -248,7 +248,20 @@ const LIVE_COLLECTION_ROUTES: Record<LiveCollection, CollectionRouteSpec> = {
   administrators: {
     basePath: '/cms/administrators',
     hasToggle: true,
-    allowedFields: ['name', 'designation', 'photo', 'phone', 'email', 'isActive'],
+    allowedFields: [
+      'staffId',
+      'name',
+      'designation',
+      'qualification',
+      'department',
+      'phone',
+      'email',
+      'photo',
+      'message',
+      'startDate',
+      'endDate',
+      'isActive',
+    ],
   },
   facilities: {
     basePath: '/cms/facilities',
