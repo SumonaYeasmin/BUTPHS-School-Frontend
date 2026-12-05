@@ -39,11 +39,11 @@ export function PortalSidebar({
     >
       {/* Decorative Translucent Bubble Overlays (BUTPHS Royal Navy, Laurel Cerulean & Heritage Gold) */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-[#0074D9]/35 via-[#102A78]/20 to-transparent blur-2xl" />
+        <div className="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-gradient-to-br from-school-green/35 via-[#102A78]/20 to-transparent blur-2xl" />
         <div className="absolute -top-10 -right-10 w-44 h-44 rounded-full border border-[#C4A449]/[0.24] bg-white/[0.04] backdrop-blur-[1px]" />
         <div className="absolute top-2 -right-2 w-28 h-28 rounded-full border border-white/[0.08]" />
 
-        <div className="absolute top-[35%] -left-20 w-60 h-60 rounded-full bg-gradient-to-tr from-[#0074D9]/30 via-[#102A78]/15 to-transparent blur-xl" />
+        <div className="absolute top-[35%] -left-20 w-60 h-60 rounded-full bg-gradient-to-tr from-school-green/30 via-[#102A78]/15 to-transparent blur-xl" />
         <div className="absolute top-[38%] -left-14 w-48 h-48 rounded-full border border-white/[0.08] bg-white/[0.03]" />
         <div className="absolute top-[42%] -left-4 w-32 h-32 rounded-full border border-white/[0.06]" />
 
@@ -125,7 +125,7 @@ export function PortalSidebar({
                       )}
                       title={sidebarCollapsed ? item.labelBn : undefined}
                     >
-                      <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#0074D9]' : 'text-white/90')} />
+                      <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-school-green' : 'text-white/90')} />
                       {!sidebarCollapsed && (
                         <span className="truncate flex-1">{item.labelBn}</span>
                       )}

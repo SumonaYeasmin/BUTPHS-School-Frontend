@@ -110,7 +110,7 @@ export function AdminDashboardAttendanceGenderCharts({
                         <p className="font-bold text-foreground">
                           {`তারিখ: ${data.date}`}
                         </p>
-                        <p className="font-semibold text-secondary">
+                        <p className="font-semibold text-info">
                           {`উপস্থিত: ${data.present} জন`}
                         </p>
                         <p className="text-muted-foreground text-sm">

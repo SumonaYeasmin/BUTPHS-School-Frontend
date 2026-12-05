@@ -167,7 +167,7 @@ export function PublicHeader({
         {/* Zone 1: Institutional Crest & Name */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 focus-visible:outline-2 focus-visible:outline-secondary rounded-lg"
+          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 focus-visible:outline-2 focus-visible:outline-ring rounded-lg"
         >
           <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#C4A449]/60 p-1 flex items-center justify-center shrink-0 shadow-xs">
             <img
@@ -213,7 +213,7 @@ export function PublicHeader({
                   onClick={() => setOpenDropdown(isOpen ? null : group.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer font-bn ${
                     isActiveGroup || isOpen
-                      ? 'bg-[#102A78]/10 dark:bg-[#38A3FF]/15 text-[#102A78] dark:text-[#38A3FF] font-semibold'
+                      ? 'bg-[#102A78]/10 dark:bg-info/15 text-[#102A78] dark:text-info font-semibold'
                       : 'text-foreground/85 hover:bg-surface-muted hover:text-primary'
                   }`}
                 >
@@ -263,7 +263,7 @@ export function PublicHeader({
                               onClick={() => setOpenDropdown(null)}
                               className={`group/item flex items-start gap-3 p-2.5 rounded-xl transition-colors ${
                                 active
-                                  ? 'bg-[#0074D9]/10 text-[#0074D9] dark:text-[#38A3FF]'
+                                  ? 'bg-secondary/10 text-secondary'
                                   : 'hover:bg-surface-muted text-foreground'
                               }`}
                             >
@@ -271,7 +271,7 @@ export function PublicHeader({
                                 className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
                                   active
                                     ? 'bg-[#102A78] text-white'
-                                    : 'bg-[#102A78]/[0.08] dark:bg-white/10 text-[#102A78] dark:text-[#38A3FF] group-hover/item:bg-[#0074D9] group-hover/item:text-white'
+                                    : 'bg-[#102A78]/[0.08] dark:bg-white/10 text-[#102A78] dark:text-info group-hover/item:bg-school-green group-hover/item:text-white'
                                 }`}
                               >
                                 <Icon className="w-4 h-4" aria-hidden="true" />
@@ -335,7 +335,7 @@ export function PublicHeader({
           {isAuthenticated ? (
             <Link
               href={dashboardPath}
-              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3.5 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
             >
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
               <span>ড্যাশবোর্ড</span>
@@ -343,7 +343,7 @@ export function PublicHeader({
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-lg transition-colors whitespace-nowrap shrink-0 font-bn shadow-xs"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
               <span className="sm:hidden">লগইন</span>
@@ -442,7 +442,7 @@ export function PublicHeader({
             <div className="pt-3 font-bn">
               <Link
                 href={isAuthenticated ? dashboardPath : '/login'}
-                className="block text-center py-2.5 px-3 text-sm font-semibold text-white bg-[#102A78] hover:bg-[#0074D9] rounded-lg transition-colors"
+                className="block text-center py-2.5 px-3 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-lg transition-colors"
               >
                 {isAuthenticated ? 'ড্যাশবোর্ড' : 'শিক্ষক ও অভিভাবক পোর্টাল লগইন'}
               </Link>

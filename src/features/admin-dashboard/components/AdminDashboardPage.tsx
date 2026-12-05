@@ -22,6 +22,7 @@ import { AdminDashboardWidgets, type DashboardPendingAction } from './AdminDashb
 
 const COLOR_PRIMARY = '#102A78';
 const COLOR_BLUE = '#0074D9';
+const COLOR_GREEN = '#0E7A43';
 const TINT_PRIMARY = '#E5ECFB';
 const TINT_BLUE = '#E0F1FE';
 const TINT_CORAL = '#FDE8E8';
@@ -124,7 +125,7 @@ export function AdminDashboardPage() {
         setTimeRange={setTimeRange}
         genderData={[
           { name: 'ছাত্র', value: overview.gender.maleCount, color: COLOR_PRIMARY },
-          { name: 'ছাত্রী', value: overview.gender.femaleCount, color: COLOR_BLUE },
+          { name: 'ছাত্রী', value: overview.gender.femaleCount, color: COLOR_GREEN },
         ]}
         totalStudentsCount={overview.gender.totalStudentsCount}
         maleCount={overview.gender.maleCount}

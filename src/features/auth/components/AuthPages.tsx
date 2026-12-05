@@ -207,7 +207,7 @@ export function LoginPage() {
           aria-hidden="true"
         />
         <div
-          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-[#0074D9]/45"
+          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-school-green-light/45"
           aria-hidden="true"
         />
 
@@ -231,7 +231,7 @@ export function LoginPage() {
             </div>
 
             <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-[#38A3FF]">
+              <p className="text-sm font-semibold text-school-green-light">
                 {'ডিজিটাল ক্যাম্পাস ম্যানেজমেন্ট পোর্টাল'}
               </p>
               <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
@@ -397,7 +397,7 @@ export function LoginPage() {
 
               {step === 'SET_PASSWORD' && (
                 <form onSubmit={setupForm.handleSubmit(handleSetupPasswordSubmit)} className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-secondary/30 bg-tint-blue px-3.5 py-2.5 text-sm text-primary">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-info/30 bg-tint-blue px-3.5 py-2.5 text-sm text-primary">
                     <div>
                       <p className="font-semibold">
                         {'প্রথমবার লগইন যাচাইকরণ'}

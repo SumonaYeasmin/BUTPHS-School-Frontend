@@ -86,7 +86,7 @@ export function AdminDashboardWidgets({
                   <Link
                     href={item.link}
                     title={'বিস্তারিত দেখুন'}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-secondary text-muted-foreground hover:text-white text-sm font-medium transition cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-surface-muted hover:bg-secondary text-muted-foreground hover:text-secondary-foreground text-sm font-medium transition cursor-pointer"
                   >
                     <span>{'যান'}</span>
                     <ArrowRight className="w-4 h-4" />

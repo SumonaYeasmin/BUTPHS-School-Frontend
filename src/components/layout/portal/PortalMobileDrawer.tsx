@@ -37,9 +37,9 @@ export function PortalMobileDrawer({
       >
         {/* Decorative Translucent Bubble Overlays */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden z-0">
-          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-[#0074D9]/35 via-[#102A78]/20 to-transparent blur-2xl" />
+          <div className="absolute -top-12 -right-12 w-48 h-48 rounded-full bg-gradient-to-br from-school-green/35 via-[#102A78]/20 to-transparent blur-2xl" />
           <div className="absolute -top-6 -right-6 w-36 h-36 rounded-full border border-[#C4A449]/[0.24] bg-white/[0.04]" />
-          <div className="absolute top-[40%] -left-16 w-52 h-52 rounded-full bg-gradient-to-tr from-[#0074D9]/30 via-[#102A78]/15 to-transparent blur-xl" />
+          <div className="absolute top-[40%] -left-16 w-52 h-52 rounded-full bg-gradient-to-tr from-school-green/30 via-[#102A78]/15 to-transparent blur-xl" />
           <div className="absolute top-[42%] -left-10 w-40 h-40 rounded-full border border-white/[0.08]" />
           <div className="absolute bottom-16 -right-12 w-44 h-44 rounded-full bg-gradient-to-tl from-[#C4A449]/25 to-transparent blur-2xl" />
         </div>
@@ -90,7 +90,7 @@ export function PortalMobileDrawer({
                             : 'text-white/95 hover:text-white hover:bg-white/10'
                         )}
                       >
-                        <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-[#0074D9]' : 'text-white/90')} />
+                        <Icon className={cn('w-4.5 h-4.5 shrink-0', selfActive ? 'text-school-green' : 'text-white/90')} />
                         <span className="truncate flex-1">{item.labelBn}</span>
                         {item.badge && (
                           <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-[#D62828] text-white leading-none shrink-0">

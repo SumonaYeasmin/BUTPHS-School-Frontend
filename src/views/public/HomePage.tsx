@@ -352,7 +352,7 @@ export function HomePage() {
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {activeSlide.ctaHref && activeSlide.ctaLabel && <Link
                   href={activeSlide.ctaHref}
-                  className="inline-flex items-center gap-2 px-5 py-3 text-base font-semibold text-white bg-[#0074D9] hover:bg-[#005EB3] rounded-xl transition-colors shadow-lg shadow-[#081642]/40 border border-white/15"
+                  className="inline-flex items-center gap-2 px-5 py-3 text-base font-semibold text-white bg-school-green hover:bg-[#0B6B3A] rounded-xl transition-colors shadow-lg shadow-[#081642]/40 border border-white/15"
                 >
                   <span>{activeSlide.ctaLabel}</span>
                   <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -437,7 +437,7 @@ export function HomePage() {
                   className="group bg-surface rounded-2xl border border-border hover:border-secondary shadow-md shadow-[#102A78]/5 hover:shadow-lg transition-all duration-200 hover:-translate-y-0.5 p-4 sm:p-5 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-3">
-                    {Icon && <span className="w-10 h-10 rounded-xl bg-[#0074D9]/10 border border-[#0074D9]/25 text-secondary group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
+                    {Icon && <span className="w-10 h-10 rounded-xl bg-secondary/10 border border-secondary/25 text-secondary group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
                       <Icon className="w-5 h-5" aria-hidden="true" />
                     </span>}
                     <div className="min-w-0">
@@ -548,7 +548,7 @@ export function HomePage() {
                   <button
                     type="button"
                     onClick={() => void refetchNotices()}
-                    className="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-[#102A78] text-white hover:bg-[#0074D9] transition-colors cursor-pointer"
+                    className="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-[#102A78] text-white hover:bg-school-green transition-colors cursor-pointer"
                   >
                     {'পুনরায় চেষ্টা করুন'}
                   </button>

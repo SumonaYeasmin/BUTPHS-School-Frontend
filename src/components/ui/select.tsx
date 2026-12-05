@@ -124,7 +124,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           <RadixSelect.Trigger
             type="button"
             className={cn(
-              'group inline-flex items-center justify-between gap-2.5 w-full h-10 px-3.5 rounded-2xl border border-border bg-surface text-foreground text-base font-medium shadow-xs hover:border-secondary/60 hover:bg-surface-muted/30 focus:outline-none focus:ring-2 focus:ring-secondary/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+              'group inline-flex items-center justify-between gap-2.5 w-full h-10 px-3.5 rounded-2xl border border-border bg-surface text-foreground text-base font-medium shadow-xs hover:border-ring/60 hover:bg-surface-muted/30 focus:outline-none focus:ring-2 focus:ring-ring/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
               disabled && 'opacity-60 cursor-not-allowed'
             )}
             aria-label={props['aria-label']}
@@ -141,7 +141,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               )}
             </span>
             <RadixSelect.Icon asChild>
-              <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform duration-200 shrink-0 group-data-[state=open]:rotate-180 group-data-[state=open]:text-secondary" />
+              <ChevronDown className="w-4 h-4 text-muted-foreground transition-transform duration-200 shrink-0 group-data-[state=open]:rotate-180 group-data-[state=open]:text-info" />
             </RadixSelect.Icon>
           </RadixSelect.Trigger>
 
@@ -161,13 +161,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
                       value={encoded}
                       disabled={opt.disabled}
                       className={cn(
-                        'relative flex w-full cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2 text-base font-medium outline-none transition-colors data-[highlighted]:bg-secondary/10 data-[highlighted]:text-secondary data-[state=checked]:bg-secondary/10 data-[state=checked]:text-secondary data-[state=checked]:font-bold data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-                        isChecked && 'bg-secondary/10 text-secondary font-bold'
+                        'relative flex w-full cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2 text-base font-medium outline-none transition-colors data-[highlighted]:bg-info/10 data-[highlighted]:text-info data-[state=checked]:bg-info/10 data-[state=checked]:text-info data-[state=checked]:font-bold data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+                        isChecked && 'bg-info/10 text-info font-bold'
                       )}
                     >
                       <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
                       <RadixSelect.ItemIndicator>
-                        <Check className="w-4 h-4 text-secondary shrink-0 ml-2" />
+                        <Check className="w-4 h-4 text-info shrink-0 ml-2" />
                       </RadixSelect.ItemIndicator>
                     </RadixSelect.Item>
                   );

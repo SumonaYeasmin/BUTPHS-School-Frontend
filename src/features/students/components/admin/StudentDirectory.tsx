@@ -374,7 +374,7 @@ export function StudentDirectory({
           </div>
           <div className="h-2 w-full rounded-full bg-surface-muted overflow-hidden flex">
             <div style={{ width: `${boysPercent}%` }} className="bg-[#102A78] h-full" />
-            <div style={{ width: `${girlsPercent}%` }} className="bg-[#0074D9] h-full" />
+            <div style={{ width: `${girlsPercent}%` }} className="bg-secondary h-full" />
           </div>
         </div>
 
@@ -409,7 +409,7 @@ export function StudentDirectory({
             <span
               className={cn(
                 'text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight',
-                pendingAdmissions > 0 ? 'text-secondary' : 'text-foreground'
+                pendingAdmissions > 0 ? 'text-info' : 'text-foreground'
               )}
             >
               {formatNumber(pendingAdmissions, 'bn')}
