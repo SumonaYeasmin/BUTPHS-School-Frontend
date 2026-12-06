@@ -268,7 +268,7 @@ export function PublicTeachersListPage({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {filtered.map((member) => {
             const dept = db.departments.find((d) => d.id === member.departmentId);
             const detailHref = isStaffMode ? `/about/staff/${member.id}` : `/about/teachers/${member.id}`;
@@ -279,11 +279,11 @@ export function PublicTeachersListPage({
                 className="group bg-surface border border-border rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/45 transition-colors"
               >
                 <div>
-                  <div className="relative aspect-[4/4.2] w-full overflow-hidden bg-surface-muted">
+                  <div className="relative h-36 w-full overflow-hidden bg-surface-muted sm:h-auto sm:aspect-[4/4.2]">
                     <StaffPortrait
                       photo={member.photo}
                       name={member.name}
-                      className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      className="w-full h-full object-contain transition-transform duration-500 ease-out sm:object-cover sm:object-top sm:group-hover:scale-[1.03]"
                     />
                     {member.photo && dept && (
                       <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
@@ -299,7 +299,7 @@ export function PublicTeachersListPage({
                     )}
                   </div>
 
-                  <div className="p-4 space-y-1.5">
+                  <div className="p-2.5 sm:p-4 space-y-1.5">
                     {isStaffMode && (
                       <div className="pb-1">
                         <StatusBadge enumName="StaffType" value={member.staffType} />
@@ -320,7 +320,7 @@ export function PublicTeachersListPage({
                   </div>
                 </div>
 
-                <div className="px-4 pb-3.5 pt-2.5 border-t border-border/70 flex items-center justify-between text-sm font-semibold text-primary">
+                <div className="border-t border-border/70 flex items-center justify-between gap-1 px-2.5 pb-2.5 pt-2.5 text-xs font-semibold text-primary sm:px-4 sm:pb-3.5 sm:text-sm">
                   <span>{'বিস্তারিত প্রোফাইল'}</span>
                   <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
                 </div>

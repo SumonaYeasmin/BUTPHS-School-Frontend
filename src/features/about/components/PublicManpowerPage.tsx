@@ -480,16 +480,16 @@ export function PublicExTeachersPage() {
           description={'অ্যাডমিন প্যানেলের স্টাফ মডিউলে অবসরপ্রাপ্ত বা প্রাক্তন শিক্ষকের তথ্য যুক্ত হলে এখানে স্বয়ংক্রিয়ভাবে প্রদর্শিত হবে।'}
         />
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
           {exTeachers.map((person) => (
-              <Card key={person.id} className="p-5 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0 overflow-hidden border border-border">
-                    <StaffPortrait photo={person.photo} name={person.name} compact />
+              <Card key={person.id} className="min-w-0 overflow-hidden p-2.5 space-y-3 sm:p-5">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                  <div className="h-36 w-full shrink-0 overflow-hidden rounded-lg bg-surface-muted sm:h-12 sm:w-12 sm:rounded-full sm:border sm:border-border sm:bg-primary/10">
+                    <StaffPortrait photo={person.photo} name={person.name} compact className="h-full w-full object-contain sm:object-cover sm:object-top" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-foreground truncate">{person.name}</h3>
-                    <p className="text-sm text-primary font-medium truncate">{person.designation}</p>
+                    <h3 className="font-bold text-foreground wrap-break-word sm:truncate">{person.name}</h3>
+                    <p className="text-sm text-primary font-medium wrap-break-word sm:truncate">{person.designation}</p>
                   </div>
                 </div>
                 {person.status && (
