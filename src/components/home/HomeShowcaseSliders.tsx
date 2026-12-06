@@ -9,268 +9,208 @@ import {
   Briefcase,
   ChevronLeft,
   ChevronRight,
+  ClipboardCheck,
   Compass,
-  Cpu,
-  FileCheck,
   GraduationCap,
   Landmark,
+  Play,
   ScanLine,
   Smartphone,
 } from 'lucide-react';
 import { SCHOOL_INFO } from '@/src/config/school';
 import { safeWebsiteUrl } from '@/src/lib/website-url';
-import type { InstitutionStar } from '@/src/features/content/api/content.api';
+import type { InstitutionStar, PublicStaffSummary } from '@/src/features/content/api/content.api';
 import { StaffPortrait } from '@/src/features/about/components/PublicTeachersListPage';
-import type { PublicStaffSummary } from '@/src/features/content/api/content.api';
+import {
+  buildYouTubeAutoplayEmbedUrl,
+  extractYouTubeVideoId,
+  isDirectVideoSource,
+} from '@/src/features/community/utils/media';
 import { resolveMediaUrl } from '@/src/lib/media-url';
+import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 
-const WHY_STUDY_FEATURES = [
-  {
-    labelBn: 'ঐতিহ্য ও ইতিহাস',
-    titleBn: '১৮৯৮ সালে প্রতিষ্ঠিত ঐতিহ্যবাহী বিদ্যাপীঠ',
-    descBn: 'শতাধিক বছরের গৌরবময় পথচলা, নৈতিক শিক্ষা ও মানবিক মূল্যবোধের সমন্বয়।',
-    href: '/about/history',
-    icon: Landmark,
-  },
-  {
-    labelBn: 'শিক্ষক ও পাঠদান',
-    titleBn: 'অভিজ্ঞ ও নিবেদিত শিক্ষকমণ্ডলী',
-    descBn: 'বিষয়ভিত্তিক দক্ষ শিক্ষক, শ্রেণিভিত্তিক পাঠ্যসূচি ও নিয়মিত মূল্যায়ন ব্যবস্থা।',
-    href: '/about/teachers',
-    icon: GraduationCap,
-  },
-  {
-    labelBn: 'সহশিক্ষা ও ক্লাব',
-    titleBn: 'ক্রীড়া, বিতর্ক, স্কাউট ও সাংস্কৃতিক চর্চা',
-    descBn: 'পাঠ্যবইয়ের পাশাপাশি নেতৃত্ব, সৃজনশীলতা ও দলগত শৃঙ্খলা গঠনের সুযোগ।',
-    href: '/co-curricular',
-    icon: Compass,
-  },
-  {
-    labelBn: 'ডিজিটাল শিক্ষা সেবা',
-    titleBn: 'মাল্টিমিডিয়া ক্লাসরুম, স্মার্ট ক্লাস ও অনলাইন পাঠ',
-    descBn: 'স্মার্ট ক্লাসের ভিডিও, অনলাইন ক্লাসের লিংক ও বিষয়ভিত্তিক শিক্ষামূলক ভিডিও।',
-    href: '/digital-learning',
-    icon: BookOpen,
-  },
+const WHY_STUDY_LINKS = [
+  { label: 'ঐতিহ্য ও ইতিহাস', href: '/about/history', icon: Landmark },
+  { label: 'শিক্ষক ও পাঠদান', href: '/about/teachers', icon: GraduationCap },
+  { label: 'সহশিক্ষা ও ক্লাব', href: '/co-curricular', icon: Compass },
+  { label: 'ডিজিটাল শিক্ষা', href: '/digital-learning', icon: BookOpen },
 ];
 
-const RFID_WORKFLOW_STEPS = [
-  {
-    id: 1,
-    stepBn: '১',
-    titleBn: '১. RFID কার্ড স্ক্যান',
-    subtitleBn: 'প্রবেশ ও প্রস্থান',
-    noteBn: 'শিক্ষার্থীর RFID স্মার্ট কার্ড স্ক্যান হলে সিস্টেম কার্ড ও শিক্ষার্থীর পরিচয় যাচাই করে প্রবেশ বা প্রস্থানের তথ্য গ্রহণ করে।',
-    icon: ScanLine,
-  },
-  {
-    id: 2,
-    stepBn: '২',
-    titleBn: '২. ডিজিটাল হাজিরা রেকর্ড',
-    subtitleBn: 'সিস্টেমে নথিভুক্ত',
-    noteBn: 'যাচাইকৃত স্ক্যান থেকে তারিখ, সময় ও প্রবেশ/প্রস্থানের ধরন অনুযায়ী ডিজিটাল হাজিরা রেকর্ড তৈরি হয়।',
-    icon: Cpu,
-  },
-  {
-    id: 3,
-    stepBn: '৩',
-    titleBn: '৩. অভিভাবক SMS আপডেট',
-    subtitleBn: 'নিবন্ধিত মোবাইল নম্বরে',
-    noteBn: 'সংশ্লিষ্ট SMS সেটিং সক্রিয় থাকলে হাজিরা, অনুপস্থিতি বা দেরির তথ্য নিবন্ধিত অভিভাবকের মোবাইল নম্বরে পাঠানোর প্রক্রিয়া চালু হয়।',
-    icon: Smartphone,
-  },
-  {
-    id: 4,
-    stepBn: '৪',
-    titleBn: '৪. পোর্টালে উপস্থিতির তথ্য',
-    subtitleBn: 'রেকর্ড ও পর্যবেক্ষণ',
-    noteBn: 'অনুমোদিত অভিভাবক ও শিক্ষক পোর্টাল থেকে শিক্ষার্থীর উপস্থিতির ইতিহাস ও সংশ্লিষ্ট রেকর্ড পর্যবেক্ষণ করতে পারেন।',
-    icon: FileCheck,
-  },
+const ATTENDANCE_PREVIEW = [
+  { label: 'কার্ড স্ক্যান', icon: ScanLine },
+  { label: 'হাজিরা রেকর্ড', icon: ClipboardCheck },
+  { label: 'অভিভাবকের SMS', icon: Smartphone },
 ];
 
-export function WhyStudyShowcaseSection({ motto }: { motto?: string | null }) {
-  const displayMotto = motto?.trim() || SCHOOL_INFO.mottoBn;
-  const [activeRfidStep, setActiveRfidStep] = useState(0);
-  const [isRfidPaused, setIsRfidPaused] = useState(false);
+export interface WhyStudyShowcaseSectionProps {
+  motto?: string | null;
+  videoUrl?: string | null;
+  videoTitle?: string | null;
+}
+
+function CampusVideo({ url, title }: { url: string; title: string }) {
+  const stage = useRef<HTMLDivElement>(null);
+  const [inView, setInView] = useState(false);
+  const [allowAutoplay, setAllowAutoplay] = useState(false);
+  const [started, setStarted] = useState(false);
+  const youtubeId = extractYouTubeVideoId(url);
+  const directVideo = isDirectVideoSource(url);
+  const play = started || (inView && allowAutoplay);
 
   useEffect(() => {
-    if (isRfidPaused || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => {
-      setActiveRfidStep((prev) => (prev + 1) % RFID_WORKFLOW_STEPS.length);
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, [isRfidPaused]);
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setAllowAutoplay(!preference.matches);
+    sync();
+    preference.addEventListener('change', sync);
+    return () => preference.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
+    const node = stage.current;
+    if (!node) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setInView(true);
+      observer.disconnect();
+    }, { threshold: 0.2 });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const embed = youtubeId && play
+    ? buildYouTubeAutoplayEmbedUrl(url, { muted: !started })
+    : null;
+  const poster = SCHOOL_INFO.assets.classroomStudy;
 
   return (
-    <section id="why-study-butphs" className="scroll-mt-24 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-3 border-b border-border">
-        <div className="space-y-1">
-          <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
-            কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?
-          </h2>
-        </div>
-        <Link
-          href="/about/mission-vision"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
+    <div ref={stage} className="relative aspect-video w-full overflow-hidden rounded-2xl bg-navy">
+      {embed ? (
+        <iframe
+          src={embed}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerPolicy="strict-origin-when-cross-origin"
+          allowFullScreen
+          className="size-full border-0"
+        />
+      ) : directVideo ? (
+        <video
+          src={resolveMediaUrl(url)}
+          poster={poster}
+          aria-label={title}
+          preload="none"
+          autoPlay={play}
+          muted
+          loop
+          playsInline
+          controls
+          className="size-full object-contain"
+        />
+      ) : youtubeId ? (
+        <button
+          type="button"
+          onClick={() => setStarted(true)}
+          aria-label={title + ' — ভিডিও চালান'}
+          className="group relative grid size-full cursor-pointer place-items-center overflow-hidden focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white"
         >
-          <span>লক্ষ্য ও উদ্দেশ্য দেখুন</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <div className="lg:col-span-5 relative rounded-2xl overflow-hidden bg-[#102A78] min-h-[260px] flex flex-col justify-end border border-[#C4A449]/35">
           <img
-            src={SCHOOL_INFO.assets.classroomStudy}
+            src={'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg'}
             alt=""
-            className="absolute inset-0 w-full h-full object-cover object-center"
+            loading="lazy"
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (image.getAttribute('src') !== poster) image.src = poster;
+            }}
+            className="absolute inset-0 size-full object-cover"
           />
-          <div
-            className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/60 to-transparent"
-            aria-hidden="true"
-          />
-          <div className="relative z-10 p-6 sm:p-7 space-y-3 text-white">
-            <p className="text-sm font-semibold text-[#E2C15A] tabular-nums">
-              {displayMotto}
-            </p>
-            <h3 className="text-lg sm:text-xl font-semibold leading-snug">
-              নৈতিক মূল্যবোধ, আধুনিক বিজ্ঞান ও ডিজিটাল শিক্ষার সমন্বয়
-            </h3>
-            <p className="text-sm text-white/85 leading-relaxed">
-              প্রতিটি শিক্ষার্থীর মেধা, শৃঙ্খলা ও সৃজনশীলতা বিকাশে অভিভাবক ও শিক্ষকদের যৌথ প্রচেষ্টায় আমরা গড়ি আলোকিত ভবিষ্যৎ।
-            </p>
-          </div>
-        </div>
+          <span className="absolute inset-0 bg-navy/30" aria-hidden="true" />
+          <span className="relative grid size-14 place-items-center rounded-full bg-white text-navy shadow-lg">
+            <Play className="ml-0.5 size-6 fill-current" aria-hidden="true" />
+          </span>
+        </button>
+      ) : (
+        <img src={poster} alt={title} loading="lazy" className="size-full object-cover" />
+      )}
+    </div>
+  );
+}
 
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {WHY_STUDY_FEATURES.map((feat) => {
-            const Icon = feat.icon;
-            return (
-              <Link
-                key={feat.href}
-                href={feat.href}
-                className="group bg-surface border border-border hover:border-secondary rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
-              >
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="w-11 h-11 rounded-xl bg-secondary/[0.09] border border-secondary/25 text-[#102A78] dark:text-info group-hover:bg-[#102A78] group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                      <Icon className="size-5" aria-hidden="true" />
-                    </div>
-                    <span className="text-xs font-semibold text-secondary whitespace-nowrap">
-                      {feat.labelBn}
-                    </span>
-                  </div>
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug">
-                      {feat.titleBn}
-                    </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {feat.descBn}
-                    </p>
-                  </div>
-                </div>
+export function WhyStudyShowcaseSection({ motto, videoUrl, videoTitle }: WhyStudyShowcaseSectionProps) {
+  const url = videoUrl?.trim() || SCHOOL_INFO.homeVideoUrl;
+  const title = videoTitle?.trim() || SCHOOL_INFO.homeVideoTitle;
 
-                <span className="inline-flex items-center gap-1 text-sm font-semibold text-primary group-hover:text-secondary transition-colors">
-                  <span>বিস্তারিত দেখুন</span>
-                  <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Digital Attendance & Guardian Notification Workflow */}
-      <div
-        onMouseEnter={() => setIsRfidPaused(true)}
-        onMouseLeave={() => setIsRfidPaused(false)}
-        className="bg-surface border border-border rounded-2xl p-5 sm:p-7 space-y-6 shadow-xs"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div>
-            <span className="inline-flex items-center gap-2 text-primary dark:text-info font-bold text-sm sm:text-base tracking-wide">
-              <span className="w-6 h-0.5 rounded-full bg-[#C4A449]" aria-hidden="true" />
-              {'ডিজিটাল হাজিরা ও অভিভাবক সংযোগ'}
-            </span>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-primary tracking-tight mt-1.5">
-              {'কার্ড স্ক্যান থেকে পোর্টাল—ডিজিটাল হাজিরার সম্পূর্ণ প্রক্রিয়া'}
-            </h3>
-            <p className="text-sm sm:text-base text-muted-foreground mt-1 max-w-2xl leading-relaxed">
-              {'RFID-ভিত্তিক হাজিরা ব্যবস্থায় একটি স্ক্যান কীভাবে যাচাই, রেকর্ড, SMS এবং পোর্টাল পর্যবেক্ষণের ধাপে এগোয় তা দেখুন।'}
-            </p>
-          </div>
-          <Link
-            href="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-secondary hover:underline whitespace-nowrap shrink-0"
-          >
-            <span>{'অভিভাবক ও শিক্ষক পোর্টাল'}</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+  return (
+    <Reveal as="section" id="why-study-butphs" ariaLabelledby="why-study-title" className="scroll-mt-24 space-y-5 sm:space-y-6">
+      <SectionHeading
+        id="why-study-title"
+        title="কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?"
+        description="৬ষ্ঠ থেকে ১০ম শ্রেণি পর্যন্ত জাতীয় শিক্ষাক্রম, নিয়মিত মূল্যায়ন ও সহশিক্ষার সুযোগ।"
+        action={
+          <Link href="/academics" className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto sm:px-5">
+            <span>একাডেমিক প্রোগ্রাম দেখুন</span>
+            <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
-        </div>
+        }
+      />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-          {RFID_WORKFLOW_STEPS.map((step, idx) => {
-            const StepIcon = step.icon;
-            const isActive = activeRfidStep === idx;
-            return (
-              <button
-                key={step.id}
-                type="button"
-                onClick={() => {
-                  setActiveRfidStep(idx);
-                  setIsRfidPaused(false);
-                }}
-                className={`relative p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3.5 cursor-pointer group ${
-                  isActive
-                    ? 'bg-[#102A78]/[0.07] dark:bg-info/15 border-[#102A78] dark:border-info shadow-xs'
-                    : 'bg-surface-muted/60 hover:bg-surface border-border hover:border-secondary'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div
-                    className={`w-11 h-11 rounded-lg flex items-center justify-center transition-colors ${
-                      isActive
-                        ? 'bg-[#102A78] text-white'
-                        : 'bg-secondary/[0.1] text-[#102A78] dark:text-info group-hover:bg-[#102A78] group-hover:text-white'
-                    }`}
-                  >
-                    <StepIcon className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <span
-                    className={`text-sm font-bold px-3 py-1 rounded-full border ${
-                      isActive
-                        ? 'bg-[#102A78] text-[#E2C15A] border-[#C4A449]/40'
-                        : 'bg-surface text-foreground/80 border-border'
-                    }`}
-                  >
-                    {`ধাপ ${step.stepBn}`}
+      <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_18px_42px_-32px_rgba(16,42,120,0.42)]">
+        <div className="grid gap-3 p-3 sm:gap-5 sm:p-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <figure className="flex min-w-0 flex-col">
+            <CampusVideo key={url} url={url} title={title} />
+            <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 pt-2 text-sm">
+              <span className="font-semibold text-secondary">{motto?.trim() || SCHOOL_INFO.mottoBn}</span>
+              <Link href="/about/mission-vision" className="inline-flex min-h-10 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+                লক্ষ্য ও উদ্দেশ্য <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </figcaption>
+          </figure>
+
+          <article className="flex min-w-0 flex-col justify-center gap-5 rounded-2xl bg-linear-to-br from-navy to-[#081642] p-5 text-white sm:gap-7 sm:p-7 xl:p-9">
+            <div className="space-y-2.5">
+              <h3 className="text-2xl font-bold leading-snug sm:text-[1.75rem]">ডিজিটাল হাজিরা</h3>
+              <p className="max-w-sm text-sm leading-relaxed text-white/80 sm:text-base">
+                RFID কার্ডে হাজিরা নথিভুক্ত হয়, আর অভিভাবক পোর্টালে উপস্থিতি দেখতে পারেন।
+              </p>
+            </div>
+            <ol aria-label="হাজিরার সংক্ষিপ্ত ধাপ" className="relative grid grid-cols-3 gap-2 before:absolute before:inset-x-[16.67%] before:top-5 before:h-px before:bg-white/30 before:content-['']">
+              {ATTENDANCE_PREVIEW.map(({ label, icon: Icon }, index) => (
+                <li key={label} className="relative flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold leading-relaxed text-white/90 sm:text-sm">
+                  <span className="grid size-10 place-items-center rounded-xl border border-white/25 bg-navy text-[#F0D580]">
+                    <Icon className="size-4" aria-hidden="true" />
                   </span>
-                </div>
-                <div>
-                  <p className={`text-base font-bold leading-tight ${isActive ? 'text-primary dark:text-info' : 'text-foreground'}`}>
-                    {step.titleBn}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1 font-medium">
-                    {step.subtitleBn}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
+                  {label}
+                  {index < ATTENDANCE_PREVIEW.length - 1 && (
+                    <ArrowRight className="absolute -right-2 top-3.5 size-3.5 text-white/70" aria-hidden="true" />
+                  )}
+                </li>
+              ))}
+            </ol>
+            <Link href="/about/digital-attendance" className="group inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+              <span>হাজিরার ডেমো দেখুন</span>
+              <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+            </Link>
+          </article>
         </div>
 
-        <div className="bg-surface-muted/80 border border-border rounded-xl p-4 text-center text-sm sm:text-base text-foreground flex flex-col sm:flex-row items-center justify-center gap-2 shadow-2xs">
-          <span className="font-bold text-primary dark:text-info text-base whitespace-nowrap">
-            {`ধাপ ${RFID_WORKFLOW_STEPS[activeRfidStep].stepBn} —`}
-          </span>
-          <span className="text-foreground/90 text-base leading-relaxed">
-            {RFID_WORKFLOW_STEPS[activeRfidStep].noteBn}
-          </span>
-        </div>
+        <ul aria-label="বিদ্যালয় সম্পর্কে আরও জানুন" className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
+          {WHY_STUDY_LINKS.map(({ label, href, icon: Icon }) => (
+            <li key={href}>
+              <Link href={href} className="group flex h-full min-h-14 items-center gap-2.5 bg-surface px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-tint-blue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
+                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-muted text-primary">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                <span>{label}</span>
+                <ArrowRight className="ml-auto hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
-    </section>
+    </Reveal>
   );
 }
 
@@ -296,59 +236,62 @@ export function FacultyStaffPreviewSection({
     .slice(0, PEOPLE_PREVIEW_LIMIT);
 
   return (
-    <section id="faculty-staff" aria-labelledby="faculty-staff-title" className="scroll-mt-24 space-y-5">
-      <h2 id="faculty-staff-title" className="text-2xl sm:text-3xl font-bold leading-snug text-primary">
-        শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ
-      </h2>
+    <Reveal as="section" id="faculty-staff" ariaLabelledby="faculty-staff-title" className="scroll-mt-24 space-y-8">
+      <SectionHeading
+        id="faculty-staff-title"
+        eyebrow="আমাদের মানুষ"
+        title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ"
+        action={
+          <Link href={group.href} className={sectionActionClass}>
+            {group.linkLabel}
+            <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </Link>
+        }
+      />
 
-      <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-border pb-4">
-        <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-xl border border-border bg-surface-muted p-1">
-          {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              type="button"
-              aria-pressed={groupId === id}
-              onClick={() => setGroupId(id)}
-              className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors ${
-                groupId === id
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-surface hover:text-foreground'
-              }`}
-            >
-              <Icon className="size-4" aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
-
-        <Link href={group.href} className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-primary transition-colors hover:border-primary/40 hover:underline">
-          {group.linkLabel}
-          <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-        </Link>
+      <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10 dark:bg-white/[0.06] dark:ring-white/10">
+        {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={groupId === id}
+            onClick={() => setGroupId(id)}
+            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+              groupId === id
+                ? 'bg-primary text-primary-foreground shadow-sm'
+                : 'text-muted-foreground hover:text-primary'
+            }`}
+          >
+            <Icon className="size-4" aria-hidden="true" />
+            {label}
+          </button>
+        ))}
       </div>
 
       {members.length === 0 ? (
-        <p className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-sm text-muted-foreground">
+        <p className="lp-glass rounded-3xl px-4 py-8 text-center text-sm text-muted-foreground">
           {isTeachers ? 'কোনো শিক্ষকের তথ্য প্রকাশিত নেই।' : 'কোনো কর্মকর্তা-কর্মচারীর তথ্য প্রকাশিত নেই।'}
         </p>
       ) : (
-        <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {members.map((member) => {
             const name = member.nameBn || member.name;
             return (
               <li key={member.id}>
                 <Link
                   href={group.href + '/' + member.id}
-                  className="group flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/40 sm:p-5"
+                  className="lp-glass group flex h-full flex-col items-center rounded-3xl px-3 py-5 text-center transition-all duration-300 sm:p-6 hover:-translate-y-1 hover:shadow-xl"
                 >
-                  <div className="size-16 overflow-hidden rounded-full border border-border bg-surface-muted sm:size-20">
-                    <StaffPortrait key={member.photo} photo={member.photo} name={name} compact />
+                  <div className="rounded-full bg-gradient-to-br from-[#102A78] via-[#0074D9] to-[#0E7A43] p-[3px] shadow-[0_12px_28px_-12px_rgba(16,42,120,0.6)]">
+                    <div className="size-20 overflow-hidden rounded-full bg-surface-muted ring-4 ring-surface sm:size-24">
+                      <StaffPortrait key={member.photo} photo={member.photo} name={name} compact />
+                    </div>
                   </div>
-                  <h3 className="mt-4 break-words text-base font-bold leading-snug text-foreground group-hover:text-primary">{name}</h3>
+                  <h3 className="mt-4 break-words text-sm font-bold sm:mt-5 sm:text-base leading-snug text-foreground transition-colors group-hover:text-primary">{name}</h3>
                   <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground">{member.designation}</p>
-                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-primary">
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-primary sm:pt-5 transition-colors group-hover:text-secondary">
                     প্রোফাইল দেখুন
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </Link>
               </li>
@@ -356,7 +299,7 @@ export function FacultyStaffPreviewSection({
           })}
         </ul>
       )}
-    </section>
+    </Reveal>
   );
 }
 
@@ -387,56 +330,53 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
     });
   };
 
+  const navButtonClass =
+    'flex size-10 items-center justify-center rounded-full border border-primary/15 bg-surface/70 text-primary backdrop-blur-sm transition-colors hover:border-secondary/40 hover:bg-secondary hover:text-secondary-foreground disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface/70 disabled:hover:text-primary cursor-pointer';
+
   return (
-    <section id="our-stars" className="scroll-mt-24 space-y-4">
-      {!directory && <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 pb-3 border-b border-border">
-        <div>
-          <p className="text-sm font-semibold text-secondary tracking-wide">
-            কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট
-          </p>
-          <h2 className="text-2xl sm:text-3xl font-bold text-primary mt-0.5 leading-snug">
-            আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ (কৃতি প্রাক্তন শিক্ষার্থী)
-          </h2>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => scrollRail('prev')}
-              disabled={!canScrollLeft}
-              aria-label="পূর্ববর্তী কৃতি প্রাক্তন শিক্ষার্থী দেখুন"
-              className="w-8 h-8 rounded-lg bg-surface border border-border text-primary hover:border-secondary hover:text-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollRail('next')}
-              disabled={!canScrollRight}
-              aria-label="পরবর্তী কৃতি প্রাক্তন শিক্ষার্থী দেখুন"
-              className="w-8 h-8 rounded-lg bg-surface border border-border text-primary hover:border-secondary hover:text-secondary disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          <Link
-            href="/about/stars"
-            className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
-          >
-            <span>সকল নক্ষত্র দেখুন</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
-        </div>
-      </div>}
+    <section id="our-stars" aria-labelledby={directory ? undefined : 'our-stars-title'} className="scroll-mt-24 space-y-8">
+      {!directory && (
+        <SectionHeading
+          id="our-stars-title"
+          eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট"
+          title="আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ (কৃতি প্রাক্তন শিক্ষার্থী)"
+          action={
+            <>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollRail('prev')}
+                  disabled={!canScrollLeft}
+                  aria-label="পূর্ববর্তী কৃতি প্রাক্তন শিক্ষার্থী দেখুন"
+                  className={navButtonClass}
+                >
+                  <ChevronLeft className="size-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollRail('next')}
+                  disabled={!canScrollRight}
+                  aria-label="পরবর্তী কৃতি প্রাক্তন শিক্ষার্থী দেখুন"
+                  className={navButtonClass}
+                >
+                  <ChevronRight className="size-4" />
+                </button>
+              </div>
+              <Link href="/about/stars" className={sectionActionClass}>
+                <span>সকল নক্ষত্র দেখুন</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            </>
+          }
+        />
+      )}
 
       <div
         ref={railRef}
         onScroll={updateScrollButtons}
         className={directory
           ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
-          : 'flex gap-4 overflow-x-auto snap-x snap-mandatory pb-2 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
+          : '-mx-1 flex gap-5 overflow-x-auto snap-x snap-mandatory px-1 pb-4 pt-1 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
       >
         {stars.map((star) => {
           const href = safeWebsiteUrl(star.profileUrl) || (directory ? '' : '/about/stars');
@@ -444,31 +384,36 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
           return (
             <article
               key={star.id}
-              className={`relative group bg-surface border border-border rounded-2xl overflow-hidden flex flex-col ${directory ? '' : 'snap-start shrink-0 w-[264px] sm:w-[280px] lg:w-[296px]'} ${href ? 'hover:border-secondary transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md' : ''}`}
+              className={`group relative flex flex-col overflow-hidden ${
+                directory
+                  ? 'rounded-2xl border border-border bg-surface'
+                  : 'lp-glass w-[264px] shrink-0 snap-start rounded-3xl sm:w-[280px] lg:w-[300px]'
+              } ${href ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-xl' : ''} ${href && directory ? 'hover:border-secondary' : ''}`}
             >
-              <div className="relative h-56 bg-surface-muted/50 p-2 flex items-center justify-center overflow-hidden">
+              <div className={`relative flex items-center justify-center overflow-hidden ${directory ? 'h-56 bg-surface-muted/50 p-2' : 'm-2.5 mb-0 h-60 rounded-[1.25rem] bg-gradient-to-b from-primary/[0.06] to-secondary/[0.06]'}`}>
                 <img
                   src={resolveMediaUrl(star.photoUrl)}
                   alt={star.nameBn}
-                  className="w-full h-full object-contain object-center transition-transform duration-300 group-hover:scale-[1.03]"
+                  loading="lazy"
+                  className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.04] ${directory ? 'object-contain object-center' : 'object-cover object-[center_22%]'}`}
                 />
                 {star.passingYear && (
-                  <span className="absolute bottom-2 left-2.5 rounded-md bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#E2C15A] tabular-nums shadow-xs">
+                  <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#F0D580] tabular-nums shadow-xs backdrop-blur-sm">
                     {star.passingYear}
                   </span>
                 )}
               </div>
 
-              <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div className="flex flex-1 flex-col justify-between gap-3 p-5">
                 <div className="space-y-1">
-                  <Heading className="text-base font-bold text-primary group-hover:text-secondary transition-colors leading-snug truncate">
+                  <Heading className="truncate text-base font-bold leading-snug text-primary transition-colors group-hover:text-secondary">
                     {star.nameBn}
                   </Heading>
-                  <p className="text-sm font-medium text-foreground/85 truncate">{star.profession}</p>
-                  {star.nameEn && <p className="text-sm text-muted-foreground truncate">{star.nameEn}</p>}
+                  <p className="truncate text-sm font-medium text-foreground/85">{star.profession}</p>
+                  {star.nameEn && <p className="truncate text-sm text-muted-foreground">{star.nameEn}</p>}
                 </div>
-                <div className="pt-2.5 border-t border-border flex items-start gap-1.5 text-sm text-muted-foreground">
-                  <Award className="w-3.5 h-3.5 text-[#C4A449] shrink-0 mt-0.5" aria-hidden="true" />
+                <div className="flex items-start gap-1.5 border-t border-border pt-3 text-sm text-muted-foreground">
+                  <Award className="mt-0.5 size-3.5 shrink-0 text-[#C4A449]" aria-hidden="true" />
                   <span className={directory ? 'leading-relaxed' : 'line-clamp-2 leading-relaxed'}>{star.achievement}</span>
                 </div>
               </div>

@@ -34,6 +34,7 @@ import {
   useUploadCmsMediaMutation,
   useUpsertCmsItemMutation,
 } from '@/src/store/api';
+import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { resolveMediaUrl } from '@/src/lib/media-url';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import {
@@ -132,6 +133,7 @@ export function AdminWebsiteMediaPage({
   defaultTab?: 'gallery' | 'admission' | 'achievements';
 }) {
   const { data: db, isLoading } = useGetAdminCmsBundleQuery();
+  const { data: schoolClasses = [] } = useGetSchoolClassesQuery({ isActive: true });
   const [uploadCmsMedia, { isLoading: uploadingMedia }] = useUploadCmsMediaMutation();
   const [upsertCms, { isLoading: saving }] = useUpsertCmsItemMutation();
   const [deleteCms] = useDeleteCmsItemMutation();
@@ -186,6 +188,7 @@ export function AdminWebsiteMediaPage({
     admitCardNotice: '',
     declarationText: '',
     requiredDocuments: DEFAULT_ADMISSION_DOCUMENTS,
+    publicOpenClassIds: [] as string[],
   });
   const [newDocItem, setNewDocItem] = useState('');
   const [deleteDocTarget, setDeleteDocTarget] = useState<{ index: number; text: string } | null>(null);
@@ -274,6 +277,7 @@ export function AdminWebsiteMediaPage({
         a.requiredDocuments && a.requiredDocuments.length > 0
           ? a.requiredDocuments
           : DEFAULT_ADMISSION_DOCUMENTS,
+      publicOpenClassIds: Array.isArray(a.publicOpenClassIds) ? a.publicOpenClassIds : [],
     });
   }, [db?.admissionContent]);
 
@@ -349,6 +353,7 @@ export function AdminWebsiteMediaPage({
         applicationFee: Number(admForm.applicationFee) || 0,
         helplinePhone: admForm.helplinePhone.trim() || null,
         requiredDocuments: admForm.requiredDocuments.map((d) => d.trim()).filter(Boolean),
+        publicOpenClassIds: admForm.publicOpenClassIds,
       }).unwrap();
       toast.success('মৌসুমি ভর্তি ক্যাম্পেইন ও নির্দেশিকা সংরক্ষিত হয়েছে।');
     } catch (error) {
@@ -690,13 +695,99 @@ export function AdminWebsiteMediaPage({
                   <Textarea placeholder="ব্যানার উপ-শিরোনাম / বিবরণ লিখুন..." rows={2} value={admForm.bannerSubtitle} onChange={(e) => setAdmForm({ ...admForm, bannerSubtitle: e.target.value })} />
                 </FormField>
               </div>
-            </div>
-
-            <div className="pt-3 border-t border-border flex justify-end">
-              <Button type="submit" variant="primary" disabled={savingAdmission || uploadingMedia}>
-                <Save className="w-4 h-4" />
-                {savingAdmission ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
-              </Button>
+              {schoolClasses.length > 0 && (
+                <div className="md:col-span-2 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-sm font-semibold text-foreground">
+                      {'অনলাইন আবেদনের জন্য উন্মুক্ত শ্রেণিসমূহ (/admission/apply)'}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAdmForm((prev) => ({
+                          ...prev,
+                          publicOpenClassIds: schoolClasses.map((c) => c.id),
+                        }))
+                      }
+                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      {'সব শ্রেণি নির্বাচন করুন'}
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2.5">
+                    {[...schoolClasses]
+                      .sort((a, b) => a.numericValue - b.numericValue)
+                      .map((cls) => {
+                        const allOpenByDefault = admForm.publicOpenClassIds.length === 0;
+                        const checked =
+                          allOpenByDefault || admForm.publicOpenClassIds.includes(cls.id);
+                        return (
+                          <label
+                            key={cls.id}
+                            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius)] border text-sm font-medium cursor-pointer select-none transition-colors ${
+                              checked
+                                ? 'border-primary bg-primary/10 text-foreground'
+                                : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                            }`}
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={(e) => {
+                                const baseIds = allOpenByDefault
+                                  ? schoolClasses.map((c) => c.id)
+                                  : admForm.publicOpenClassIds;
+                                const nextIds = e.target.checked
+                                  ? Array.from(new Set([...baseIds, cls.id]))
+                                  : baseIds.filter((id) => id !== cls.id);
+                                if (nextIds.length === 0) {
+                                  toast.info(
+                                    'অন্তত একটি শ্রেণি উন্মুক্ত রাখুন অথবা স্ট্যাটাস "ভর্তি বন্ধ" করুন।'
+                                  );
+                                  return;
+                                }
+                                setAdmForm((prev) => ({
+                                  ...prev,
+                                  publicOpenClassIds: nextIds,
+                                }));
+                              }}
+                              className="w-4 h-4 accent-primary"
+                            />
+                            <span>{cls.nameBn || cls.name}</span>
+                          </label>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+              <div className="md:col-span-2">
+                <FormField label={'অফিসিয়াল ফরম পিডিএফ (R2 আপলোড বা URL)'}>
+                  <div className="space-y-2">
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      disabled={uploadingMedia}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const uploaded = await uploadCmsMedia({ file, folder: 'admission' }).unwrap();
+                          setAdmForm((prev) => ({ ...prev, formPdfUrl: uploaded.url }));
+                          toast.success('ভর্তি ফরম পিডিএফ R2-তে আপলোড হয়েছে।');
+                        } catch (error) {
+                          toast.error((error as { message?: string }).message ?? 'পিডিএফ আপলোড ব্যর্থ হয়েছে।');
+                        }
+                      }}
+                      className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
+                    />
+                    <Input
+                      value={admForm.formPdfUrl}
+                      onChange={(e) => setAdmForm({ ...admForm, formPdfUrl: e.target.value })}
+                      placeholder="https://..., /cms/media?key=..., বা #official-admission-form"
+                    />
+                  </div>
+                </FormField>
+              </div>
             </div>
           </Card>
 

@@ -140,7 +140,8 @@ export function AdmissionApplyPage() {
       applicationNumber: submittedApp.applicationNumber,
       submittedAt: submittedApp.submittedAt,
       admissionTestRoll: submittedApp.admissionTestRoll,
-      admissionTestDate: submittedApp.admissionTestDate,
+      admissionTestDate:
+        submittedApp.admissionTestDate ?? admissionContent.admissionTestDate ?? undefined,
     };
     const docTitle =
       docTab === 'form'
@@ -156,7 +157,13 @@ export function AdmissionApplyPage() {
         : {
             kind: 'ADMIT_CARD',
             school: schoolProfile,
-            application: submittedApp,
+            application: {
+              ...submittedApp,
+              admissionTestDate:
+                submittedApp.admissionTestDate ??
+                admissionContent.admissionTestDate ??
+                undefined,
+            },
             targetClassName: cls?.nameBn ?? '',
             groupName: grp ? (grp.nameBn) : null,
           };
@@ -292,7 +299,13 @@ export function AdmissionApplyPage() {
           ) : (
             <PrintableAdmissionAdmitCard
               school={schoolProfile}
-              application={submittedApp}
+              application={{
+                ...submittedApp,
+                admissionTestDate:
+                  submittedApp.admissionTestDate ??
+                  admissionContent.admissionTestDate ??
+                  undefined,
+              }}
               targetClassName={cls?.nameBn ?? ''}
               groupName={grp ? (grp.nameBn) : null}
             />

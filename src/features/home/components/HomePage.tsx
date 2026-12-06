@@ -10,7 +10,6 @@ import type { Notice } from '@/src/types/entities';
 import { HomeHeroSection } from './HomeHeroSection';
 import { HomeNoticeSection } from './HomeNoticeSection';
 import { HomeAdmissionBanner } from './HomeAdmissionBanner';
-import { HomeCampusLifeSection } from './HomeCampusLifeSection';
 import { HomeFacultySection } from './HomeFacultySection';
 import { HomeStarsSection } from './HomeStarsSection';
 import { HomeNewsSection } from './HomeNewsSection';
@@ -74,11 +73,6 @@ export function HomePage() {
         {db.admissionContent && (
           <HomeAdmissionBanner admissionContent={db.admissionContent} />
         )}
-
-        <HomeCampusLifeSection
-          galleries={db.galleries}
-          galleryMedia={db.galleryMedia}
-        />
 
         <HomeFacultySection
           staff={db.staff}

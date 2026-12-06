@@ -62,4 +62,8 @@ export const SCHOOL_INFO = {
     facebookUrl: '#official-facebook',
     youtubeUrl: '#official-youtube',
   },
+  homeVideoUrl:
+    process.env.NEXT_PUBLIC_HOME_YOUTUBE_URL ||
+    'https://www.youtube.com/watch?v=70x-TFaZ_58',
+  homeVideoTitle: '১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
 } as const;
