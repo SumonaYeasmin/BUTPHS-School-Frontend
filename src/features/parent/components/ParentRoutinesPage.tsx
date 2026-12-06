@@ -502,7 +502,7 @@ export function ParentRoutinesPage() {
                                       rowSpan={visibleDays.length}
                                       className="p-2 border-r border-border last:border-r-0 align-middle text-center bg-amber-500/[0.06]"
                                     >
-                                      <div className="flex flex-col items-center justify-center gap-1.5 text-sm font-bold text-amber-700 dark:text-amber-400">
+                                      <div className="flex flex-col items-center justify-center gap-1.5 text-sm font-bold text-amber-700">
                                         <Coffee className="w-4 h-4" />
                                         <span>{'টিফিন'}</span>
                                       </div>
@@ -520,7 +520,7 @@ export function ParentRoutinesPage() {
                                   >
                                     {!periodObj || slots.length === 0 ? (
                                       periodObj?.isBreak || col.isBreak ? (
-                                        <div className="h-[80px] rounded-lg border border-dashed border-amber-500/30 bg-amber-500/[0.05] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400">
+                                        <div className="h-[80px] rounded-lg border border-dashed border-amber-500/30 bg-amber-500/[0.05] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700">
                                           <Coffee className="w-3.5 h-3.5" />
                                           <span>{'বিরতি'}</span>
                                         </div>
@@ -535,7 +535,7 @@ export function ParentRoutinesPage() {
                                           slot.isBreak ? (
                                             <div
                                               key={slot.routineId}
-                                              className="h-[80px] rounded-lg border border-dashed border-amber-500/30 bg-amber-500/[0.05] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400"
+                                              className="h-[80px] rounded-lg border border-dashed border-amber-500/30 bg-amber-500/[0.05] flex flex-col items-center justify-center gap-1 text-xs font-semibold text-amber-700"
                                             >
                                               <Coffee className="w-3.5 h-3.5" />
                                               <span>{'বিরতি'}</span>

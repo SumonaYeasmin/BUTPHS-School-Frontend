@@ -2,8 +2,6 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, usePathname } from 'next/navigation';
-import { useAppDispatch, useAppSelector } from '@/src/store/hooks';
-import { toggleTheme } from '@/src/store/slices/uiSlice';
 import { useGetPublicNoticesQuery } from '@/src/features/notices/api/notices.api';
 import { useGetPublicWebsiteTeachersQuery } from '@/src/store/api';
 import { NoticeStatus } from '@/src/types/enums';
@@ -16,8 +14,6 @@ import { QUICK_SEARCH_SHORTCUTS } from './public/public-nav.data';
 export { NoticeTickerBar };
 
 export function PublicLayout({ children }: { children: React.ReactNode }) {
-  const theme = useAppSelector((s) => s.ui.theme);
-  const dispatch = useAppDispatch();
   const pathname = usePathname() || '/';
   const router = useRouter();
   const isHome = pathname === '/';
@@ -136,8 +132,6 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <PublicHeader
         onOpenSearch={() => setSearchOpen(true)}
-        theme={theme}
-        onToggleTheme={() => dispatch(toggleTheme())}
       />
 
       {!isHome && <NoticeTickerBar notices={tickerNotices} />}
@@ -157,7 +151,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         {noticesError && (
           <div
             role="alert"
-            className="bg-amber-50 dark:bg-amber-950/40 border-b border-amber-300 dark:border-amber-800 px-4 py-2 text-xs text-amber-900 dark:text-amber-200 flex flex-wrap items-center justify-center gap-3"
+            className="bg-amber-50 border-b border-amber-300 px-4 py-2 text-xs text-amber-900 flex flex-wrap items-center justify-center gap-3"
           >
             <span>{'সার্ভার থেকে কিছু সাধারণ তথ্য লোড করতে সমস্যা হয়েছে।'}</span>
             <button

@@ -1,5 +1,4 @@
 @import "tailwindcss";
-@custom-variant dark (&:where(.dark, .dark *));
 
 /*
  * Design Tokens — BUTPHS Crest + Uniform Theme System
@@ -23,6 +22,7 @@
  */
 
 :root {
+  color-scheme: only light;
   --primary: #102A78;
   --primary-foreground: #FFFFFF;
   --secondary: #0E7A43;
@@ -55,37 +55,6 @@
   --radius: 1.25rem;
 }
 
-.dark {
-  --primary: #4D88FF;
-  --primary-foreground: #06112E;
-  --secondary: #2EB872;
-  --secondary-foreground: #06150D;
-  --secondary-hover: #4CC98A;
-  --accent: #E2C15A;
-  --accent-foreground: #1F1704;
-  --info: #38A3FF;
-  --info-foreground: #051B33;
-  --destructive: #F05252;
-  --destructive-foreground: #FFFFFF;
-  --success: #22C55E;
-  --success-foreground: #052E16;
-  --warning: #F59E0B;
-  --warning-foreground: #1F1305;
-
-  --tint-green: #0F2E1E;
-  --tint-amber: #382D12;
-  --tint-blue: #13234D;
-  --tint-sky: #0F2D4A;
-  --tint-coral: #3D1619;
-
-  --background: #091126;
-  --surface: #101B38;
-  --surface-muted: #18274D;
-  --foreground: #F1F5FB;
-  --muted-foreground: #94A3B8;
-  --border: #24355E;
-  --ring: #38A3FF;
-}
 
 @theme inline {
   --color-primary: var(--primary);
@@ -165,9 +134,6 @@
     line-height: 1.65;
   }
 
-  .dark body {
-    letter-spacing: 0.008em;
-  }
 
   h1, h2, h3, h4 {
     text-wrap: balance;
@@ -207,10 +173,6 @@
   border: 1px solid rgba(16, 42, 120, 0.12);
 }
 
-.dark .glass-light {
-  background: rgba(16, 27, 56, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
 
 /* ------------------------------------------------------------------
  * Public landing page — glass surfaces, ambient light & river waves
@@ -218,7 +180,7 @@
  * readable where backdrop-filter is unsupported.
  * ------------------------------------------------------------------ */
 
-/* Frosted card on the light/dark page canvas */
+/* Frosted card on the light page canvas */
 .lp-glass {
   background: rgba(255, 255, 255, 0.66);
   backdrop-filter: blur(18px) saturate(160%);
@@ -230,13 +192,6 @@
     0 12px 32px -14px rgba(16, 42, 120, 0.2);
 }
 
-.dark .lp-glass {
-  background: rgba(16, 27, 56, 0.58);
-  border-color: rgba(255, 255, 255, 0.09);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 14px 36px -16px rgba(0, 0, 0, 0.6);
-}
 
 /* Frosted card laid over photography or navy surfaces (always light text) */
 .lp-glass-dark {
@@ -251,7 +206,6 @@
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .lp-glass { background: rgba(255, 255, 255, 0.96); }
-  .dark .lp-glass { background: rgba(16, 27, 56, 0.97); }
   .lp-glass-dark { background: rgba(8, 22, 66, 0.86); }
 }
 
@@ -268,16 +222,6 @@
     radial-gradient(36rem 26rem at 6% 92%, rgba(16, 42, 120, 0.07), transparent 70%);
 }
 
-.dark .lp-ambient {
-  background:
-    radial-gradient(38rem 28rem at 8% 2%, rgba(46, 184, 114, 0.09), transparent 70%),
-    radial-gradient(42rem 30rem at 96% 12%, rgba(77, 136, 255, 0.1), transparent 70%),
-    radial-gradient(36rem 26rem at 4% 30%, rgba(77, 136, 255, 0.07), transparent 70%),
-    radial-gradient(40rem 28rem at 92% 44%, rgba(46, 184, 114, 0.08), transparent 70%),
-    radial-gradient(38rem 26rem at 10% 60%, rgba(46, 184, 114, 0.07), transparent 70%),
-    radial-gradient(42rem 30rem at 94% 76%, rgba(77, 136, 255, 0.08), transparent 70%),
-    radial-gradient(36rem 26rem at 6% 92%, rgba(77, 136, 255, 0.06), transparent 70%);
-}
 
 /* Subtle dot texture for navy bands */
 .lp-dots {
@@ -371,9 +315,7 @@
   }
 
   html,
-  body,
-  html.dark,
-  html.dark body {
+  body {
     --background: #FFFFFF;
     --surface: #FFFFFF;
     --surface-muted: #F4F4F5;

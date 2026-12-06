@@ -208,7 +208,7 @@ export function StaffDirectory({
           <p className="text-base font-bold text-foreground">
             {'প্রাক্তন শিক্ষকবৃন্দ'}
           </p>
-          <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-600 dark:text-amber-400 tabular-nums mt-1">
+          <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-amber-600 tabular-nums mt-1">
             {formatNumber(formerTeachers, numLocale)}
           </p>
         </Card>
@@ -373,8 +373,8 @@ export function StaffDirectory({
                               !(member as any).user.isActive
                                 ? 'text-destructive'
                                 : (member as any).user.mustSetPassword
-                                  ? 'text-amber-700 dark:text-amber-300'
-                                  : 'text-emerald-700 dark:text-emerald-300'
+                                  ? 'text-amber-700'
+                                  : 'text-emerald-700'
                             }`}
                           >
                             {!(member as any).user.isActive

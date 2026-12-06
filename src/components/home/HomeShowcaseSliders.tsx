@@ -172,7 +172,7 @@ export function WhyStudyShowcaseSection({ motto, videoUrl, videoTitle }: WhyStud
           <article className="flex min-w-0 flex-col justify-center gap-5 rounded-2xl bg-linear-to-br from-navy to-[#081642] p-5 text-white sm:gap-7 sm:p-7 xl:p-9">
             <div className="space-y-2.5">
               <h3 className="text-2xl font-bold leading-snug sm:text-[1.75rem]">ডিজিটাল হাজিরা</h3>
-              <p className="max-w-sm text-sm leading-relaxed text-white/80 sm:text-base">
+              <p className="max-w-sm text-base leading-relaxed text-white/90">
                 RFID কার্ডে হাজিরা নথিভুক্ত হয়, আর অভিভাবক পোর্টালে উপস্থিতি দেখতে পারেন।
               </p>
             </div>
@@ -199,7 +199,7 @@ export function WhyStudyShowcaseSection({ motto, videoUrl, videoTitle }: WhyStud
         <ul aria-label="বিদ্যালয় সম্পর্কে আরও জানুন" className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
           {WHY_STUDY_LINKS.map(({ label, href, icon: Icon }) => (
             <li key={href}>
-              <Link href={href} className="group flex h-full min-h-14 items-center gap-2.5 bg-surface px-3 py-2.5 text-sm font-semibold text-primary transition-colors hover:bg-tint-blue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
+              <Link href={href} className="group flex h-full min-h-14 items-center gap-2.5 bg-surface px-3 py-2.5 text-base font-semibold text-primary transition-colors hover:bg-tint-blue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
                 <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-muted text-primary">
                   <Icon className="size-4" aria-hidden="true" />
                 </span>
@@ -239,7 +239,6 @@ export function FacultyStaffPreviewSection({
     <Reveal as="section" id="faculty-staff" ariaLabelledby="faculty-staff-title" className="scroll-mt-24 space-y-8">
       <SectionHeading
         id="faculty-staff-title"
-        eyebrow="আমাদের মানুষ"
         title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ"
         action={
           <Link href={group.href} className={sectionActionClass}>
@@ -249,7 +248,7 @@ export function FacultyStaffPreviewSection({
         }
       />
 
-      <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10 dark:bg-white/[0.06] dark:ring-white/10">
+      <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
         {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
           <button
             key={id}
@@ -280,16 +279,16 @@ export function FacultyStaffPreviewSection({
               <li key={member.id}>
                 <Link
                   href={group.href + '/' + member.id}
-                  className="lp-glass group flex h-full flex-col items-center rounded-3xl px-3 py-5 text-center transition-all duration-300 sm:p-6 hover:-translate-y-1 hover:shadow-xl"
+                  className="group flex h-full flex-col items-center rounded-xl border border-border bg-surface px-3 py-5 text-center transition-colors sm:p-6 hover:border-primary/40"
                 >
-                  <div className="rounded-full bg-gradient-to-br from-[#102A78] via-[#0074D9] to-[#0E7A43] p-[3px] shadow-[0_12px_28px_-12px_rgba(16,42,120,0.6)]">
-                    <div className="size-20 overflow-hidden rounded-full bg-surface-muted ring-4 ring-surface sm:size-24">
+                  <div className="rounded-full">
+                    <div className="size-20 overflow-hidden rounded-full bg-surface-muted sm:size-24">
                       <StaffPortrait key={member.photo} photo={member.photo} name={name} compact />
                     </div>
                   </div>
-                  <h3 className="mt-4 break-words text-sm font-bold sm:mt-5 sm:text-base leading-snug text-foreground transition-colors group-hover:text-primary">{name}</h3>
+                  <h3 className="mt-4 break-words text-base font-bold sm:mt-5 leading-snug text-foreground transition-colors group-hover:text-primary">{name}</h3>
                   <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground">{member.designation}</p>
-                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-sm font-semibold text-primary sm:pt-5 transition-colors group-hover:text-secondary">
+                  <span className="mt-auto inline-flex items-center gap-1.5 pt-4 text-base font-semibold text-primary sm:pt-5 transition-colors group-hover:text-secondary">
                     প্রোফাইল দেখুন
                     <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
@@ -338,7 +337,6 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
       {!directory && (
         <SectionHeading
           id="our-stars-title"
-          eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট"
           title="আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ (কৃতি প্রাক্তন শিক্ষার্থী)"
           action={
             <>

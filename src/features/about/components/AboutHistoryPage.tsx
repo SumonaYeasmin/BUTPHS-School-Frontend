@@ -230,9 +230,14 @@ export function AboutHistoryPage() {
               {'ক্যাম্পাস সুবিধা'}
             </Button>
           </Link>
-          <Link href="/about/leadership">
+          <Link href="/about/chairman-message">
             <Button variant="outline" size="sm">
-              {'নেতৃত্বের বাণী'}
+              {'সভাপতির বাণী'}
+            </Button>
+          </Link>
+          <Link href="/about/head-teacher-message">
+            <Button variant="outline" size="sm">
+              {'প্রধান শিক্ষকের বাণী'}
             </Button>
           </Link>
         </div>
@@ -556,7 +561,8 @@ export function AboutHistoryPage() {
             {[
               { to: '/about', label: 'বিদ্যালয় পরিচিতি, লক্ষ্য ও দৃষ্টিভঙ্গি' },
               { to: '/about/facilities', label: 'অবকাঠামো ও ক্যাম্পাস সুবিধা' },
-              { to: '/about/leadership', label: 'প্রধান শিক্ষক ও সভাপতির বাণী' },
+              { to: '/about/chairman-message', label: 'সভাপতির বাণী' },
+              { to: '/about/head-teacher-message', label: 'প্রধান শিক্ষকের বাণী' },
               { to: '/about/management-committee', label: 'বিদ্যালয় ম্যানেজিং কমিটি' },
               { to: '/about/teachers', label: 'শিক্ষকমণ্ডলী ও কর্মচারী তালিকা' },
             ].map((lnk) => (

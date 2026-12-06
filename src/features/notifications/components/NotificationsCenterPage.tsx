@@ -114,7 +114,7 @@ function getCategoryStyle(type: NotificationCategory) {
       return {
         labelBn: 'অর্থ ও ফি',
         Icon: CreditCard,
-        iconBoxClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+        iconBoxClass: 'bg-amber-500/15 text-amber-700',
       };
     case 'PAYROLL':
       return {
@@ -450,7 +450,7 @@ export function NotificationsCenterPage({ portal = 'admin' }: NotificationsCente
                           </span>
                         )}
                         {isHigh && (
-                          <span className="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                          <span className="inline-flex items-center rounded-md bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-700">
                             গুরুত্বপূর্ণ
                           </span>
                         )}

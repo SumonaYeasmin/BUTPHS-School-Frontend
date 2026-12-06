@@ -2,7 +2,6 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { useParams } from '@/src/lib/navigation';
 import {
   ArrowLeft,
   ArrowRight,
@@ -17,12 +16,11 @@ import {
 import { Button } from '@/src/components/ui/primitives';
 import { formatDateLong } from '@/src/lib/formatters';
 
-export function AboutLeadershipDetailPage({
+export function SchoolMessagePage({
   leaderType,
 }: {
-  leaderType?: 'CHAIRMAN' | 'PRINCIPAL';
-} = {}) {
-  const { id } = useParams();
+  leaderType: 'CHAIRMAN' | 'PRINCIPAL';
+}) {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
   if (isLoading) {
     return (
@@ -40,28 +38,23 @@ export function AboutLeadershipDetailPage({
     );
   }
 
-  const published = db.leadershipMessages.filter((m) => m.isPublished);
-  const msg = leaderType
-    ? published.find((m) => m.type === leaderType)
-    : published.find((m) => m.id === id);
+  const msg = db.leadershipMessages.find((m) => m.isPublished && m.type === leaderType);
 
   if (!msg) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12 space-y-4">
         <Link
-          href={leaderType ? '/' : '/about/leadership'}
+          href="/"
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{leaderType ? 'হোমপেজে ফিরে যান' : 'সকল বাণীতে ফিরে যান'}</span>
+          <span>হোমপেজে ফিরে যান</span>
         </Link>
         <EmptyState
           title={
             leaderType === 'PRINCIPAL'
               ? 'প্রধান শিক্ষকের বাণী এখনো প্রকাশিত হয়নি'
-              : leaderType === 'CHAIRMAN'
-                ? 'সভাপতির বাণী এখনো প্রকাশিত হয়নি'
-                : undefined
+              : 'সভাপতির বাণী এখনো প্রকাশিত হয়নি'
           }
         />
       </div>
@@ -86,27 +79,10 @@ export function AboutLeadershipDetailPage({
           <Link href="/" className="text-muted-foreground font-normal hover:text-primary transition-colors">
             {'হোম'}
           </Link>
-          {!leaderType && (
-            <>
-              <span aria-hidden="true" className="text-muted-foreground">/</span>
-              <Link href="/about/leadership" className="text-muted-foreground font-normal hover:text-primary transition-colors">
-                {'নেতৃত্বের বাণী'}
-              </Link>
-            </>
-          )}
           <span aria-hidden="true" className="text-muted-foreground">/</span>
           <span className="text-foreground font-bold">{roleTitle}</span>
         </nav>
 
-        {!leaderType && (
-          <Link
-            href="/about/leadership"
-            className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{'সব বাণী'}</span>
-          </Link>
-        )}
       </div>
 
       {/* Unified Leader Portrait + Database Message */}

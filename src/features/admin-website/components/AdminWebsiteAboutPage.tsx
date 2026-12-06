@@ -340,7 +340,7 @@ export function AdminWebsiteAboutPage({
                       <h3 className="text-base font-bold text-foreground">{c.title}</h3>
                     </div>
                     {isLockedDoc ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300">
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700">
                         <Lock className="w-3.5 h-3.5" />
                         {'স্থায়ী দলিল (Fixed)'}
                       </span>

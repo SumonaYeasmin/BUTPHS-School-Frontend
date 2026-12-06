@@ -30,12 +30,10 @@ import {
   Menu,
   Mic,
   MonitorPlay,
-  Moon,
   Music,
   Palette,
   Search,
   ShieldCheck,
-  Sun,
   Target,
   Trees,
   Trophy,
@@ -93,14 +91,10 @@ function resolveDashboardPath(role?: string | null): string {
 
 interface PublicHeaderProps {
   onOpenSearch?: () => void;
-  theme?: string;
-  onToggleTheme?: () => void;
 }
 
 export function PublicHeader({
   onOpenSearch,
-  theme = 'light',
-  onToggleTheme,
 }: PublicHeaderProps) {
   const pathname = usePathname() || '/';
   const auth = useAppSelector((s) => s.auth);
@@ -167,8 +161,8 @@ export function PublicHeader({
     <header
       className={`site-header no-print sticky top-0 z-40 text-foreground border-b backdrop-blur-xl backdrop-saturate-150 transition-[background-color,box-shadow,border-color] duration-300 ${
         scrolled
-          ? 'bg-surface/80 dark:bg-[#0B142E]/80 border-border/70 shadow-[0_10px_30px_-18px_rgba(16,42,120,0.45)]'
-          : 'bg-surface/65 dark:bg-[#0B142E]/65 border-white/50 dark:border-white/10 shadow-none'
+          ? 'bg-surface/80 border-border/70 shadow-[0_10px_30px_-18px_rgba(16,42,120,0.45)]'
+          : 'bg-surface/65 border-white/50 shadow-none'
       }`}
     >
       <div
@@ -224,7 +218,7 @@ export function PublicHeader({
                   onClick={() => setOpenDropdown(isOpen ? null : group.id)}
                   className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer font-bn ${
                     isActiveGroup || isOpen
-                      ? 'bg-[#102A78]/10 dark:bg-info/15 text-[#102A78] dark:text-info font-semibold'
+                      ? 'bg-[#102A78]/10 text-[#102A78] font-semibold'
                       : 'text-foreground/85 hover:bg-primary/[0.06] hover:text-primary'
                   }`}
                 >
@@ -249,7 +243,7 @@ export function PublicHeader({
                           : 'left-0'
                     }`}
                   >
-                    <div className="bg-surface/[0.97] dark:bg-[#0F1B3D]/[0.97] rounded-3xl border border-white/60 dark:border-white/10 ring-1 ring-primary/[0.06] shadow-[0_30px_60px_-24px_rgba(16,42,120,0.45)] overflow-hidden">
+                    <div className="bg-surface/[0.97] rounded-3xl border border-white/60 ring-1 ring-primary/[0.06] shadow-[0_30px_60px_-24px_rgba(16,42,120,0.45)] overflow-hidden">
                       <div className="px-5 py-3.5 bg-gradient-to-r from-primary/[0.07] via-secondary/[0.05] to-transparent border-b border-border/70 flex items-center justify-between">
                         <div>
                           <p className="text-sm font-semibold text-primary font-bn">
@@ -257,7 +251,7 @@ export function PublicHeader({
                           </p>
                           <p className="text-sm text-muted-foreground font-bn">{group.taglineBn}</p>
                         </div>
-                        <span className="text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C4A449]/20 text-[#7C5E10] dark:text-[#E2C15A]">
+                        <span className="text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C4A449]/20 text-[#7C5E10]">
                           BUTPHS
                         </span>
                       </div>
@@ -282,7 +276,7 @@ export function PublicHeader({
                                 className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                                   active
                                     ? 'bg-[#102A78] text-white'
-                                    : 'bg-[#102A78]/[0.08] dark:bg-white/10 text-[#102A78] dark:text-info group-hover/item:bg-school-green group-hover/item:text-white'
+                                    : 'bg-[#102A78]/[0.08] text-[#102A78] group-hover/item:bg-school-green group-hover/item:text-white'
                                 }`}
                               >
                                 <Icon className="w-4 h-4" aria-hidden="true" />
@@ -313,7 +307,7 @@ export function PublicHeader({
           })}
         </nav>
 
-        {/* Zone 3: Quick Search, Theme Switcher, Primary Portal Action + Mobile Toggle */}
+        {/* Zone 3: Quick Search, Primary Portal Action + Mobile Toggle */}
         <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           {onOpenSearch && (
             <button
@@ -327,21 +321,6 @@ export function PublicHeader({
             </button>
           )}
 
-          {onToggleTheme && (
-            <button
-              type="button"
-              onClick={onToggleTheme}
-              aria-label="থিম পরিবর্তন করুন"
-              title={theme === 'dark' ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-border/70 bg-surface/60 hover:bg-secondary/10 hover:text-secondary text-foreground transition-colors cursor-pointer shrink-0"
-            >
-              {mounted && theme === 'dark' ? (
-                <Sun className="w-4 h-4 text-[#E2C15A]" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4" aria-hidden="true" />
-              )}
-            </button>
-          )}
 
           {isAuthenticated ? (
             <Link
@@ -376,7 +355,7 @@ export function PublicHeader({
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="lg:hidden bg-surface/[0.98] dark:bg-[#0B142E]/[0.98] text-foreground border-t border-border/70 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain shadow-[0_24px_40px_-20px_rgba(16,42,120,0.45)]">
+        <div className="lg:hidden bg-surface/[0.98] text-foreground border-t border-border/70 max-h-[calc(100dvh-4.5rem)] overflow-y-auto overscroll-contain shadow-[0_24px_40px_-20px_rgba(16,42,120,0.45)]">
           {(identity.address || identity.eiin) && (
             <div className="px-4 py-2.5 border-b border-border bg-surface-muted/70 text-sm text-muted-foreground font-bn flex flex-wrap items-center justify-between gap-2">
               <span>{identity.address}</span>

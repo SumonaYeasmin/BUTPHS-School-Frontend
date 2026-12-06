@@ -162,8 +162,8 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                     !parent.user.isActive
                       ? 'bg-destructive/10 text-destructive border border-destructive/25'
                       : parent.user.mustSetPassword
-                        ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border border-amber-500/25'
-                        : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25'
+                        ? 'bg-amber-500/10 text-amber-700 border border-amber-500/25'
+                        : 'bg-emerald-500/10 text-emerald-700 border border-emerald-500/25'
                   }`}
                 >
                   {parent.user.isActive ? (
@@ -207,8 +207,8 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                 onClick={() => setToggleConfirmOpen(true)}
                 className={
                   portalIsActive
-                    ? 'text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/5'
-                    : 'text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/5'
+                    ? 'text-amber-700 border-amber-500/30 hover:bg-amber-500/5'
+                    : 'text-emerald-700 border-emerald-500/30 hover:bg-emerald-500/5'
                 }
               >
                 {portalIsActive ? (
@@ -353,7 +353,7 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                   </td>
                   <td className="px-4 py-3.5 text-center">
                     {link.isPrimary ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 text-emerald-700 px-2.5 py-0.5 text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {'হ্যাঁ'}
                       </span>
@@ -363,7 +363,7 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                   </td>
                   <td className="px-4 py-3.5 text-center">
                     {link.isEmergencyContact ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-300 px-2.5 py-0.5 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 text-blue-700 px-2.5 py-0.5 text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {'হ্যাঁ'}
                       </span>
@@ -373,7 +373,7 @@ export function ParentProfile({ parentId }: { parentId: string }) {
                   </td>
                   <td className="px-4 py-3.5 text-center">
                     {link.isSmsReceiver ? (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 text-xs font-semibold">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 text-amber-700 px-2.5 py-0.5 text-xs font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" />
                         {'হ্যাঁ'}
                       </span>

@@ -759,7 +759,7 @@ export function ClassSubjectsPanel({
                         size="sm"
                         disabled={removing}
                         onClick={() => handleRemove(entries)}
-                        className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30 border-rose-200 dark:border-rose-900/40 gap-1"
+                        className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 border-rose-200 gap-1"
                       >
                         <Trash2 className="w-4 h-4" />
                         <span>{'সরান'}</span>

@@ -9,6 +9,7 @@ export { AdmissionRequirementsPage } from './components/AdmissionRequirementsPag
 export { PublicFeesPage } from './components/PublicFeesPage';
 export { AdmissionDownloadFormPage } from './components/AdmissionDownloadFormPage';
 export { AdmissionApplyPage } from './components/AdmissionApplyPage';
+export { PublicClassAdmissionPage } from './components/PublicClassAdmissionPage';
 export { AdmissionStatusPage } from './components/AdmissionStatusPage';
 export { UnifiedAdmissionForm, type AdminAdmissionResult } from './components/UnifiedAdmissionForm';
 export * from './components/AdmissionFormPreviewSheet';

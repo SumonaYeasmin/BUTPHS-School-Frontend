@@ -19,10 +19,10 @@ export function PublicFooter() {
         <div className="lp-dots pointer-events-none absolute inset-0 -z-10 opacity-40" aria-hidden="true" />
         <div className="pointer-events-none absolute -left-32 top-10 -z-10 size-96 rounded-full bg-[radial-gradient(circle,rgba(46,184,114,0.18),transparent_65%)]" aria-hidden="true" />
         <div className="pointer-events-none absolute -right-24 bottom-0 -z-10 size-[28rem] rounded-full bg-[radial-gradient(circle,rgba(0,116,217,0.18),transparent_65%)]" aria-hidden="true" />
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pb-5 md:gap-8 md:pb-10 border-b border-white/15">
             {/* School Identity */}
-            <div className="space-y-3">
+            <div className="col-span-2 space-y-2 md:col-span-1 md:space-y-3">
               <div className="flex items-center gap-3">
                 <img
                   src={identity.logo}
@@ -50,30 +50,30 @@ export function PublicFooter() {
             </div>
 
             {/* Academic Links */}
-            <div>
-              <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
-              <ul className="space-y-2 text-sm text-white/85 font-bn">
-                <li><Link href="/academics/notices" className="hover:text-school-green-light transition-colors">প্রাতিষ্ঠানিক নোটিশ বোর্ড</Link></li>
-                <li><Link href="/academics/results" className="hover:text-school-green-light transition-colors">অনলাইন ফলাফল ও মার্কশিট</Link></li>
-                <li><Link href="/academics/class-routine" className="hover:text-school-green-light transition-colors">সাপ্তাহিক ক্লাস রুটিন</Link></li>
-                <li><Link href="/about/teachers" className="hover:text-school-green-light transition-colors">শিক্ষকমণ্ডলী ও প্রোফাইল</Link></li>
+            <div className="row-span-2 grid grid-rows-subgrid gap-y-1.5 md:row-span-1 md:block">
+              <h3 className="text-base font-semibold text-[#E2C15A] leading-snug md:mb-3 font-bn">একাডেমিক ও পরিচিতি</h3>
+              <ul className="space-y-0.5 text-sm leading-snug text-white/85 font-bn [&_a]:block [&_a]:content-center [&_a]:min-h-6 md:space-y-2 md:leading-normal md:[&_a]:inline">
+                <li><Link href="/academics/notices" className="hover:text-school-green-light transition-colors"><span className="md:hidden">নোটিশ বোর্ড</span><span className="hidden md:inline">প্রাতিষ্ঠানিক নোটিশ বোর্ড</span></Link></li>
+                <li><Link href="/academics/results" className="hover:text-school-green-light transition-colors"><span className="md:hidden">ফলাফল ও মার্কশিট</span><span className="hidden md:inline">অনলাইন ফলাফল ও মার্কশিট</span></Link></li>
+                <li><Link href="/academics/class-routine" className="hover:text-school-green-light transition-colors"><span className="md:hidden">ক্লাস রুটিন</span><span className="hidden md:inline">সাপ্তাহিক ক্লাস রুটিন</span></Link></li>
+                <li><Link href="/about/teachers" className="hover:text-school-green-light transition-colors"><span className="md:hidden">শিক্ষকমণ্ডলী</span><span className="hidden md:inline">শিক্ষকমণ্ডলী ও প্রোফাইল</span></Link></li>
                 <li><Link href="/academics/calendar" className="hover:text-school-green-light transition-colors">একাডেমিক ক্যালেন্ডার</Link></li>
               </ul>
             </div>
 
             {/* Admission & Portals */}
-            <div>
-              <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">ভর্তি ও ডিজিটাল পোর্টাল</h3>
-              <ul className="space-y-2 text-sm text-white/85 font-bn">
+            <div className="row-span-2 grid grid-rows-subgrid gap-y-1.5 md:row-span-1 md:block">
+              <h3 className="text-base font-semibold text-[#E2C15A] leading-snug md:mb-3 font-bn"><span className="md:hidden">ভর্তি ও পোর্টাল</span><span className="hidden md:inline">ভর্তি ও ডিজিটাল পোর্টাল</span></h3>
+              <ul className="space-y-0.5 text-sm leading-snug text-white/85 font-bn [&_a]:block [&_a]:content-center [&_a]:min-h-6 md:space-y-2 md:leading-normal md:[&_a]:inline">
                 <li><Link href="/admission" className="hover:text-school-green-light transition-colors">ভর্তি নির্দেশিকা</Link></li>
-                <li><Link href="/others/fees" className="hover:text-school-green-light transition-colors">বেতন ও ফি কাঠামো</Link></li>
-                <li><Link href="/login" className="hover:text-school-green-light transition-colors">শিক্ষক ও অভিভাবক পোর্টাল লগইন</Link></li>
+                <li><Link href="/others/fees" className="hover:text-school-green-light transition-colors"><span className="md:hidden">বেতন ও ফি</span><span className="hidden md:inline">বেতন ও ফি কাঠামো</span></Link></li>
+                <li><Link href="/login" className="hover:text-school-green-light transition-colors"><span className="md:hidden">পোর্টাল লগইন</span><span className="hidden md:inline">শিক্ষক ও অভিভাবক পোর্টাল লগইন</span></Link></li>
               </ul>
             </div>
 
-            {hasContact && <div>
-              <h3 className="text-base font-semibold text-[#E2C15A] mb-3 font-bn">যোগাযোগ</h3>
-              <div className="space-y-2.5 text-sm text-white/85 leading-relaxed font-bn">
+            {hasContact && <div className="col-span-2 min-w-0 md:col-span-1">
+              <h3 className="text-base font-semibold text-[#E2C15A] leading-snug md:mb-3 font-bn">যোগাযোগ</h3>
+              <div className="mt-1.5 space-y-1 text-sm md:mt-0 md:space-y-2.5 text-white/85 leading-relaxed font-bn">
                 {addressBn && (
                   <p className="flex items-start gap-2">
                     <MapPin className="w-3.5 h-3.5 text-[#E2C15A] shrink-0 mt-0.5" aria-hidden="true" />
@@ -89,7 +89,7 @@ export function PublicFooter() {
                 {contactEmail && (
                   <p className="flex items-center gap-2">
                     <Mail className="w-3.5 h-3.5 text-[#E2C15A] shrink-0" aria-hidden="true" />
-                    <span>ইমেইল{contactEmail.example && ' (উদাহরণ)'} · {contactEmail.value}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">ইমেইল{contactEmail.example && ' (উদাহরণ)'} · {contactEmail.value}</span>
                   </p>
                 )}
                 <Link href="/contact" className="inline-flex items-center gap-1.5 text-[#E2C15A] hover:underline font-medium">
@@ -110,7 +110,7 @@ export function PublicFooter() {
             </div>}
           </div>
 
-          <div className="pt-6 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-white/75">
+          <div className="pt-4 md:pt-6 flex flex-col md:flex-row items-center justify-between gap-1.5 md:gap-3 text-sm text-white/75">
             <p className="font-bn text-center md:text-left">
               © {new Date().getFullYear()} {identity.nameBn}. সর্বস্বত্ব সংরক্ষিত।
             </p>

@@ -88,7 +88,7 @@ export async function exportNodeToA4Pdf(
   }
 
   // Mount an isolated, light-mode, fixed-794px A4 staging host inside a 0x0 overflow-hidden
-  // wrapper at (0, 0) so narrow mobile viewports or dark mode never distort the PDF structure
+  // wrapper at (0, 0) so narrow mobile viewports never distort the PDF structure
   // and browsers always rasterize fonts & images cleanly inside SVG <foreignObject>.
   const stage = document.createElement('div');
   stage.setAttribute('aria-hidden', 'true');

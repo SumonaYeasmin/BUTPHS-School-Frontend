@@ -548,7 +548,7 @@ export function NoticeDocumentViewer({
       </div>
 
       {/* Direct Submitted Document Viewport */}
-      <div className="bg-[#E5EAE7] dark:bg-[#131B17] p-3 sm:p-6 overflow-auto max-h-[70vh] min-h-[420px]">
+      <div className="bg-[#E5EAE7] p-3 sm:p-6 overflow-auto max-h-[70vh] min-h-[420px]">
         {hasRealPdf && pdfUrl ? (
           <div className="w-full max-w-4xl mx-auto rounded-xl overflow-hidden border border-border bg-[#525659] shadow-lg">
             <object

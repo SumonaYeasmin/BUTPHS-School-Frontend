@@ -450,8 +450,8 @@ export function TeacherResultsPage() {
                           className={cn(
                             'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold',
                             isPassed
-                              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                              : 'bg-rose-500/10 text-rose-700 dark:text-rose-400'
+                              ? 'bg-emerald-500/10 text-emerald-700'
+                              : 'bg-rose-500/10 text-rose-700'
                           )}
                         >
                           {isPassed

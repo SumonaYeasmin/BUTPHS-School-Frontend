@@ -27,6 +27,7 @@ export interface BlankAdmissionFormProps {
   filledData?: AdmissionFormPrintData;
   isPreviewOnly?: boolean;
   onJumpToStep?: (step: 1 | 2 | 3) => void;
+  onEditForm?: () => void;
 }
 
 const DEFAULT_DECLARATION =
@@ -103,6 +104,7 @@ export function PrintableBlankAdmissionForm({
   filledData,
   isPreviewOnly = false,
   onJumpToStep,
+  onEditForm,
 }: BlankAdmissionFormProps) {
   const values = filledData?.values;
   const effectiveClassNum = filledData?.numericClass ?? selectedClass.numericValue;
@@ -148,44 +150,54 @@ export function PrintableBlankAdmissionForm({
   const dobLabel = values?.dateOfBirth ? formatDateLong(values.dateOfBirth, 'bn') : '';
   const guardianPhone = values ? resolvePrimaryGuardianPhone(values) : '';
 
-  const serialDisplay = filledData
-    ? isPreviewOnly
-      ? 'খসড়া প্রিভিউ'
-      : filledData.submittedMeta.applicationNumber
-    : '';
+  const serialDisplay =
+    filledData && !isPreviewOnly ? filledData.submittedMeta.applicationNumber : '';
 
-  const admitRollDisplay = filledData
-    ? filledData.submittedMeta.admissionTestRoll ||
-      (isPreviewOnly ? 'সাবমিটের পর তৈরি হবে' : '')
-    : '';
+  const admitRollDisplay =
+    filledData && !isPreviewOnly ? filledData.submittedMeta.admissionTestRoll || '' : '';
 
   return (
-    <div className="w-full overflow-x-auto pb-2 space-y-3">
-      {isPreviewOnly && onJumpToStep && (
-        <div className="no-print w-[794px] mx-auto flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-4 py-2.5 text-sm">
+    <div className="w-full space-y-3">
+      {isPreviewOnly && (onEditForm || onJumpToStep) && (
+        <div className="no-print w-full max-w-[794px] mx-auto flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-border bg-muted/40 px-4 py-2.5 text-sm">
           <span className="font-medium text-foreground">
-            হুবহু অফিশিয়াল A4 ফরম প্রিভিউ — তথ্য পরিবর্তন করতে চাইলে ধাপে ফিরে যান:
+            {onEditForm
+              ? 'কোনো তথ্য সংশোধন করতে চাইলে ফর্মে ফিরে পরিবর্তন করুন।'
+              : 'তথ্য পরিবর্তন করতে চাইলে সংশ্লিষ্ট ধাপে ফিরে যান:'}
           </span>
           <div className="flex flex-wrap items-center gap-2">
-            {([1, 2, 3] as const).map((s) => (
+            {onEditForm ? (
               <button
-                key={s}
                 type="button"
-                onClick={() => onJumpToStep(s)}
-                className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
+                onClick={onEditForm}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-1.5 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
               >
-                <Pencil className="w-3 h-3" />
-                {s === 1 ? 'ধাপ ১ (শ্রেণি)' : s === 2 ? 'ধাপ ২ (শিক্ষার্থী)' : 'ধাপ ৩ (অভিভাবক/ঠিকানা)'}
+                <Pencil className="w-3.5 h-3.5" />
+                {'তথ্য সংশোধন করুন'}
               </button>
-            ))}
+            ) : (
+              onJumpToStep &&
+              ([1, 2, 3] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  onClick={() => onJumpToStep(s)}
+                  className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
+                >
+                  <Pencil className="w-3 h-3" />
+                  {s === 1 ? 'ধাপ ১ (শ্রেণি)' : s === 2 ? 'ধাপ ২ (শিক্ষার্থী)' : 'ধাপ ৩ (অভিভাবক/ঠিকানা)'}
+                </button>
+              ))
+            )}
           </div>
         </div>
       )}
 
-      <div
-        data-certificate-print-root="true"
-        className="certificate-paper bg-white text-[#111111] w-[794px] mx-auto p-3 border border-neutral-300 space-y-6"
-      >
+      <div className="w-full overflow-x-auto pb-2">
+        <div
+          data-certificate-print-root="true"
+          className="certificate-paper bg-white text-[#111111] w-[794px] mx-auto p-3 border border-neutral-300 space-y-6"
+        >
         {/* ==================== PAGE 1: ADMISSION APPLICATION FORM ==================== */}
         <div className="border-[2px] border-[#18181B] p-[4px] bg-white">
           <div className="relative overflow-hidden border border-[#52525B] px-5 py-4 bg-white">
@@ -687,6 +699,7 @@ export function PrintableBlankAdmissionForm({
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </div>

@@ -868,7 +868,7 @@ export function AdminWebsiteMediaPage({
             {/* Read-only notice for Fixed 13-Point Form & Institutional Codes */}
             <div className="rounded-[var(--radius)] border border-amber-500/30 bg-amber-500/10 p-4 space-y-2 text-sm">
               <div className="flex items-center gap-2 font-bold text-foreground">
-                <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>{'স্থায়ী ১৩-দফা ভর্তি ফরম কাঠামো ও অঙ্গীকারনামা (Fixed)'}</span>
               </div>
               <p className="text-muted-foreground">

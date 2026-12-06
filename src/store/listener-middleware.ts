@@ -8,9 +8,7 @@ import {
 } from './slices/authSlice';
 import {
   setSelectedAcademicYear,
-  setTheme,
   toggleSidebar,
-  toggleTheme,
   type UiState,
 } from './slices/uiSlice';
 
@@ -22,7 +20,6 @@ interface PersistenceState {
 const storageKeys = {
   academicYear: 'bhs_academic_year',
   sidebarCollapsed: 'bhs_sidebar_collapsed',
-  theme: 'bhs_theme',
 } as const;
 
 function safelyWrite(key: string, value: string) {
@@ -62,14 +59,6 @@ listenerMiddleware.startListening({
 listenerMiddleware.startListening({
   matcher: isAnyOf(logout, triggerSessionExpired),
   effect: () => safelyRemove(AUTH_STORAGE_KEY),
-});
-
-listenerMiddleware.startListening({
-  matcher: isAnyOf(setTheme, toggleTheme),
-  effect: (_action, listenerApi) => {
-    const { theme } = (listenerApi.getState() as PersistenceState).ui;
-    safelyWrite(storageKeys.theme, theme);
-  },
 });
 
 listenerMiddleware.startListening({

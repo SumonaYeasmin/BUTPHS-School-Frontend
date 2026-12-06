@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, Search, Award, ChevronDown, ArrowRight, LogIn, Sun, Moon } from 'lucide-react';
+import { X, Search, Award, ChevronDown, ArrowRight, LogIn } from 'lucide-react';
 import { SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button } from '@/src/components/ui/primitives';
 import { PUBLIC_NAV, isGroupActive } from './public-nav.data';
@@ -18,8 +18,6 @@ interface PublicMobileMenuProps {
   pathname: string;
   portalUrl: string;
   isAuthenticated: boolean;
-  theme: string;
-  onToggleTheme: () => void;
 }
 
 export function PublicMobileMenu({
@@ -31,11 +29,6 @@ export function PublicMobileMenu({
   pathname,
   portalUrl,
   isAuthenticated,
-  theme,
-  onToggleTheme,
-  
-  
-  
 }: PublicMobileMenuProps) {
   return (
     <AnimatePresence>
@@ -210,23 +203,6 @@ export function PublicMobileMenu({
                   {isAuthenticated ? 'ড্যাশবোর্ড' : 'পোর্টাল লগইন'}
                 </Button>
               </Link>
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                className="h-9 w-full px-2.5 inline-flex items-center justify-center gap-1.5 text-sm font-medium border border-border bg-surface rounded-[var(--radius)] text-foreground hover:bg-surface-muted cursor-pointer"
-              >
-                {theme === 'dark' ? (
-                  <>
-                    <Sun className="w-3.5 h-3.5" />
-                    <span>{'লাইট মোড'}</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="w-3.5 h-3.5" />
-                    <span>{'ডার্ক মোড'}</span>
-                  </>
-                )}
-              </button>
             </div>
           </motion.div>
         </motion.div>

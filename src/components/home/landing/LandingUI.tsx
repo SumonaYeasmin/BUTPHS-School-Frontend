@@ -46,17 +46,15 @@ export function RiverWaves({
   );
 }
 
-/** Consistent section header: eyebrow pill, title, optional description and action. */
+/** Consistent section header: title, optional description and action. */
 export function SectionHeading({
   id,
-  eyebrow,
   title,
   description,
   action,
   className,
 }: {
   id?: string;
-  eyebrow?: string;
   title: ReactNode;
   description?: ReactNode;
   action?: ReactNode;
@@ -65,12 +63,6 @@ export function SectionHeading({
   return (
     <div className={cn('flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between', className)}>
       <div className="min-w-0 space-y-2.5">
-        {eyebrow && (
-          <span className="inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/[0.08] px-3 py-1 text-xs font-semibold text-secondary sm:text-sm">
-            <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
-            {eyebrow}
-          </span>
-        )}
         <h2 id={id} className="text-2xl font-bold leading-snug tracking-tight text-primary text-balance sm:text-3xl lg:text-[2rem]">
           {title}
         </h2>
@@ -83,9 +75,9 @@ export function SectionHeading({
   );
 }
 
-/** Pill-shaped secondary action link styling used by section headers. */
+/** Secondary action link styling used by section headers. */
 export const sectionActionClass =
-  'group inline-flex min-h-10 items-center gap-1.5 rounded-full border border-primary/15 bg-surface/70 px-4 text-sm font-semibold text-primary backdrop-blur-sm transition-colors hover:border-secondary/40 hover:bg-secondary/10 hover:text-secondary whitespace-nowrap';
+  'group inline-flex min-h-11 items-center gap-2 rounded-sm text-base font-semibold text-primary underline-offset-4 transition-colors hover:text-secondary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4';
 
 /** Fade-and-rise reveal when a block scrolls into view (honours reduced motion via MotionConfig). */
 export function Reveal({

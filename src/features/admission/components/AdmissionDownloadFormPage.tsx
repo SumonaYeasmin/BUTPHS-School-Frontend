@@ -112,9 +112,9 @@ export function AdmissionDownloadFormPage() {
           <Button variant="primary" onClick={triggerPrint}>
             <Printer className="w-4 h-4" /> {'প্রিন্ট করুন (A4)'}
           </Button>
-          <Link href="/admission/apply">
+          <Link href={`/admission/apply/${selectedClass.numericValue}`}>
             <Button variant="ghost">
-              {'অনলাইন আবেদন'} <ArrowRight className="w-4 h-4" />
+              {`${selectedClass.nameBn}-এ অনলাইন আবেদন`} <ArrowRight className="w-4 h-4" />
             </Button>
           </Link>
         </div>

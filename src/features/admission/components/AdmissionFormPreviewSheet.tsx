@@ -23,6 +23,7 @@ interface AdmissionFormPreviewSheetProps {
   db: AdmissionCatalogData;
   mode: 'public' | 'admin';
   onJumpToStep?: (step: 1 | 2 | 3) => void;
+  onEditForm?: () => void;
   submittedMeta?: SubmittedSheetMeta;
 }
 
@@ -93,6 +94,7 @@ export function buildAdmissionFormPrintData(
 export function PrintableAdmissionFormDocument({
   data,
   onJumpToStep,
+  onEditForm,
   isPreviewOnly = false,
   catalogClasses,
   academicGroups,
@@ -104,6 +106,7 @@ export function PrintableAdmissionFormDocument({
 }: {
   data: AdmissionFormPrintData;
   onJumpToStep?: (step: 1 | 2 | 3) => void;
+  onEditForm?: () => void;
   isPreviewOnly?: boolean;
   catalogClasses?: Array<Pick<SchoolClass, 'id' | 'name' | 'nameBn' | 'numericValue'>>;
   academicGroups?: Array<Pick<AcademicGroup, 'id' | 'name' | 'nameBn'>>;
@@ -155,6 +158,7 @@ export function PrintableAdmissionFormDocument({
       filledData={data}
       isPreviewOnly={isPreviewOnly}
       onJumpToStep={onJumpToStep}
+      onEditForm={onEditForm}
     />
   );
 }
@@ -169,6 +173,7 @@ export function AdmissionFormPreviewSheet({
   db,
   mode,
   onJumpToStep,
+  onEditForm,
   submittedMeta,
 }: AdmissionFormPreviewSheetProps) {
   const data = buildAdmissionFormPrintData(
@@ -185,6 +190,7 @@ export function AdmissionFormPreviewSheet({
     <PrintableAdmissionFormDocument
       data={data}
       onJumpToStep={onJumpToStep}
+      onEditForm={onEditForm}
       isPreviewOnly={!submittedMeta}
       catalogClasses={db.classes}
       academicGroups={db.academicGroups}

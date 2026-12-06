@@ -18,15 +18,11 @@ export function HomeContactMapSection({
 }: HomeContactMapSectionProps) {
   return (
     <Reveal as="section" ariaLabelledby="home-contact-title">
-      <div className="lp-glass grid grid-cols-1 overflow-hidden rounded-[2rem] lg:grid-cols-12">
+      <div className="grid grid-cols-1 overflow-hidden rounded-2xl border border-border bg-surface lg:grid-cols-12">
         {/* Left 5 Columns — Campus Office & Visitor Guidance */}
         <div className="flex flex-col justify-between gap-7 p-6 sm:p-8 lg:col-span-5 lg:p-10">
           <div className="space-y-6">
             <div className="space-y-2.5">
-              <span className="inline-flex items-center gap-2 rounded-full border border-secondary/20 bg-secondary/[0.08] px-3 py-1 text-xs font-semibold text-secondary sm:text-sm">
-                <span className="size-1.5 rounded-full bg-secondary" aria-hidden="true" />
-                {'ক্যাম্পাস পরিদর্শন ও অফিস সহায়তা'}
-              </span>
               <h2 id="home-contact-title" className="text-2xl font-bold leading-snug tracking-tight text-primary text-balance sm:text-3xl">
                 {'যোগাযোগ ও বিদ্যালয় অবস্থান'}
               </h2>
@@ -35,7 +31,7 @@ export function HomeContactMapSection({
               </p>
             </div>
 
-            <dl className="space-y-3 text-sm">
+            <dl className="space-y-3 text-base">
               <div className="flex items-start gap-3 rounded-2xl border border-border/60 bg-surface/60 p-3.5">
                 <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-[#1B3FA0] text-white shadow-sm" aria-hidden="true">
                   <MapPin className="size-4" />
@@ -89,14 +85,14 @@ export function HomeContactMapSection({
           <div className="flex flex-wrap items-center gap-3">
             <Link
               href="/contact"
-              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-[0_12px_28px_-12px_rgba(16,42,120,0.75)] transition-colors hover:bg-primary/90"
+              className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-base font-semibold text-primary-foreground shadow-[0_12px_28px_-12px_rgba(16,42,120,0.75)] transition-colors hover:bg-primary/90"
             >
               <span>{'যোগাযোগের তথ্য দেখুন'}</span>
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </Link>
             <Link
               href="/faq"
-              className="inline-flex h-11 items-center gap-2 rounded-full border border-primary/15 bg-surface/70 px-5 text-sm font-semibold text-primary transition-colors hover:border-secondary/40 hover:bg-secondary/10 hover:text-secondary"
+              className="inline-flex h-11 items-center gap-2 rounded-full border border-primary/15 bg-surface/70 px-5 text-base font-semibold text-primary transition-colors hover:border-secondary/40 hover:bg-secondary/10 hover:text-secondary"
             >
               <HelpCircle className="size-4" aria-hidden="true" />
               <span>{'সাধারণ জিজ্ঞাসা (FAQ)'}</span>

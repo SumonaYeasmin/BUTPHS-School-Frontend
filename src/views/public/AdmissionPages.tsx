@@ -6,5 +6,6 @@ export {
   PublicFeesPage,
   AdmissionDownloadFormPage,
   AdmissionApplyPage,
+  PublicClassAdmissionPage,
   AdmissionStatusPage,
 } from '@/src/features/admission';

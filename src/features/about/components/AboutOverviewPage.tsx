@@ -93,7 +93,8 @@ export function AboutOverviewPage() {
             <div className="grid grid-cols-2 gap-2.5 text-sm">
               <Link href="/about/history" className="text-primary hover:underline">{'ইতিহাস ও ঐতিহ্য'}</Link>
               <Link href="/about/facilities" className="text-primary hover:underline">{'ক্যাম্পাস সুবিধা'}</Link>
-              <Link href="/about/leadership" className="text-primary hover:underline">{'নেতৃত্বের বাণী'}</Link>
+              <Link href="/about/chairman-message" className="text-primary hover:underline">{'সভাপতির বাণী'}</Link>
+              <Link href="/about/head-teacher-message" className="text-primary hover:underline">{'প্রধান শিক্ষকের বাণী'}</Link>
               <Link href="/about/management-committee" className="text-primary hover:underline">{'ম্যানেজিং কমিটি'}</Link>
               <Link href="/about/teachers" className="text-primary hover:underline">{'শিক্ষকমণ্ডলী'}</Link>
               <Link href="/gallery" className="text-primary hover:underline">{'ফটো গ্যালারি'}</Link>

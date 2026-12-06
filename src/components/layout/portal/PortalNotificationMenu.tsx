@@ -41,7 +41,7 @@ function getCategoryMeta(type: NotificationCategory) {
     case 'RESULT_PUBLISHED':
       return { Icon: BarChart3, badgeClass: 'bg-primary/10 text-primary' };
     case 'FINANCE':
-      return { Icon: CreditCard, badgeClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300' };
+      return { Icon: CreditCard, badgeClass: 'bg-amber-500/15 text-amber-700' };
     case 'PAYROLL':
       return { Icon: Wallet, badgeClass: 'bg-primary/10 text-primary' };
     case 'ATTENDANCE':
@@ -211,7 +211,7 @@ export function PortalNotificationMenu({
                             className={`rounded px-1.5 py-0.5 font-semibold ${
                               n.priority === 'URGENT'
                                 ? 'bg-destructive/15 text-destructive'
-                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                                : 'bg-amber-500/15 text-amber-700'
                             }`}
                           >
                             {n.priority === 'URGENT' ? 'জরুরি' : 'গুরুত্বপূর্ণ'}

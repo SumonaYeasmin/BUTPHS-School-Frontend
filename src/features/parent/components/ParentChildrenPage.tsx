@@ -174,17 +174,17 @@ export function ParentChildrenPage() {
                 {(child.isPrimary || child.isEmergencyContact || child.isSmsReceiver) && (
                   <div className="flex flex-wrap gap-1.5 text-[11px]">
                     {child.isPrimary && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 font-semibold">
                         {'প্রাথমিক অভিভাবক'}
                       </span>
                     )}
                     {child.isEmergencyContact && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 font-semibold">
                         {'জরুরি যোগাযোগ'}
                       </span>
                     )}
                     {child.isSmsReceiver && (
-                      <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold">
+                      <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 font-semibold">
                         {'SMS প্রাপক'}
                       </span>
                     )}

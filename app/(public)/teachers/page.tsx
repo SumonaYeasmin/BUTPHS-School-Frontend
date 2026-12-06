@@ -2,8 +2,6 @@ import {
   AboutCommitteePage,
   AboutFacilitiesPage,
   AboutHistoryPage,
-  AboutLeadershipDetailPage,
-  AboutLeadershipPage,
   AboutOverviewPage,
   PublicTeacherDetailPage,
   PublicTeachersListPage,
