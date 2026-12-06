@@ -375,7 +375,7 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
         ref={railRef}
         onScroll={updateScrollButtons}
         className={directory
-          ? 'grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3'
+          ? 'grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3'
           : '-mx-1 flex gap-5 overflow-x-auto snap-x snap-mandatory px-1 pb-4 pt-1 scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'}
       >
         {stars.map((star) => {
@@ -390,12 +390,12 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
                   : 'lp-glass w-[264px] shrink-0 snap-start rounded-3xl sm:w-[280px] lg:w-[300px]'
               } ${href ? 'transition-all duration-300 hover:-translate-y-1 hover:shadow-xl' : ''} ${href && directory ? 'hover:border-secondary' : ''}`}
             >
-              <div className={`relative flex items-center justify-center overflow-hidden ${directory ? 'h-56 bg-surface-muted/50 p-2' : 'm-2.5 mb-0 h-60 rounded-[1.25rem] bg-gradient-to-b from-primary/[0.06] to-secondary/[0.06]'}`}>
+              <div className={`relative flex items-center justify-center overflow-hidden ${directory ? 'h-36 bg-surface-muted/50 sm:h-56 sm:p-2' : 'm-2.5 mb-0 h-60 rounded-[1.25rem] bg-gradient-to-b from-primary/[0.06] to-secondary/[0.06]'}`}>
                 <img
                   src={resolveMediaUrl(star.photoUrl)}
                   alt={star.nameBn}
                   loading="lazy"
-                  className={`h-full w-full transition-transform duration-500 group-hover:scale-[1.04] ${directory ? 'object-contain object-center' : 'object-cover object-[center_22%]'}`}
+                  className={`h-full w-full transition-transform duration-500 ${directory ? 'object-contain object-center sm:group-hover:scale-[1.04]' : 'object-cover object-[center_22%] group-hover:scale-[1.04]'}`}
                 />
                 {star.passingYear && (
                   <span className="absolute bottom-2.5 left-2.5 rounded-full bg-[#081642]/85 px-2.5 py-0.5 text-xs font-semibold text-[#F0D580] tabular-nums shadow-xs backdrop-blur-sm">
@@ -404,9 +404,9 @@ export function InstitutionStarsSliderSection({ stars, directory = false }: { st
                 )}
               </div>
 
-              <div className="flex flex-1 flex-col justify-between gap-3 p-5">
+              <div className={`flex flex-1 flex-col justify-between gap-3 ${directory ? 'p-2.5 sm:p-5' : 'p-5'}`}>
                 <div className="space-y-1">
-                  <Heading className="truncate text-base font-bold leading-snug text-primary transition-colors group-hover:text-secondary">
+                  <Heading className={`text-base font-bold leading-snug text-primary transition-colors group-hover:text-secondary ${directory ? 'wrap-break-word sm:truncate' : 'truncate'}`}>
                     {star.nameBn}
                   </Heading>
                   <p className="truncate text-sm font-medium text-foreground/85">{star.profession}</p>

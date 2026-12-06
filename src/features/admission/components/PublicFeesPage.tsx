@@ -4,11 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
-  Banknote,
-  CalendarClock,
   CreditCard,
-  FileSpreadsheet,
-  Layers,
   Printer,
   ShieldCheck,
 } from 'lucide-react';
@@ -17,7 +13,7 @@ import {
   type PublicFeeFrequency,
   type PublicFeeStructureItem,
 } from '@/src/features/content/api/content.api';
-import { formatBdt, formatNumber } from '@/src/lib/formatters';
+import { formatBdt } from '@/src/lib/formatters';
 import {
   EmptyState,
   ErrorState,
@@ -54,7 +50,6 @@ function classDisplayName(cls?: { name: string; nameBn?: string | null } | null)
 
 export function PublicFeesPage() {
   const [selectedYearId, setSelectedYearId] = useState<string>('');
-  const [selectedClassId, setSelectedClassId] = useState<string>('ALL');
 
   const { data, isLoading, isError, refetch } = useGetPublicWebsiteFeesQuery(
     selectedYearId ? { academicYearId: selectedYearId } : undefined
@@ -110,32 +105,6 @@ export function PublicFeesPage() {
     return byClass;
   }, [classFeeStructures]);
 
-  const visibleClasses = useMemo(() => {
-    const withFees = classes.filter((c) => matrixLookup.has(c.id));
-    const base = withFees.length > 0 ? withFees : classes;
-    if (selectedClassId === 'ALL') return base;
-    return base.filter((c) => c.id === selectedClassId);
-  }, [classes, matrixLookup, selectedClassId]);
-
-  const tuitionRange = useMemo(() => {
-    const amounts = feeStructures
-      .filter((s) => s.feeHead.frequency === 'MONTHLY' && s.amount > 0)
-      .map((s) => s.amount);
-    if (amounts.length === 0) return null;
-    const min = Math.min(...amounts);
-    const max = Math.max(...amounts);
-    return min === max
-      ? formatBdt(min, 'bn')
-      : `${formatBdt(min, 'bn')} – ${formatBdt(max, 'bn')}`;
-  }, [feeStructures]);
-
-  const commonDueDay = useMemo(() => {
-    const found = feeStructures.find(
-      (s) => s.feeHead.frequency === 'MONTHLY' && s.dueDay && s.dueDay > 0
-    );
-    return found?.dueDay ?? null;
-  }, [feeStructures]);
-
   if (isLoading) {
     return (
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10">
@@ -173,10 +142,7 @@ export function PublicFeesPage() {
             {data.academicYears.length > 1 && (
               <Select
                 value={selectedYearId || activeYear?.id || ''}
-                onChange={(e) => {
-                  setSelectedYearId(e.target.value);
-                  setSelectedClassId('ALL');
-                }}
+                onChange={(e) => setSelectedYearId(e.target.value)}
                 aria-label="শিক্ষাবর্ষ নির্বাচন করুন"
                 className="w-40"
               >
@@ -206,92 +172,6 @@ export function PublicFeesPage() {
         }
       />
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 tabular-nums">
-        <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <Banknote className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'মাসিক বেতন (৬ষ্ঠ–১০ম)'}</p>
-            <p className="text-lg font-bold text-foreground mt-0.5">
-              {tuitionRange ?? 'নির্ধারিত হয়নি'}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'সক্রিয় ফি খাত ও আইটেম'}</p>
-            <p className="text-lg font-bold text-foreground mt-0.5">
-              {`${formatNumber(data.feeHeads.length, 'bn')}টি খাত · ${formatNumber(feeStructures.length, 'bn')}টি তালিকা`}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-            <FileSpreadsheet className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'ভর্তি আবেদন ফরম ফি'}</p>
-            <p className="text-lg font-bold text-foreground mt-0.5">
-              {admissionFee?.applicationFee
-                ? formatBdt(admissionFee.applicationFee, 'bn')
-                : 'অফিস থেকে নির্ধারিত'}
-            </p>
-          </div>
-        </Card>
-
-        <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
-            <CalendarClock className="w-5 h-5" />
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'মাসিক বেতন পরিশোধের সময়'}</p>
-            <p className="text-lg font-bold text-foreground mt-0.5">
-              {commonDueDay
-                ? `প্রতি মাসের ${formatNumber(commonDueDay, 'bn')} তারিখের মধ্যে`
-                : 'প্রতি মাসের ১০ তারিখের মধ্যে'}
-            </p>
-          </div>
-        </Card>
-      </div>
-
-      {/* Class Filter Chips */}
-      {classes.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 no-print">
-          <button
-            type="button"
-            onClick={() => setSelectedClassId('ALL')}
-            className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer ${
-              selectedClassId === 'ALL'
-                ? 'bg-primary text-primary-foreground border-primary'
-                : 'bg-card text-foreground border-border hover:bg-surface-muted'
-            }`}
-          >
-            {'সকল শ্রেণি'}
-          </button>
-          {classes.map((cls) => (
-            <button
-              key={cls.id}
-              type="button"
-              onClick={() => setSelectedClassId(cls.id)}
-              className={`px-3.5 py-2 rounded-lg text-sm font-medium border transition-colors cursor-pointer ${
-                selectedClassId === cls.id
-                  ? 'bg-primary text-primary-foreground border-primary'
-                  : 'bg-card text-foreground border-border hover:bg-surface-muted'
-              }`}
-            >
-              {classDisplayName(cls)}
-            </button>
-          ))}
-        </div>
-      )}
-
       {feeStructures.length === 0 ? (
         <EmptyState
           title="বর্তমানে কোনো ফি কাঠামো প্রকাশিত হয়নি"
@@ -300,7 +180,7 @@ export function PublicFeesPage() {
       ) : (
         <>
           {/* Class-wise Matrix Table */}
-          {matrixHeads.length > 0 && visibleClasses.length > 0 && (
+          {matrixHeads.length > 0 && classes.length > 0 && (
             <Card className="overflow-hidden">
               <div className="px-5 py-4 border-b border-border bg-surface-muted/40 flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -339,7 +219,7 @@ export function PublicFeesPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border tabular-nums">
-                    {visibleClasses.map((cls) => {
+                    {classes.map((cls) => {
                       const headMap = matrixLookup.get(cls.id);
                       return (
                         <tr key={cls.id} className="even:bg-surface-muted/15 hover:bg-surface-muted/30 transition-colors">
