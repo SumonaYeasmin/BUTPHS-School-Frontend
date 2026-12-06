@@ -458,7 +458,7 @@ export function AdminWebsiteMediaPage({
         items={[
           { value: 'gallery', label: 'ছবি ও ভিডিও গ্যালারি', count: db.galleries.length },
           { value: 'admission', label: 'ভর্তি ক্যাম্পেইন ও ফরম' },
-          { value: 'achievements', label: 'অর্জন ও কৃতি শিক্ষার্থী', count: db.achievements.length },
+          { value: 'achievements', label: 'অর্জন ও স্বীকৃতি', count: db.achievements.length },
         ]}
       />
 
