@@ -72,7 +72,7 @@ export function SchoolMessagePage({
     .filter(Boolean);
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-10 space-y-5 sm:space-y-8">
       {/* Top Breadcrumb & Print Action */}
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm">
@@ -89,50 +89,52 @@ export function SchoolMessagePage({
       <article className="bg-surface border border-border rounded-2xl overflow-hidden">
         <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch">
           {/* Left Clear Portrait */}
-          <div className="lg:col-span-4 relative bg-surface-muted min-h-[320px] sm:min-h-[380px] lg:min-h-[420px]">
-            <img
-              src={portrait}
-              alt={msg.personName}
-              referrerPolicy="no-referrer"
-              className="w-full h-full object-cover object-top"
-            />
+          <div className="lg:col-span-4 relative pt-5 px-4 pb-0 flex justify-center lg:bg-surface-muted lg:p-0 lg:block lg:min-h-[420px]">
+            <div className="w-36 h-44 sm:w-44 sm:h-52 shrink-0 rounded-xl overflow-hidden border border-border bg-surface-muted shadow-sm lg:absolute lg:inset-0 lg:w-full lg:h-full lg:rounded-none lg:border-0 lg:shadow-none">
+              <img
+                src={portrait}
+                alt={msg.personName}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-top"
+              />
+            </div>
           </div>
 
           {/* Right Identity, Complete Database Message & Sign-Off */}
-          <div className="lg:col-span-8 p-6 sm:p-9 lg:p-10 flex flex-col justify-between gap-6">
-            <div className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium text-muted-foreground tabular-nums">
-                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <div className="lg:col-span-8 p-4 sm:p-9 lg:p-10 flex flex-col justify-between gap-4 sm:gap-6">
+            <div className="space-y-2.5 sm:space-y-5">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-0.5 sm:gap-2 text-xs sm:text-sm font-medium text-muted-foreground tabular-nums">
+                <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-0.5 sm:gap-x-2.5 sm:gap-y-1">
                   <span className="font-semibold text-primary">{roleTitle}</span>
                   {db.schoolProfile?.name && (
                     <>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="hidden sm:inline">·</span>
                       <span>{db.schoolProfile.name}</span>
                     </>
                   )}
                   {db.schoolProfile?.eiin && (
                     <>
-                      <span aria-hidden="true">·</span>
+                      <span aria-hidden="true" className="hidden sm:inline">·</span>
                       <span>EIIN: {db.schoolProfile.eiin}</span>
                     </>
                   )}
                 </div>
-                <span className="text-sm text-muted-foreground">
+                <span className="text-xs sm:text-sm text-muted-foreground">
                   {formatDateLong(msg.updatedAt, 'bn')}
                 </span>
               </div>
 
-              <div className="space-y-1.5">
-                <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight text-balance">
+              <div className="space-y-0.5 sm:space-y-1.5">
+                <h1 className="text-xl sm:text-3xl font-bold text-foreground tracking-tight leading-snug sm:leading-tight text-balance">
                   {msg.personName}
                 </h1>
-                <p className="text-base font-medium text-primary">
+                <p className="text-sm sm:text-base font-medium text-primary leading-snug">
                   {msg.designation}
                 </p>
               </div>
 
               {/* Complete Database Message Paragraphs */}
-              <div className="pt-5 border-t border-border space-y-4 text-base text-foreground/90 leading-[1.85] max-w-[68ch]">
+              <div className="pt-3 sm:pt-5 border-t border-border space-y-2.5 sm:space-y-4 text-[15px] sm:text-base text-foreground/90 leading-[1.65] sm:leading-[1.85] max-w-[68ch]">
                 {paragraphs.map((para, idx) => (
                   <p key={idx}>{para}</p>
                 ))}
@@ -140,12 +142,12 @@ export function SchoolMessagePage({
             </div>
 
             {/* Dignified Institutional Sign-Off */}
-            <div className="pt-6 border-t border-border flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-              <div className="space-y-1">
-                <p className="text-sm text-muted-foreground">{'শুভেচ্ছান্তে,'}</p>
+            <div className="pt-4 sm:pt-6 border-t border-border flex flex-col sm:flex-row sm:items-end justify-between gap-3 sm:gap-4">
+              <div className="space-y-0.5 sm:space-y-1">
+                <p className="text-xs sm:text-sm text-muted-foreground">{'শুভেচ্ছান্তে,'}</p>
                 <svg
                   viewBox="0 0 160 40"
-                  className="w-28 h-7 text-secondary/80 my-1"
+                  className="w-24 h-6 sm:w-28 sm:h-7 text-secondary/80 my-0.5 sm:my-1"
                   aria-hidden="true"
                 >
                   <path
@@ -157,10 +159,10 @@ export function SchoolMessagePage({
                     strokeLinejoin="round"
                   />
                 </svg>
-                <p className="text-base font-bold text-foreground">{msg.personName}</p>
-                <p className="text-sm text-muted-foreground">{msg.designation}</p>
+                <p className="text-sm sm:text-base font-bold text-foreground leading-snug">{msg.personName}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-snug">{msg.designation}</p>
                 {db.schoolProfile?.name && (
-                  <p className="text-sm text-muted-foreground">{db.schoolProfile.name}</p>
+                  <p className="text-xs sm:text-sm text-muted-foreground leading-snug">{db.schoolProfile.name}</p>
                 )}
               </div>
 

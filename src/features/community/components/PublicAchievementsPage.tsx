@@ -136,11 +136,10 @@ export function PublicAchievementsPage() {
           <MasonryPhotoAlbum
             photos={albumPhotos}
             columns={(containerWidth) => {
-              if (containerWidth < 640) return 1;
               if (containerWidth < 1024) return 2;
               return 3;
             }}
-            spacing={24}
+            spacing={(containerWidth) => (containerWidth < 640 ? 12 : 24)}
             render={{
               photo: ({ onClick }, { photo }) => {
                 const ach = photo.achievement;
@@ -153,12 +152,12 @@ export function PublicAchievementsPage() {
                     className="group relative cursor-pointer overflow-hidden rounded-2xl border border-border bg-surface shadow-sm hover:shadow-xl hover:border-primary/45 transition-all duration-300 flex flex-col"
                   >
                     {/* Photo Visual Frame */}
-                    <div className="relative w-full overflow-hidden bg-surface-muted">
+                    <div className="relative h-36 w-full overflow-hidden bg-surface-muted sm:h-auto">
                       <img
                         src={photo.src}
                         alt={ach.personName ?? ach.title}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                        className="w-full h-full object-contain transition-transform duration-500 ease-out sm:object-cover sm:object-top sm:group-hover:scale-105"
                         style={{
                           aspectRatio: `${photo.width} / ${photo.height}`,
                         }}
@@ -168,7 +167,7 @@ export function PublicAchievementsPage() {
                       <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent pointer-events-none" />
 
                       {/* Top Left Badge: Category */}
-                      <div className="absolute top-3 left-3 z-10">
+                      <div className="absolute top-1.5 left-1.5 max-sm:right-1.5 sm:top-3 sm:left-3 z-10">
                         {isAlumni ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-500 text-white shadow-md backdrop-blur-sm">
                             <GraduationCap className="w-3.5 h-3.5" />
@@ -189,7 +188,7 @@ export function PublicAchievementsPage() {
 
                       {/* Top Right: Batch Pill */}
                       {ach.batch && (
-                        <div className="absolute top-3 right-3 z-10">
+                        <div className="absolute top-8 right-1.5 sm:top-3 sm:right-3 z-10">
                           <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/60 text-white border border-white/20 backdrop-blur-md tabular-nums">
                             {ach.batch}
                           </span>
@@ -197,9 +196,9 @@ export function PublicAchievementsPage() {
                       )}
 
                       {/* Bottom Floating Info inside Image */}
-                      <div className="absolute inset-x-0 bottom-0 p-4 text-white z-10">
+                      <div className="absolute inset-x-0 bottom-0 p-2.5 sm:p-4 text-white z-10">
                         {ach.personName && (
-                          <p className="text-lg font-bold leading-tight drop-shadow-sm group-hover:text-primary-foreground">
+                          <p className="text-sm sm:text-lg font-bold leading-tight drop-shadow-sm group-hover:text-primary-foreground">
                             {ach.personName}
                           </p>
                         )}
@@ -219,7 +218,7 @@ export function PublicAchievementsPage() {
 
                     {/* Card Bottom Description Block */}
                     {ach.description && (
-                      <div className="p-4 bg-surface border-t border-border flex flex-col justify-between gap-2.5 flex-1">
+                      <div className="p-2.5 sm:p-4 bg-surface border-t border-border flex flex-col justify-between gap-2.5 flex-1">
                         <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
                           {ach.description}
                         </p>
