@@ -80,20 +80,17 @@ async function fetchHydrationSession() {
   return inFlightHydrationRefresh;
 }
 
-export function ThemeSync() {
+export function SessionHydration() {
   const pathname = usePathname();
-  const theme = useAppSelector((s) => s.ui.theme);
   const isAuthenticated = useAppSelector((s) => s.auth.isAuthenticated);
   const accessToken = useAppSelector((s) => s.auth.accessToken);
   const dispatch = useAppDispatch();
 
   useEffect(() => {
-    let storedTheme: 'light' | 'dark' = 'light';
     let sidebarCollapsed = false;
     let selectedAcademicYearId: string | null = null;
 
     try {
-      storedTheme = window.localStorage.getItem('bhs_theme') === 'dark' ? 'dark' : 'light';
       sidebarCollapsed = window.localStorage.getItem('bhs_sidebar_collapsed') === 'true';
       selectedAcademicYearId = window.localStorage.getItem('bhs_academic_year');
     } catch {
@@ -101,7 +98,7 @@ export function ThemeSync() {
     }
 
     dispatch(
-      hydratePreferences({ theme: storedTheme, sidebarCollapsed, selectedAcademicYearId })
+      hydratePreferences({ sidebarCollapsed, selectedAcademicYearId })
     );
   }, [dispatch]);
 
@@ -171,10 +168,6 @@ export function ThemeSync() {
       active = false;
     };
   }, [pathname, isAuthenticated, accessToken, dispatch]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
 
   return null;
 }

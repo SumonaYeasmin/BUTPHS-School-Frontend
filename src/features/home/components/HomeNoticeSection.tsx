@@ -342,7 +342,7 @@ export function HomeNoticeSection({
               </div>
               <div className="pt-2 border-t border-border/60">
                 <Link
-                  href={`/about/leadership/${presidentMsg.id}`}
+                  href="/about/chairman-message"
                   className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
                 >
                   <span>{'বিস্তারিত পরিচিতি ও বাণী'}</span>
@@ -377,7 +377,7 @@ export function HomeNoticeSection({
               </div>
               <div className="pt-2 border-t border-border/60">
                 <Link
-                  href={`/about/leadership/${principalMsg.id}`}
+                  href="/about/head-teacher-message"
                   className="inline-flex items-center gap-1.5 text-[14px] font-semibold text-primary hover:underline"
                 >
                   <span>{'বিস্তারিত পরিচিতি ও বাণী'}</span>

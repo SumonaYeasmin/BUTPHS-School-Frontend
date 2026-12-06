@@ -17,11 +17,6 @@ function PrintDocumentContent() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const autoPrintedRef = useRef(false);
 
-  // Always force crisp light-mode paper when rendering A4 print document
-  useEffect(() => {
-    document.documentElement.classList.remove('dark');
-  }, []);
-
   useEffect(() => {
     let resolved: StandaloneDocumentPrintPayload | null = null;
     if (key && key.startsWith(DOC_PRINT_STORAGE_PREFIX)) {

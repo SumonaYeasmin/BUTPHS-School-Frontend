@@ -1,45 +1,30 @@
 'use client';
 
-import React, { useRef, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  BookOpen,
+  Calendar,
   CheckCircle2,
   Download,
-  Loader2,
-  Printer,
-  Search,
   FileText,
+  GraduationCap,
+  Lock,
+  Search,
 } from 'lucide-react';
-import { toast } from 'sonner';
 import { useGetPublicAdmissionCatalogQuery } from '@/src/features/admission/api/admission.api';
-import type { AdmissionCatalogData } from '@/src/features/admission/rules';
-import type { SchoolProfile } from '@/src/types/entities';
-import { formatBdt, formatDateLong } from '@/src/lib/formatters';
-import { ErrorState, LoadingSkeleton, PageHeader, SchoolEmblem } from '@/src/components/shared/Feedback';
-import { Button, Card, Input } from '@/src/components/ui/primitives';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { PrintableAdmissionAdmitCard } from '@/src/components/print/PrintDocuments';
-import type { OnlineAdmissionApplication } from '@/src/types/proposed/future';
+import { formatBdt, formatDateLong, formatNumber } from '@/src/lib/formatters';
+import { ErrorState, LoadingSkeleton, PageHeader } from '@/src/components/shared/Feedback';
+import { Button, Card } from '@/src/components/ui/primitives';
 import {
-  printDocumentNode,
-  triggerPrint,
-  type CertificatePrintPayload,
-} from '@/src/lib/utils/cn';
-import { exportNodeToA4Pdf } from '@/src/lib/utils/pdfExport';
-import { UnifiedAdmissionForm } from '@/src/features/admission/components/UnifiedAdmissionForm';
-import {
-  AdmissionFormPreviewSheet,
-  buildAdmissionFormPrintData,
-} from '@/src/features/admission/components/AdmissionFormPreviewSheet';
-import { buildDefaultAdmissionValues } from '@/src/features/admission/mappers';
+  getClassApplyHref,
+  getClassCardSummaryBn,
+  normalizePublicAdmissionCatalog,
+} from './publicAdmissionUtils';
 
 export function AdmissionApplyPage() {
   const { data: catalogData, isLoading, isError, refetch } = useGetPublicAdmissionCatalogQuery();
-  const [submittedApp, setSubmittedApp] = useState<OnlineAdmissionApplication | null>(null);
-  const [docTab, setDocTab] = useState<'form' | 'admit'>('form');
-  const [downloadingPdf, setDownloadingPdf] = useState(false);
-  const submittedDocRef = useRef<HTMLDivElement | null>(null);
 
   if (isLoading) {
     return (
@@ -57,47 +42,23 @@ export function AdmissionApplyPage() {
     );
   }
 
-  const isButphsProfile = catalogData.schoolProfile?.eiin === '113585';
-  const schoolProfile: SchoolProfile =
-    (isButphsProfile ? catalogData.schoolProfile : null) ??
-    ({
-      id: 'default',
-      name: 'Bijhari Upashi Tara Prasanna High School',
-      nameBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-      nameEn: 'Bijhari Upashi Tara Prasanna High School',
-      eiin: '113585',
-      address: 'উপসী, নড়িয়া, শরীয়তপুর',
-      createdAt: '',
-      updatedAt: '',
-    } as SchoolProfile);
-
-  const db: AdmissionCatalogData = {
-    academicYears: catalogData.academicYears ?? [],
-    classes: catalogData.classes ?? [],
-    sections: catalogData.sections ?? [],
-    academicGroups: catalogData.academicGroups ?? [],
-    classSubjects: catalogData.classSubjects ?? [],
-    admissionContent: {
-      ...(catalogData.admissionContent ?? {}),
-      admissionStatus: catalogData.admissionContent?.admissionStatus ?? 'CLOSED',
-      schoolNameBn: isButphsProfile
-        ? (catalogData.admissionContent?.schoolNameBn ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়')
-        : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-      schoolNameEn: isButphsProfile
-        ? (catalogData.admissionContent?.schoolNameEn ?? 'Bijhari Upashi Tara Prasanna High School')
-        : 'Bijhari Upashi Tara Prasanna High School',
-    },
-    schoolProfile,
-  };
-
+  const { db, activeClasses, openClassIdSet } = normalizePublicAdmissionCatalog(catalogData);
   const admissionContent = db.admissionContent ?? {};
   const cycleStatus = admissionContent.admissionStatus ?? 'CLOSED';
+
   if (cycleStatus !== 'OPEN') {
     return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-12 space-y-6">
+      <div className="max-w-[1140px] mx-auto px-4 sm:px-6 py-10 sm:py-12 space-y-6">
         <PageHeader
-          title={'অনলাইন ভর্তি আবেদন'}
-          description={[admissionContent.schoolNameBn, admissionContent.academicSession].filter(Boolean).join(' · ')}
+          title="অনলাইন ভর্তি আবেদন"
+          description={[
+            admissionContent.schoolNameBn,
+            admissionContent.academicSession
+              ? `শিক্ষাবর্ষ ${admissionContent.academicSession}`
+              : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
         <Card className="p-6 sm:p-8 space-y-4">
           <h2 className="text-lg font-bold text-foreground">
@@ -105,7 +66,7 @@ export function AdmissionApplyPage() {
               ? 'অনলাইন ভর্তি আবেদন শীঘ্রই শুরু হবে'
               : 'বর্তমান শিক্ষাবর্ষের অনলাইন ভর্তি আবেদন বন্ধ রয়েছে'}
           </h2>
-          <p className="text-base text-muted-foreground leading-relaxed">
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
             {cycleStatus === 'UPCOMING'
               ? `নির্ধারিত তারিখ (${formatDateLong(admissionContent.startDate ?? '', 'bn')}) থেকে অনলাইন আবেদন গ্রহণ শুরু হবে। ইতোমধ্যে ভর্তি নির্দেশিকা ও প্রয়োজনীয় কাগজপত্রের তালিকা দেখে নিতে পারেন।`
               : 'চলমান শিক্ষাবর্ষের আবেদন গ্রহণের সময়সীমা শেষ হয়েছে। পূর্বে জমাকৃত আবেদনের অবস্থা জানতে স্ট্যাটাস যাচাই পেজ ব্যবহার করুন অথবা বিদ্যালয় অফিসে যোগাযোগ করুন।'}
@@ -123,7 +84,7 @@ export function AdmissionApplyPage() {
             <Link href="/admission/download-form">
               <Button variant="ghost">
                 <Download className="w-4 h-4" />
-                {'নমুনা ফরম দেখুন'}
+                {'নমুনা ফরম'}
               </Button>
             </Link>
           </div>
@@ -132,208 +93,166 @@ export function AdmissionApplyPage() {
     );
   }
 
-  if (submittedApp) {
-    const cls = db.classes.find((c) => c.id === submittedApp.targetClassId);
-    const grp = db.academicGroups.find((g) => g.id === submittedApp.targetGroupId);
-    const submittedValues = buildDefaultAdmissionValues(db, 'public', undefined, submittedApp);
-    const submittedMeta = {
-      applicationNumber: submittedApp.applicationNumber,
-      submittedAt: submittedApp.submittedAt,
-      admissionTestRoll: submittedApp.admissionTestRoll,
-      admissionTestDate:
-        submittedApp.admissionTestDate ?? admissionContent.admissionTestDate ?? undefined,
-    };
-    const docTitle =
-      docTab === 'form'
-        ? `BUTPHS-Admission-Form-${submittedApp.applicationNumber}`
-        : `BUTPHS-Admit-Card-${submittedApp.applicationNumber}`;
-
-    const fallbackPayload: CertificatePrintPayload =
-      docTab === 'form'
-        ? {
-            kind: 'ADMISSION_FORM',
-            data: buildAdmissionFormPrintData(submittedValues, db, 'public', submittedMeta),
-          }
-        : {
-            kind: 'ADMIT_CARD',
-            school: schoolProfile,
-            application: {
-              ...submittedApp,
-              admissionTestDate:
-                submittedApp.admissionTestDate ??
-                admissionContent.admissionTestDate ??
-                undefined,
-            },
-            targetClassName: cls?.nameBn ?? '',
-            groupName: grp ? (grp.nameBn) : null,
-          };
-
-    const handlePrint = () => {
-      printDocumentNode(submittedDocRef.current, docTitle, fallbackPayload);
-    };
-
-    const handleDownloadPdf = async () => {
-      if (downloadingPdf) return;
-      setDownloadingPdf(true);
-      try {
-        const ok = await exportNodeToA4Pdf(submittedDocRef.current, docTitle);
-        if (ok) {
-          toast.success(
-            'A4 পিডিএফ (PDF) সফলভাবে ডাউনলোড হয়েছে।'
-          );
-        }
-      } catch {
-        toast.error(
-          'পিডিএফ তৈরি করতে সমস্যা হয়েছে। অনুগ্রহ করে প্রিন্ট বাটন থেকে Save as PDF ব্যবহার করুন।'
-        );
-      } finally {
-        setDownloadingPdf(false);
-      }
-    };
-
-    return (
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
-        <PageHeader
-          title={'অনলাইন ভর্তি আবেদন গৃহীত হয়েছে'}
-          description={`আবেদন নম্বর: ${submittedApp.applicationNumber} · নিচের অফিশিয়াল A4 কপিটি প্রিন্ট বা PDF ডাউনলোড করে সংরক্ষণ করুন।`}
-        />
-
-        {/* Crisp Confirmation & Action Bar */}
-        <div className="p-4 sm:p-5 rounded-[4px] border border-primary/35 bg-primary/5 no-print space-y-4">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <p className="text-base font-bold text-primary flex items-center gap-2">
-                <CheckCircle2 className="w-5 h-5 shrink-0" />
-                {'অনলাইন ভর্তি আবেদন সফলভাবে গৃহীত হয়েছে'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {'আবেদন নম্বর সংরক্ষণ করুন:'}{' '}
-                <strong className="font-mono text-foreground">{submittedApp.applicationNumber}</strong>
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="primary"
-                size="sm"
-                className="rounded-[4px]"
-                onClick={handlePrint}
-              >
-                <Printer className="w-4 h-4" />
-                {'প্রিন্ট করুন'}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-[4px]"
-                disabled={downloadingPdf}
-                onClick={handleDownloadPdf}
-              >
-                {downloadingPdf ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Download className="w-4 h-4" />
-                )}
-                {downloadingPdf
-                  ? 'PDF তৈরি হচ্ছে...'
-                  : 'PDF ডাউনলোড করুন'}
-              </Button>
-              <Link href="/admission/status">
-                <Button variant="outline" size="sm" className="rounded-[4px]">
-                  {'অবস্থা যাচাই'}
-                </Button>
-              </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="rounded-[4px]"
-                onClick={() => {
-                  setSubmittedApp(null);
-                  setDocTab('form');
-                }}
-              >
-                {'নতুন আবেদন'}
-              </Button>
-            </div>
-          </div>
-
-          {/* Document View Switcher (Default: Exact Submitted Application Form) */}
-          <div className="inline-flex border border-border rounded-[4px] overflow-hidden divide-x divide-border bg-surface text-sm">
-            <button
-              type="button"
-              onClick={() => setDocTab('form')}
-              className={`px-3.5 py-2 font-medium transition-colors cursor-pointer ${
-                docTab === 'form'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-foreground hover:bg-surface-muted/60'
-              }`}
-            >
-              {'পূর্ণাঙ্গ আবেদনপত্র (Application Copy)'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setDocTab('admit')}
-              className={`px-3.5 py-2 font-medium transition-colors cursor-pointer ${
-                docTab === 'admit'
-                  ? 'bg-primary text-primary-foreground'
-                  : 'text-foreground hover:bg-surface-muted/60'
-              }`}
-            >
-              {'ভর্তি পরীক্ষার প্রবেশপত্র (Admit Card)'}
-            </button>
-          </div>
-        </div>
-
-        {/* Centered Official A4 Document Preview Tray */}
-        <div
-          ref={submittedDocRef}
-          className="rounded-[4px] border border-border bg-surface-muted/40 p-3 sm:p-6"
-        >
-          {docTab === 'form' ? (
-            <AdmissionFormPreviewSheet
-              values={submittedValues}
-              db={db}
-              mode="public"
-              submittedMeta={submittedMeta}
-            />
-          ) : (
-            <PrintableAdmissionAdmitCard
-              school={schoolProfile}
-              application={{
-                ...submittedApp,
-                admissionTestDate:
-                  submittedApp.admissionTestDate ??
-                  admissionContent.admissionTestDate ??
-                  undefined,
-              }}
-              targetClassName={cls?.nameBn ?? ''}
-              groupName={grp ? (grp.nameBn) : null}
-            />
-          )}
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-6">
+    <div className="max-w-[1140px] mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-6 sm:space-y-8">
       <PageHeader
-        title="অনলাইন ভর্তি আবেদন ফরম"
-        description={[admissionContent.schoolNameBn, admissionContent.academicSession, 'জন্ম নিবন্ধন ও এনআইডি অনুযায়ী তথ্য পূরণ করুন।'].filter(Boolean).join(' · ')}
+        title="অনলাইন ভর্তি আবেদন"
+        description={[
+          admissionContent.schoolNameBn,
+          admissionContent.academicSession
+            ? `শিক্ষাবর্ষ ${admissionContent.academicSession}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Link href="/admission/status">
+              <Button variant="outline" size="sm">
+                <Search className="w-4 h-4" />
+                {'স্ট্যাটাস যাচাই'}
+              </Button>
+            </Link>
+            <Link href="/admission/download-form">
+              <Button variant="ghost" size="sm">
+                <FileText className="w-4 h-4" />
+                {'নমুনা ফরম'}
+              </Button>
+            </Link>
+          </div>
+        }
       />
 
-      <UnifiedAdmissionForm
-        mode="public"
-        db={db}
-        onPublicSuccess={(created) => {
-          setSubmittedApp(created);
-          setDocTab('form');
-          if (typeof window !== 'undefined') {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-          }
-        }}
-      />
+      {/* Process & Key Schedule Bar */}
+      <div className="rounded-2xl border border-border bg-surface p-4 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-semibold">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 text-primary-foreground">
+            <span className="tabular-nums">১.</span>
+            <span>শ্রেণি নির্বাচন</span>
+          </span>
+          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-muted-foreground">
+            <span className="tabular-nums">২.</span>
+            <span>আবেদন ফরম পূরণ</span>
+          </span>
+          <ArrowRight className="w-3.5 h-3.5 text-muted-foreground shrink-0" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-3.5 py-1.5 text-muted-foreground">
+            <span className="tabular-nums">৩.</span>
+            <span>তথ্য যাচাই ও চূড়ান্ত জমা</span>
+          </span>
+        </div>
+
+        {(admissionContent.endDate || admissionContent.applicationFee) && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs sm:text-sm text-muted-foreground tabular-nums">
+            {admissionContent.endDate && (
+              <span className="inline-flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-destructive shrink-0" aria-hidden="true" />
+                <span>শেষ তারিখ:</span>
+                <strong className="text-foreground">
+                  {formatDateLong(admissionContent.endDate, 'bn')}
+                </strong>
+              </span>
+            )}
+            {admissionContent.applicationFee ? (
+              <span>
+                আবেদন ফি:{' '}
+                <strong className="text-foreground">
+                  {formatBdt(admissionContent.applicationFee, 'bn')}
+                </strong>
+              </span>
+            ) : null}
+          </div>
+        )}
+      </div>
+
+      {/* Class Selection Grid */}
+      <section aria-labelledby="select-class-heading" className="space-y-4">
+        <h2 id="select-class-heading" className="text-lg sm:text-xl font-bold text-foreground">
+          ভর্তিচ্ছু শ্রেণি নির্বাচন করুন
+        </h2>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+          {activeClasses.map((cls) => {
+            const isOpen = openClassIdSet.has(cls.id);
+            const summary = getClassCardSummaryBn(cls.numericValue);
+            const href = getClassApplyHref(cls);
+
+            if (!isOpen) {
+              return (
+                <div
+                  key={cls.id}
+                  aria-disabled="true"
+                  className="rounded-2xl border border-border/70 bg-surface-muted/40 p-5 sm:p-6 flex flex-col justify-between gap-5 opacity-70"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="size-11 sm:size-12 rounded-2xl bg-muted flex items-center justify-center text-lg font-extrabold text-muted-foreground tabular-nums">
+                        {formatNumber(cls.numericValue, 'bn')}
+                      </div>
+                      <span className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-muted-foreground">
+                        <Lock className="w-3 h-3" />
+                        {'আবেদন বন্ধ'}
+                      </span>
+                    </div>
+                    <div>
+                      <h3 className="text-lg sm:text-xl font-bold text-foreground">
+                        {cls.nameBn || cls.name}
+                      </h3>
+                      <p className="text-sm text-muted-foreground mt-0.5">{summary.prevLabel}</p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-muted-foreground pt-3 border-t border-border/70">
+                    এই শ্রেণিতে বর্তমানে অনলাইন আবেদন গ্রহণ বন্ধ রয়েছে।
+                  </p>
+                </div>
+              );
+            }
+
+            return (
+              <Link
+                key={cls.id}
+                href={href}
+                className="group rounded-2xl border border-border bg-surface p-5 sm:p-6 flex flex-col justify-between gap-5 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="size-11 sm:size-12 rounded-2xl bg-primary/10 text-primary ring-1 ring-primary/15 flex items-center justify-center text-lg sm:text-xl font-extrabold tabular-nums transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      {formatNumber(cls.numericValue, 'bn')}
+                    </div>
+                    <span className="inline-flex items-center gap-1 rounded-full bg-secondary/10 px-2.5 py-1 text-xs font-semibold text-secondary ring-1 ring-secondary/20">
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      {'আবেদন চলছে'}
+                    </span>
+                  </div>
+
+                  <div>
+                    <h3 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors">
+                      {cls.nameBn || cls.name}
+                    </h3>
+                    <p className="text-sm text-muted-foreground mt-0.5">{summary.prevLabel}</p>
+                  </div>
+
+                  <div className="space-y-1.5 pt-1 text-sm text-foreground/85">
+                    <p className="flex items-start gap-2">
+                      <GraduationCap className="w-4 h-4 text-primary shrink-0 mt-0.5" />
+                      <span>{summary.typeLabel}</span>
+                    </p>
+                    <p className="flex items-start gap-2">
+                      <BookOpen className="w-4 h-4 text-secondary shrink-0 mt-0.5" />
+                      <span>{summary.streamLabel}</span>
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-3.5 border-t border-border/80 flex items-center justify-between text-sm font-semibold text-primary">
+                  <span>আবেদন ফরম পূরণ করুন</span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 }
-

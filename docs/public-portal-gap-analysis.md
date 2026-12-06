@@ -12,7 +12,7 @@
 ফলাফল অনুযায়ী:
 - **সম্পন্ন হয়েছে (Done):** প্রায় **৭৫%** মূল ফিচার ও সেকশন সফলভাবে বাস্তবায়িত ও আধুনিক ডিজাইনে সজ্জিত।
 - **এখনো করা হয় নাই / বাকি আছে (Missing / Pending):** প্রায় **২৫%** সুনির্দিষ্ট রিকোয়ারমেন্ট (যেমন: School Code, Video Hero, Stars of Institution, Payment Methods, Structural Stats, Developer Credit ইত্যাদি)।
-- **বাড়তি করা হয়েছে (Extra / Bonus Features):** প্রায় **১০টি** অতিরিক্ত আধুনিক ফিচার (যেমন: Bi-lingual i18n, Dark Mode, Command Palette ⌘K, Interactive Map, Notice PDF Pad Viewer, Marks Lookup ইত্যাদি) যা প্রাথমিক স্পেসিফিকেশনে ছিল না কিন্তু সিস্টেমের মান বহুগুণ বাড়িয়েছে।
+- **বাড়তি করা হয়েছে (Extra / Bonus Features):** প্রায় **১০টি** অতিরিক্ত আধুনিক ফিচার (যেমন: Bi-lingual i18n, Command Palette ⌘K, Interactive Map, Notice PDF Pad Viewer, Marks Lookup ইত্যাদি) যা প্রাথমিক স্পেসিফিকেশনে ছিল না কিন্তু সিস্টেমের মান বহুগুণ বাড়িয়েছে।
 
 ---
 
@@ -52,7 +52,7 @@
 | **Footer: All Rights Reserved** | ✅ সম্পন্ন | "© ২০২৬ বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়। সর্বস্বত্ব সংরক্ষিত।" আইনগত ফুটার বিদ্যমান। |
 
 ### ঘ. পাবলিক সাব-পেজসমূহ (Public Subpages - Page 2)
-- **পরিচিতি (About):** বিদ্যালয় পরিচিতি (`/about`), ইতিহাস ও ঐতিহ্য (`/about/history`), অবকাঠামো (`/about/facilities`), নেতৃত্বের বাণী (`/about/leadership`), ম্যানেজিং কমিটি (`/about/management-committee`), শিক্ষকমণ্ডলী (`/about/teachers`)।
+- **পরিচিতি (About):** বিদ্যালয় পরিচিতি (`/about`), ইতিহাস ও ঐতিহ্য (`/about/history`), অবকাঠামো (`/about/facilities`), নেতৃত্বের বাণী (`/about/chairman-message`, `/about/head-teacher-message`), ম্যানেজিং কমিটি (`/about/management-committee`), শিক্ষকমণ্ডলী (`/about/teachers`)।
 - **একাডেমিক (Academics):** ক্লাস ও বিষয়সমূহ (`/academics/classes`, `/academics/subjects`), সিলেবাস ও আচরণবিধি (`/academics/syllabus`), সাপ্তাহিক রুটিন (`/academics/routines`), পরীক্ষার সময়সূচি (`/academics/examination`), একাডেমিক ক্যালেন্ডার (`/academics/academic-calendar`), ডিজিটাল রিসোর্স (`/academics/resources`), সমৃদ্ধ পাঠাগার (`/academics/library`)।
 - **ভর্তি (Admission):** ভর্তি তথ্য (`/admission`), ভর্তি নির্দেশিকা (`/admission/guidelines`), যোগ্যতা ও ফি (`/admission/requirements`), ভর্তি ফরম ডাউনলোড (`/admission/download-form`), সরাসরি অনলাইন ভর্তি আবেদন (`/admission/apply`), আবেদনের অগ্রগতি ট্র্যাকিং (`/admission/status`)।
 - **ফলাফল অনুসন্ধান (Public Results):** রোল ও শ্রেণি দিয়ে পাবলিক ফলাফল ও মার্কশিট অনুসন্ধান (`/results`)।

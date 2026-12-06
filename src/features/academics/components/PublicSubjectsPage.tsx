@@ -43,7 +43,7 @@ function getGroupVisual(group: AcademicGroup) {
   if (text.includes('science') || text.includes('বিজ্ঞান')) {
     return {
       icon: FlaskConical,
-      badgeClass: 'bg-sky-500/10 text-sky-700 dark:text-sky-300 border-sky-500/25',
+      badgeClass: 'bg-sky-500/10 text-sky-700 border-sky-500/25',
     };
   }
   if (
@@ -54,13 +54,13 @@ function getGroupVisual(group: AcademicGroup) {
   ) {
     return {
       icon: TrendingUp,
-      badgeClass: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+      badgeClass: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25',
     };
   }
   if (text.includes('humanities') || text.includes('arts') || text.includes('মানবিক')) {
     return {
       icon: BookOpen,
-      badgeClass: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
+      badgeClass: 'bg-amber-500/10 text-amber-700 border-amber-500/25',
     };
   }
   return {

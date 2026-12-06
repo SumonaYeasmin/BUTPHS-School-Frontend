@@ -8,7 +8,7 @@ import {
   logout,
   type AppRole,
 } from '@/src/store/slices/authSlice';
-import { setCommandPaletteOpen, toggleSidebar, toggleTheme } from '@/src/store/slices/uiSlice';
+import { setCommandPaletteOpen, toggleSidebar } from '@/src/store/slices/uiSlice';
 import { env } from '@/src/lib/env';
 import { useGetBootstrapQuery, useMarkNotificationReadMutation } from '@/src/store/api';
 import {
@@ -35,7 +35,7 @@ export function PortalLayout({ portal, children }: { portal: PortalKind; childre
   const router = useRouter();
   const pathname = usePathname();
   const auth = useAppSelector((s) => s.auth);
-  const { sidebarCollapsed, theme, enableFutureModules } = useAppSelector((s) => s.ui);
+  const { sidebarCollapsed, enableFutureModules } = useAppSelector((s) => s.ui);
   const canQueryLiveNotifs =
     !env.NEXT_PUBLIC_USE_MOCK_API &&
     Boolean(auth.isHydrated && auth.isAuthenticated && auth.accessToken);
@@ -191,8 +191,6 @@ export function PortalLayout({ portal, children }: { portal: PortalKind; childre
             }
           }}
           onMarkAllNotificationsRead={() => void markAllRead()}
-          theme={theme}
-          onToggleTheme={() => dispatch(toggleTheme())}
           onLogout={handleLogout}
         />
 

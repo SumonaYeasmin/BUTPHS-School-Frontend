@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { makeStore } from '@/src/store/store';
 import { logout, setCredentials } from '@/src/store/slices/authSlice';
-import { setTheme, toggleSidebar } from '@/src/store/slices/uiSlice';
+import { toggleSidebar } from '@/src/store/slices/uiSlice';
 
 describe('Redux store lifecycle', () => {
   it('creates an isolated store for every provider/request boundary', () => {
@@ -10,25 +10,23 @@ describe('Redux store lifecycle', () => {
     const secondStore = makeStore();
 
     firstStore.dispatch(setCredentials({ accessToken: 'test-token' }));
-    firstStore.dispatch(setTheme('dark'));
+    firstStore.dispatch(toggleSidebar());
 
     assert.equal(firstStore.getState().auth.isAuthenticated, true);
-    assert.equal(firstStore.getState().ui.theme, 'dark');
+    assert.equal(firstStore.getState().ui.sidebarCollapsed, true);
     assert.equal(secondStore.getState().auth.isAuthenticated, false);
-    assert.equal(secondStore.getState().ui.theme, 'light');
+    assert.equal(secondStore.getState().ui.sidebarCollapsed, false);
   });
 
   it('keeps reducers deterministic when browser storage is unavailable', () => {
     const store = makeStore();
 
     assert.doesNotThrow(() => {
-      store.dispatch(setTheme('dark'));
       store.dispatch(toggleSidebar());
       store.dispatch(logout());
     });
 
     const state = store.getState();
-    assert.equal(state.ui.theme, 'dark');
     assert.equal(state.ui.sidebarCollapsed, true);
     assert.equal(state.auth.accessToken, null);
   });

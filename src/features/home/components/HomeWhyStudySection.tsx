@@ -243,11 +243,11 @@ export function HomeWhyStudySection({ schoolProfile }: HomeWhyStudySectionProps)
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/20" />
 
             <div className="relative z-10 flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface/95 dark:bg-surface-muted/95 backdrop-blur-md text-foreground text-sm font-bold border border-border/80 shadow-xs">
+              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface/95 backdrop-blur-md text-foreground text-sm font-bold border border-border/80 shadow-xs">
                 <Sparkles className="w-4 h-4 text-accent" />
                 <span>{'মূল ক্যাম্পাস · স্মার্ট শ্রেণিকক্ষ'}</span>
               </span>
-              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface/95 dark:bg-surface-muted/95 backdrop-blur-md text-foreground text-sm font-bold border border-border/80 shadow-xs">
+              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface/95 backdrop-blur-md text-foreground text-sm font-bold border border-border/80 shadow-xs">
                 <ShieldCheck className="w-4 h-4 text-primary" />
                 <span>{'নিরাপদ ক্যাম্পাস · RFID হাজিরা'}</span>
               </span>
@@ -277,7 +277,7 @@ export function HomeWhyStudySection({ schoolProfile }: HomeWhyStudySectionProps)
                   className={cn(
                     'group p-3.5 sm:p-4 rounded-xl border text-left transition-all flex items-start gap-3.5 cursor-pointer',
                     isActive
-                      ? 'bg-primary/10 dark:bg-primary/20 border-primary ring-2 ring-primary/25 shadow-xs'
+                      ? 'bg-primary/10 border-primary ring-2 ring-primary/25 shadow-xs'
                       : 'bg-surface hover:bg-surface-muted/60 border-border/80 hover:border-primary/40'
                   )}
                 >
@@ -304,14 +304,14 @@ export function HomeWhyStudySection({ schoolProfile }: HomeWhyStudySectionProps)
             })}
           </div>
 
-          <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/8 via-surface to-surface dark:from-primary/15 dark:via-surface dark:to-surface p-6 sm:p-7 flex flex-col justify-between gap-5 shadow-xs flex-1 min-h-[300px]">
+          <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/8 via-surface to-surface p-6 sm:p-7 flex flex-col justify-between gap-5 shadow-xs flex-1 min-h-[300px]">
             <span className="text-8xl sm:text-9xl font-black text-primary/8 select-none pointer-events-none absolute right-2 -top-4 tabular-nums">
               {activeReason.num}
             </span>
 
             <div className="relative z-10 space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/20 border border-accent/40 text-amber-900 dark:text-amber-200 text-sm font-bold">
+                <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-accent/20 border border-accent/40 text-amber-900 text-sm font-bold">
                   <ActiveIcon className="w-4 h-4 text-accent" />
                   <span>{activeReason.tagBn}</span>
                 </span>
@@ -336,7 +336,7 @@ export function HomeWhyStudySection({ schoolProfile }: HomeWhyStudySectionProps)
               {activeReason.metrics.map((m, mIdx) => (
                 <div
                   key={mIdx}
-                  className="bg-surface/95 dark:bg-surface-muted/95 backdrop-blur-xs border border-border/80 rounded-xl p-3 sm:p-3.5 text-center shadow-2xs"
+                  className="bg-surface/95 backdrop-blur-xs border border-border/80 rounded-xl p-3 sm:p-3.5 text-center shadow-2xs"
                 >
                   <p className="text-base sm:text-lg lg:text-xl font-black text-primary tabular-nums">
                     {m.valBn}
@@ -390,7 +390,7 @@ export function HomeWhyStudySection({ schoolProfile }: HomeWhyStudySectionProps)
                 className={cn(
                   'relative p-4 rounded-xl border text-left transition-all flex flex-col justify-between gap-3.5 cursor-pointer group',
                   isActive
-                    ? 'bg-primary/10 dark:bg-primary/20 border-primary shadow-xs'
+                    ? 'bg-primary/10 border-primary shadow-xs'
                     : 'bg-surface-muted/60 hover:bg-surface border-border hover:border-primary/40'
                 )}
               >

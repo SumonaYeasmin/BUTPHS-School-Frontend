@@ -27,6 +27,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
       onChange,
       disabled,
       placeholder,
+      triggerClassName,
       name,
       id,
       options: directOptions,
@@ -125,7 +126,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             type="button"
             className={cn(
               'group inline-flex items-center justify-between gap-2.5 w-full h-10 px-3.5 rounded-2xl border border-border bg-surface text-foreground text-base font-medium shadow-xs hover:border-ring/60 hover:bg-surface-muted/30 focus:outline-none focus:ring-2 focus:ring-ring/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
-              disabled && 'opacity-60 cursor-not-allowed'
+              disabled && 'opacity-60 cursor-not-allowed',
+              triggerClassName
             )}
             aria-label={props['aria-label']}
           >

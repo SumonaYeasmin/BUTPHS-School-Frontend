@@ -5,7 +5,7 @@ import { StoreProvider } from '@/src/store';
 import { CommandPalette } from '@/src/components/shared/CommandPalette';
 import {
   AppErrorBoundary,
-  ThemeSync,
+  SessionHydration,
   ScrollToTop,
   OfflineBanner,
   ClientToaster,
@@ -15,7 +15,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <StoreProvider>
       <AppErrorBoundary>
-        <ThemeSync />
+        <SessionHydration />
         <ScrollToTop />
         <OfflineBanner />
         <CommandPalette />

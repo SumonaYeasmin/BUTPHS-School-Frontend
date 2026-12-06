@@ -773,21 +773,21 @@ export function AcademicRoutine({
     const gName = grp.name || '';
     if (gName === 'Science') {
       return (
-        <span className="font-bold text-sm text-sky-600 dark:text-sky-400 shrink-0" title="বিজ্ঞান বিভাগ">
+        <span className="font-bold text-sm text-sky-600 shrink-0" title="বিজ্ঞান বিভাগ">
           [বি]
         </span>
       );
     }
     if (gName === 'Humanities') {
       return (
-        <span className="font-bold text-sm text-purple-600 dark:text-purple-400 shrink-0" title="মানবিক বিভাগ">
+        <span className="font-bold text-sm text-purple-600 shrink-0" title="মানবিক বিভাগ">
           [মা]
         </span>
       );
     }
     if (gName === 'Business Studies') {
       return (
-        <span className="font-bold text-sm text-amber-600 dark:text-amber-400 shrink-0" title="ব্যবসায় শিক্ষা বিভাগ">
+        <span className="font-bold text-sm text-amber-600 shrink-0" title="ব্যবসায় শিক্ষা বিভাগ">
           [বা]
         </span>
       );
@@ -848,7 +848,7 @@ export function AcademicRoutine({
             title={'বিরতি / টিফিন সম্পাদনা করতে ক্লিক করুন'}
           >
             <div className="flex items-start justify-between gap-1">
-              <p className="font-semibold text-amber-700 dark:text-amber-300 text-sm leading-snug">
+              <p className="font-semibold text-amber-700 text-sm leading-snug">
                 {slot.periodName || 'বিরতি / টিফিন'}
               </p>
               <div className="inline-flex items-center gap-0.5 shrink-0 no-print">
@@ -870,7 +870,7 @@ export function AcademicRoutine({
                     e.stopPropagation();
                     setDragRoutineId(slot.id);
                   }}
-                  className="cursor-grab active:cursor-grabbing p-0.5 rounded text-amber-700/60 dark:text-amber-300/60 hover:bg-amber-500/20"
+                  className="cursor-grab active:cursor-grabbing p-0.5 rounded text-amber-700/60 hover:bg-amber-500/20"
                   title={'স্থান পরিবর্তন করতে ড্র্যাগ করুন'}
                 >
                   <GripVertical className="w-3 h-3" />
@@ -1190,7 +1190,7 @@ export function AcademicRoutine({
         (classSubjects.length === 0 || assignments.length === 0) && (
           <div className="no-print rounded-[var(--radius)] border border-amber-500/30 bg-amber-500/5 px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-start gap-2.5">
-              <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div className="space-y-0.5">
                 <p className="text-sm font-semibold text-foreground">
                   {classSubjects.length === 0
@@ -1249,7 +1249,7 @@ export function AcademicRoutine({
       >
         <form onSubmit={onAdd} className="space-y-4">
           {/* Selected Section Header Banner */}
-          <div className="flex items-center justify-between p-3 rounded-xl border border-primary/20 bg-primary/5 dark:bg-primary/10">
+          <div className="flex items-center justify-between p-3 rounded-xl border border-primary/20 bg-primary/5">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-xs uppercase">
                 {section?.name || 'ক'}
@@ -1455,20 +1455,20 @@ export function AcademicRoutine({
           {usesGroup && routineType === 'group' && (
             <div className="space-y-3.5">
               {/* Info Alert */}
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-sm text-amber-800 dark:text-amber-200">
-                <Lightbulb className="w-4 h-4 shrink-0 text-amber-600 dark:text-amber-400 mt-0.5" />
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-500/10 border border-amber-500/20 text-sm text-amber-800">
+                <Lightbulb className="w-4 h-4 shrink-0 text-amber-600 mt-0.5" />
                 <p>
                   {'বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের শিক্ষার্থীরা একই সময়ে নিজ নিজ কক্ষে আলাদা বিষয়ে ক্লাসে অংশ নেবে।'}
                 </p>
               </div>
 
               {/* 1. Science Group Card */}
-              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.03] dark:bg-emerald-500/[0.06] space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-emerald-500/30 bg-emerald-500/[0.03] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded text-sm font-bold bg-emerald-600 text-white tracking-wide">
                     {'বিজ্ঞান বিভাগ (SCIENCE GROUP)'}
                   </span>
-                  <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                  <span className="text-sm font-semibold text-emerald-600">
                     {scienceSubjects.length} {'টি বিষয় উপলব্ধ'}
                   </span>
                 </div>
@@ -1537,12 +1537,12 @@ export function AcademicRoutine({
               </div>
 
               {/* 2. Humanities / Arts Group Card */}
-              <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.03] dark:bg-amber-500/[0.06] space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/[0.03] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded text-sm font-bold bg-amber-600 text-white tracking-wide">
                     {'মানবিক বিভাগ (HUMANITIES / ARTS GROUP)'}
                   </span>
-                  <span className="text-sm font-semibold text-amber-600 dark:text-amber-400">
+                  <span className="text-sm font-semibold text-amber-600">
                     {humanitiesSubjects.length} {'টি বিষয় উপলব্ধ'}
                   </span>
                 </div>
@@ -1611,12 +1611,12 @@ export function AcademicRoutine({
               </div>
 
               {/* 3. Commerce / Business Studies Group Card */}
-              <div className="p-3.5 rounded-xl border border-sky-500/30 bg-sky-500/[0.03] dark:bg-sky-500/[0.06] space-y-2.5">
+              <div className="p-3.5 rounded-xl border border-sky-500/30 bg-sky-500/[0.03] space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="px-2.5 py-0.5 rounded text-sm font-bold bg-sky-600 text-white tracking-wide">
                     {'ব্যবসায় শিক্ষা বিভাগ (COMMERCE / BUSINESS STUDIES GROUP)'}
                   </span>
-                  <span className="text-sm font-semibold text-sky-600 dark:text-sky-400">
+                  <span className="text-sm font-semibold text-sky-600">
                     {businessSubjects.length} {'টি বিষয় উপলব্ধ'}
                   </span>
                 </div>

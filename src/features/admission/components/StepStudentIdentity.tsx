@@ -219,7 +219,7 @@ export function StepStudentIdentity({
             </p>
           )}
           {!errors.dateOfBirth && outsideTypicalAge && (
-            <p className="text-sm text-amber-700 dark:text-amber-400 flex items-start gap-1.5 mt-1 leading-snug">
+            <p className="text-sm text-amber-700 flex items-start gap-1.5 mt-1 leading-snug">
               <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
                 {`বয়স ${computedAge} বছর — সাধারণ বয়সসীমার (${rules.typicalMinAge}–${rules.typicalMaxAge} বছর) বাইরে হওয়ায় ভর্তির সময় মূল জন্ম সনদ যাচাই সাপেক্ষে বিবেচিত হবে।`}
@@ -259,7 +259,7 @@ export function StepStudentIdentity({
             </p>
           )}
           {!errors.birthCertificateNo && bdrisMismatch && (
-            <p className="text-sm text-amber-700 dark:text-amber-400 flex items-center gap-1.5 mt-1">
+            <p className="text-sm text-amber-700 flex items-center gap-1.5 mt-1">
               <AlertCircle className="w-3.5 h-3.5 shrink-0" />
               {`প্রথম ৪ ডিজিট (${certYear}) জন্মসালের (${dobYear}) সাথে মিলছে না।`}
             </p>

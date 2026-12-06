@@ -855,7 +855,7 @@ export function StudentImporter({ yearId }: { yearId: string }) {
                       </td>
                       <td className="px-4 py-3">
                         {row.isValid ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 border border-emerald-500/25">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             {'প্রস্তুত'}
                           </span>

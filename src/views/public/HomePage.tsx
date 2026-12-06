@@ -20,9 +20,7 @@ import {
   Globe,
   Map as MapIcon,
   MonitorPlay,
-  Quote,
   Search,
-  Sparkles,
   X,
 } from 'lucide-react';
 import { useGetPublicStarsQuery } from '@/src/features/content/api/content.api';
@@ -59,7 +57,7 @@ const quickLinkIcons = {
   download: Download,
 };
 
-const BN_MONTHS = ['জানুয়ারি', 'ফেব্রুয়ারি', 'মার্চ', 'এপ্রিল', 'মে', 'জুন', 'জুলাই', 'আগস্ট', 'সেপ্টেম্বর', 'অক্টোবর', 'নভেম্বর', 'ডিসেম্বর'];
+const noticeDateFormat = new Intl.DateTimeFormat('bn-BD', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
 
 const SLIDE_INTERVAL_MS = 6000;
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -88,6 +86,13 @@ function HomeSectionState({ loading, error, label, empty, retry, skeleton }: {
 }
 
 const heroHeight = 'min-h-[560px] sm:min-h-[620px] lg:min-h-[clamp(660px,calc(90svh-108px),780px)]';
+// Keep the mobile crop with the photograph when banners are reordered.
+const mobileHeroFrames = new Map([
+  ['c268fb6c889bce9163d523a0b0530603.jpeg', 'object-[66%_center]'], // Entrance gate
+  ['75f8bd64efdefb09bcf6fbe772c3f4e5.jpeg', 'object-[44%_center]'], // Shaheed Minar
+  ['8468e74c6a3008c6df93764174313669.jpeg', 'object-[35%_center]'], // Courtyard tree
+  ['1a6b73645a6448705cbbe0578273b64f.jpeg', 'object-[46%_center]'], // School building
+]);
 
 type HomeNoticeTab = 'all' | 'urgent';
 
@@ -238,7 +243,7 @@ export function HomePage() {
   });
   const slideIndex = heroSlides.length ? activeSlideIdx % heroSlides.length : 0;
   const activeSlide = heroSlides[slideIndex];
-  const heroEyebrow = [
+  const schoolDetails = [
     profile?.establishedYear ? `স্থাপিত ${toBanglaDigits(profile.establishedYear)}` : null,
     profile?.motto?.trim() || null,
   ].filter(Boolean).join(' · ');
@@ -283,33 +288,21 @@ export function HomePage() {
   const renderNoticeRow = (notice: Notice, keyPrefix: string) => {
     const pubDate = new Date(notice.publishedAt ?? notice.createdAt);
     const isRecent = Date.now() - pubDate.getTime() < 14 * 24 * 60 * 60 * 1000;
-    const showNewBadge = notice.isUrgent || isRecent;
-    const day = String(pubDate.getDate()).padStart(2, '0');
-    const month = String(pubDate.getMonth() + 1).padStart(2, '0');
-    const year = pubDate.getFullYear();
-    const formattedDate = toBanglaDigits(`${day}-${month}-${year}`);
 
     return (
       <Link
         key={`${keyPrefix}-${notice.id}`}
         href={`/notices/${notice.id}`}
-        className="group flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors hover:bg-primary/[0.04] dark:hover:bg-white/[0.04] sm:px-4"
+        className="group relative flex items-center gap-4 rounded-2xl px-3 py-3 transition-colors hover:bg-primary/[0.04] sm:px-4 not-last:after:absolute not-last:after:inset-x-3 not-last:after:bottom-0 not-last:after:h-px not-last:after:bg-border sm:not-last:after:inset-x-4"
       >
-        <span
-          aria-hidden="true"
-          className="flex w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-primary/10 bg-gradient-to-b from-primary/[0.07] to-secondary/[0.07] py-2 dark:border-white/10"
-        >
-          <span className="text-lg font-bold leading-none text-primary tabular-nums">{toBanglaDigits(day)}</span>
-          <span className="mt-1 text-[0.7rem] font-semibold leading-none text-secondary">{BN_MONTHS[pubDate.getMonth()]}</span>
-        </span>
         <div className="min-w-0 flex-1 space-y-1.5">
           <h3 className="line-clamp-2 text-base font-medium leading-snug text-foreground transition-colors group-hover:text-primary">
             {notice.title}
           </h3>
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <span className="sr-only">প্রকাশের তারিখ: </span>
-            <span className="tabular-nums">{formattedDate}</span>
-            {showNewBadge && (
+            <time className="tabular-nums" dateTime={notice.publishedAt ?? notice.createdAt}>{noticeDateFormat.format(pubDate)}</time>
+            {isRecent && (
               <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-bold leading-none text-white">
                 {'নতুন'}
               </span>
@@ -317,11 +310,6 @@ export function HomePage() {
             <span className={`rounded-full border px-2 py-0.5 text-xs font-semibold leading-none ${notice.isUrgent ? 'border-destructive/30 bg-destructive/10 text-destructive' : 'border-border bg-surface-muted text-foreground/80'}`}>
               {notice.isUrgent ? 'জরুরি' : 'সাধারণ'}
             </span>
-            {notice.memoNo && (
-              <span className="font-mono text-xs text-muted-foreground">
-                {notice.memoNo}
-              </span>
-            )}
           </div>
         </div>
         <span className="flex size-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground transition-all group-hover:border-secondary/40 group-hover:bg-secondary group-hover:text-secondary-foreground">
@@ -334,10 +322,12 @@ export function HomePage() {
   const renderQuickLinks = (onDark: boolean) => (
     <nav
       aria-label="দ্রুত প্রবেশ লিংক"
-      className={`grid grid-cols-2 gap-3 sm:gap-4 ${quickLinks.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      className={`grid grid-cols-2 gap-2 sm:gap-4 ${quickLinks.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
     >
       {quickLinks.map((item, idx) => {
         const { Icon } = item;
+        const isExternal = !item.href.startsWith('/') && new URL(item.href).origin !== globalThis.location?.origin;
+        const DirectionArrow = isExternal ? ArrowUpRight : ArrowRight;
         const isBoardResult = /^https:\/\/(www\.)?educationboardresults\.gov\.bd\/v2\/home(?:[?#]|$)/.test(item.href);
         const spanLast = quickLinks.length % 2 === 1 && idx === quickLinks.length - 1 ? 'col-span-2 lg:col-span-1' : '';
         return (
@@ -352,29 +342,26 @@ export function HomePage() {
               href={item.href}
               target={item.openInNewTab ? '_blank' : undefined}
               rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-              className={`group flex h-full flex-col justify-between gap-3.5 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 sm:p-4.5 ${
+              className={`group relative flex h-full min-h-12 items-center gap-1.5 rounded-xl py-2 pl-2.5 pr-6 sm:min-h-16 sm:py-3 transition-colors sm:gap-3 sm:pl-4 sm:pr-8 ${
                 onDark
-                  ? 'lp-glass-dark text-white hover:bg-white/[0.16]'
+                  ? 'border border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
                   : 'lp-glass hover:shadow-xl'
               }`}
             >
+              <DirectionArrow aria-hidden="true" className="absolute right-2 top-2 size-3.5 opacity-80" />
               <div className="flex items-start justify-between gap-3">
                 {Icon && (
-                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors sm:size-11 ${
+                  <span className={`flex shrink-0 items-center justify-center ${
                     onDark
-                      ? 'bg-white/15 text-white ring-1 ring-white/25 group-hover:bg-school-green group-hover:ring-school-green-light/60'
+                      ? 'text-white/85'
                       : 'bg-secondary/10 text-secondary ring-1 ring-secondary/20 group-hover:bg-secondary group-hover:text-secondary-foreground'
                   }`}>
                     <Icon className="size-5" aria-hidden="true" />
                   </span>
                 )}
-                <ArrowUpRight
-                  className={`size-4 shrink-0 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 ${onDark ? 'text-white/70' : 'text-muted-foreground group-hover:text-secondary'}`}
-                  aria-hidden="true"
-                />
               </div>
               <div className="min-w-0">
-                <h2 className={`text-sm font-semibold leading-snug sm:text-base ${onDark ? 'text-white' : 'text-primary'}`}>
+                <h2 className={`text-base font-semibold leading-snug ${onDark ? 'text-white' : 'text-primary'}`}>
                   {item.title}
                 </h2>
                 {isBoardResult && profile?.eiin && (
@@ -489,33 +476,19 @@ export function HomePage() {
                   alt=""
                   fetchPriority={idx === 0 ? 'high' : undefined}
                   loading={idx === 0 ? 'eager' : 'lazy'}
-                  className={`h-full w-full object-cover object-center ${idx === slideIndex ? 'lp-kenburns' : ''}`}
+                  className={`h-full w-full object-cover ${mobileHeroFrames.get(slide.image.split(/[?#]/)[0].split('/').pop() ?? '') ?? 'object-center'} sm:object-center ${idx === slideIndex ? 'lp-kenburns' : ''}`}
                 />
               </div>
             ))}
           </div>
 
-          {/* Readability layers + brand light */}
-          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#081642]/95 via-[#0B1E59]/70 to-[#081642]/20" aria-hidden="true" />
-          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#081642] via-[#081642]/20 to-[#081642]/40" aria-hidden="true" />
-          <div className="pointer-events-none absolute -left-40 bottom-10 -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,rgba(14,122,67,0.45),transparent_65%)]" aria-hidden="true" />
-          <div className="pointer-events-none absolute -right-32 -top-40 -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,rgba(0,116,217,0.28),transparent_65%)]" aria-hidden="true" />
+          {/* Contrast behind hero text and navigation */}
+          <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#081642]/95 via-[#0B1E59]/55 to-[#081642]/10" aria-hidden="true" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#081642]/85 via-transparent to-transparent" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-20 pt-11 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-26 lg:pt-16">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-14 pt-5 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-26 lg:pt-16">
             <div className="flex flex-1 flex-col justify-center">
               <div className="max-w-3xl">
-                {heroEyebrow && (
-                  <motion.p
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.5, ease: EASE_OUT }}
-                    className="lp-glass-dark mb-4.5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 sm:text-sm"
-                  >
-                    <Sparkles className="size-3.5 text-[#F0D580]" aria-hidden="true" />
-                    {heroEyebrow}
-                  </motion.p>
-                )}
-
                 <div aria-live={autoplayActive ? 'off' : 'polite'}>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -524,7 +497,7 @@ export function HomePage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
-                      className="space-y-3.5"
+                      className="space-y-2 sm:space-y-3.5"
                     >
                       <h1 className="text-[1.9rem] font-extrabold leading-[1.18] tracking-tight text-white text-balance drop-shadow-[0_2px_18px_rgba(4,10,32,0.45)] sm:text-[2.75rem] lg:text-[3.25rem]">
                         {activeSlide.title}
@@ -538,10 +511,12 @@ export function HomePage() {
                   </AnimatePresence>
                 </div>
 
-                <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
+                {schoolDetails && <p className="mt-3 text-sm text-white/85">{schoolDetails}</p>}
+
+                <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-7 sm:gap-3">
                   {activeSlide.ctaHref && activeSlide.ctaLabel && <Link
                     href={activeSlide.ctaHref}
-                    className="group inline-flex h-12 items-center gap-2 rounded-full bg-school-green px-6 text-base font-semibold text-white shadow-[0_12px_32px_-10px_rgba(14,122,67,0.85)] ring-1 ring-white/20 transition-all hover:bg-[#0B6B3A] hover:shadow-[0_16px_40px_-10px_rgba(14,122,67,0.95)]"
+                    className="group inline-flex min-h-11 items-center gap-2 rounded-full bg-school-green px-3 sm:h-12 sm:px-6 text-base font-semibold text-white shadow-[0_12px_32px_-10px_rgba(14,122,67,0.85)] ring-1 ring-white/20 transition-all hover:bg-[#0B6B3A] hover:shadow-[0_16px_40px_-10px_rgba(14,122,67,0.95)]"
                   >
                     <span>{activeSlide.ctaLabel}</span>
                     <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -549,7 +524,7 @@ export function HomePage() {
                   {activeSlide.ctaHref !== '/notices' && (
                     <a
                       href="#notice-board"
-                      className="lp-glass-dark inline-flex h-12 items-center gap-2 rounded-full px-6 text-base font-semibold text-white transition-colors hover:bg-white/20"
+                      className="lp-glass-dark inline-flex min-h-11 items-center gap-2 rounded-full px-3 sm:h-12 sm:px-6 text-base font-semibold text-white transition-colors hover:bg-white/20"
                     >
                       <Bell className="size-4" aria-hidden="true" />
                       <span>নোটিশ বোর্ড</span>
@@ -560,11 +535,14 @@ export function HomePage() {
             </div>
 
             {heroSlides.length > 1 && (
-              <div className="mt-8 flex flex-col gap-4 sm:mt-9 lg:mt-10 sm:flex-row sm:items-end sm:justify-between">
+              <div className="mt-2 flex items-center justify-between gap-4 sm:mt-9 sm:items-end lg:mt-10">
+                <span className="text-base font-semibold tabular-nums text-white sm:hidden">
+                  {toBanglaDigits(slideIndex + 1)} / {toBanglaDigits(heroSlides.length)}
+                </span>
                 <div
                   role="tablist"
                   aria-label="হিরো ব্যানার স্লাইড নির্বাচন"
-                  className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex sm:flex-wrap sm:gap-6"
+                  className="hidden sm:flex sm:flex-wrap sm:gap-6"
                 >
                   {heroSlides.map((slide, idx) => {
                     const isActive = idx === slideIndex;
@@ -600,7 +578,7 @@ export function HomePage() {
                   })}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-2 self-end sm:self-auto">
+                <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={handlePrevSlide}
@@ -621,7 +599,7 @@ export function HomePage() {
               </div>
             )}
 
-            {quickLinks.length > 0 && <div className="mt-7 sm:mt-8">{renderQuickLinks(true)}</div>}
+            {quickLinks.length > 0 && <div className="mt-3 sm:mt-8">{renderQuickLinks(true)}</div>}
           </div>
 
           <RiverWaves
@@ -658,7 +636,6 @@ export function HomePage() {
         <Reveal as="section" id="notice-board" ariaLabelledby="notice-board-title" className="scroll-mt-24 space-y-8">
           <SectionHeading
             id="notice-board-title"
-            eyebrow="সর্বশেষ বিজ্ঞপ্তি ও বাণী"
             title="ডিজিটাল নোটিশ বোর্ড"
             action={
               <Link href="/notices" className={sectionActionClass}>
@@ -669,10 +646,10 @@ export function HomePage() {
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
-            <div className="lg:col-span-8 lp-glass rounded-3xl overflow-hidden flex flex-col">
-              <div className="flex flex-col gap-3 border-b border-primary/10 px-4 py-4 dark:border-white/10 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="lg:col-span-8 border border-border bg-surface rounded-2xl overflow-hidden flex flex-col">
+              <div className="flex flex-col gap-3 border-b border-primary/10 px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                 <div className="flex items-center gap-3">
-                  <div role="tablist" aria-label="নোটিশ বিভাগ" className="inline-flex rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10 dark:bg-white/[0.06] dark:ring-white/10">
+                  <div role="tablist" aria-label="নোটিশ বিভাগ" className="inline-flex rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
                     {NOTICE_TABS.map((tab) => {
                       const active = noticeTab === tab.id;
                       return (
@@ -710,7 +687,7 @@ export function HomePage() {
                     onChange={(e) => setNoticeQuery(e.target.value)}
                     placeholder="স্মারক বা বিষয় খুঁজুন..."
                     aria-label="স্মারক বা বিষয় খুঁজুন"
-                    className="h-10 w-full rounded-full border border-primary/10 bg-surface/80 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/25 dark:border-white/10"
+                    className="h-10 w-full rounded-full border border-primary/10 bg-surface/80 pl-10 pr-4 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/25"
                   />
                 </div>
               </div>
@@ -718,7 +695,7 @@ export function HomePage() {
               {noticesLoading || (noticesFetching && latestNotices.length === 0) ? (
                 <div role="status" aria-label="ডিজিটাল নোটিশ বোর্ড লোড হচ্ছে" aria-busy="true" className="p-5 space-y-3">
                   {Array.from({ length: 5 }).map((_, idx) => (
-                    <div key={idx} className="h-16 rounded-2xl bg-primary/[0.05] animate-pulse dark:bg-white/[0.05]" />
+                    <div key={idx} className="h-16 rounded-2xl bg-primary/[0.05] animate-pulse" />
                   ))}
                 </div>
               ) : noticesError ? (
@@ -750,7 +727,7 @@ export function HomePage() {
                   <div className={`space-y-1 p-2 sm:p-3 ${noticesFetching ? 'opacity-70 transition-opacity' : ''}`}>
                     {latestNotices.slice(0, 5).map((n) => renderNoticeRow(n, 'latest'))}
                   </div>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-4 py-3.5 dark:border-white/10 sm:px-5">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-4 py-3.5 sm:px-5">
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Bell className="size-4 text-secondary" aria-hidden="true" />
                       <span>
@@ -758,10 +735,10 @@ export function HomePage() {
                       </span>
                     </p>
                     <Link
-                      href="/notices"
+                      href="https://bteb.gov.bd/pages/notices"
                       className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
                     >
-                      <span>{'নোটিশ আর্কাইভ'}</span>
+                      <span>{'সকল নোটিশ দেখুন'}</span>
                       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>
@@ -776,11 +753,10 @@ export function HomePage() {
                 skeleton={<div className="space-y-5">{[0, 1].map((index) => <div key={index} className="lp-glass flex min-h-44 gap-4 rounded-3xl p-5"><div className="h-24 w-20 shrink-0 rounded-2xl bg-surface-muted" /><div className="flex-1 space-y-3"><div className="h-4 w-2/3 rounded bg-surface-muted" /><div className="h-3 rounded bg-surface-muted" /><div className="h-3 w-4/5 rounded bg-surface-muted" /></div></div>)}</div>} />
             )}
             {leadership.map((entry) => (
-              <article key={entry.id} className="lp-glass group relative flex-1 overflow-hidden rounded-3xl p-5">
-                <Quote className="pointer-events-none absolute right-4 top-4 size-14 rotate-180 text-primary/[0.06] dark:text-white/[0.05]" aria-hidden="true" />
+              <article key={entry.id} className="relative flex-1 border-l-2 border-primary/20 bg-surface p-5">
                 <div className="relative flex items-start gap-4">
                   {entry.photo && (
-                    <div className="w-[76px] shrink-0 overflow-hidden rounded-2xl bg-surface-muted ring-2 ring-white shadow-md dark:ring-white/10 sm:w-[88px]">
+                    <div className="w-[76px] shrink-0 overflow-hidden rounded-2xl bg-surface-muted sm:w-[88px]">
                       <img
                         src={resolveMediaUrl(entry.photo)}
                         alt={entry.personName}
@@ -801,12 +777,12 @@ export function HomePage() {
                     </p>
                   </div>
                 </div>
-                <p className="relative mt-4 line-clamp-3 text-sm leading-relaxed text-foreground/85">
+                <p className="relative mt-4 line-clamp-3 text-base leading-relaxed text-foreground/85">
                   “{entry.message}”
                 </p>
                 <Link
-                  href={`/about/leadership/${entry.id}`}
-                  className="relative mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
+                  href={entry.type === 'CHAIRMAN' ? '/about/chairman-message' : '/about/head-teacher-message'}
+                  className="relative mt-4 inline-flex items-center gap-1.5 text-base font-semibold text-primary transition-colors hover:text-secondary"
                 >
                   <span>সম্পূর্ণ বাণী পড়ুন</span>
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -820,7 +796,7 @@ export function HomePage() {
         {/* FACULTY & STAFF PREVIEW */}
         {homeLoading || homeError ? (
           <section id="faculty-staff" className="scroll-mt-24 space-y-8">
-            <SectionHeading eyebrow="আমাদের মানুষ" title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ" />
+            <SectionHeading title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ" />
             <HomeSectionState loading={homeLoading} error={homeError} label="শিক্ষক ও কর্মচারীর তালিকা"
               empty="কোনো শিক্ষক বা কর্মচারীর তথ্য প্রকাশিত নেই।" retry={refetchHome}
               skeleton={<div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((index) => <div key={index} className="lp-glass rounded-3xl p-6"><div className="mx-auto size-24 rounded-full bg-surface-muted" /><div className="mx-auto mt-5 h-4 w-2/3 rounded bg-surface-muted" /><div className="mx-auto mt-3 h-3 w-1/2 rounded bg-surface-muted" /></div>)}</div>} />
@@ -937,14 +913,14 @@ export function HomePage() {
         {/* OUR STARS / NOTABLE ALUMNI SLIDER */}
         {starsLoading ? (
           <section id="our-stars" className="space-y-8">
-            <SectionHeading eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই" title="কৃতি শিক্ষার্থী ও অ্যালামনাই" />
+            <SectionHeading title="কৃতি শিক্ষার্থী ও অ্যালামনাই" />
             <HomeSectionState loading={true} error={false} label="অ্যালামনাই তালিকা"
               empty="" retry={refetchStars}
               skeleton={<div className="flex gap-5 overflow-hidden">{[0, 1, 2].map((index) => <div key={index} className="lp-glass w-64 shrink-0 rounded-3xl"><div className="h-40 rounded-t-3xl bg-surface-muted" /><div className="m-4 h-4 w-1/2 rounded bg-surface-muted" /><div className="m-4 h-3 w-3/4 rounded bg-surface-muted" /></div>)}</div>} />
           </section>
         ) : starsError ? (
           <section id="our-stars" className="space-y-8">
-            <SectionHeading eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই" title="কৃতি শিক্ষার্থী ও অ্যালামনাই" />
+            <SectionHeading title="কৃতি শিক্ষার্থী ও অ্যালামনাই" />
             <HomeSectionState loading={false} error={true} label="অ্যালামনাই তালিকা"
               empty="" retry={refetchStars} skeleton={null} />
           </section>

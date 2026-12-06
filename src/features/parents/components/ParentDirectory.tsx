@@ -261,8 +261,8 @@ export function ParentDirectory() {
                         !p.user.isActive
                           ? 'text-destructive'
                           : p.user.mustSetPassword
-                            ? 'text-amber-700 dark:text-amber-300'
-                            : 'text-emerald-700 dark:text-emerald-300'
+                            ? 'text-amber-700'
+                            : 'text-emerald-700'
                       }`}
                     >
                       {!p.user.isActive

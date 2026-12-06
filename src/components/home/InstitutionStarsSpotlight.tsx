@@ -14,7 +14,7 @@ const arrows = [
   { step: -1, label: 'আগের প্রোফাইল', Icon: ChevronLeft, placement: 'left-0' },
   { step: 1, label: 'পরের প্রোফাইল', Icon: ChevronRight, placement: 'right-0' },
 ] as const;
-const autoplayDelay = 4000;
+const autoplayDelay = 3000;
 const controlClass = 'inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-primary/20 bg-surface text-primary shadow-sm transition-colors hover:border-primary hover:bg-primary hover:text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring';
 
 function wrap(index: number, count: number) {
@@ -289,7 +289,6 @@ export function InstitutionStarsSpotlight({ stars }: { stars: InstitutionStar[] 
         <div className="mx-auto max-w-[1440px] px-4 pt-3 sm:px-6 sm:pt-5 lg:px-8">
           <SectionHeading
             id="our-stars-title"
-            eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই স্পটলাইট"
             title="আমাদের প্রতিষ্ঠানের গর্বিত নক্ষত্রবৃন্দ"
             action={
               <Link href="/about/stars" className={sectionActionClass}>

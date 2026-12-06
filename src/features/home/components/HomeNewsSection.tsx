@@ -150,7 +150,6 @@ export function HomeNewsSection({
     >
       <SectionHeading
         id="news-events-title"
-        eyebrow={'খবরাখবর'}
         title={sectionTitle}
         action={
           <>
@@ -209,7 +208,7 @@ export function HomeNewsSection({
                     <h3 className="text-lg font-bold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-xl">
                       {leadNews.title}
                     </h3>
-                    <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
+                    <p className="text-base leading-relaxed text-muted-foreground line-clamp-3">
                       {leadNews.description}
                     </p>
                   </div>
@@ -247,7 +246,7 @@ export function HomeNewsSection({
                         <h3 className="text-base font-bold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary">
                           {item.title}
                         </h3>
-                        <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
+                        <p className="text-base leading-relaxed text-muted-foreground line-clamp-2">
                           {item.description}
                         </p>
                       </div>

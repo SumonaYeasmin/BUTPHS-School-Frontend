@@ -51,12 +51,12 @@ export function AboutCommitteePage() {
   const getExecutiveLink = (memberId: string, idx: number) => {
     if (memberId === 'mc-1' || idx === 0) {
       return chairmanMsg
-        ? { to: `/about/leadership/${chairmanMsg.id}`, label: 'সভাপতির বাণী পড়ুন' }
+        ? { to: '/about/chairman-message', label: 'সভাপতির বাণী পড়ুন' }
         : null;
     }
     if (memberId === 'mc-2' || idx === 1) {
       return principalMsg
-        ? { to: `/about/leadership/${principalMsg.id}`, label: 'প্রধান শিক্ষকের বাণী পড়ুন' }
+        ? { to: '/about/head-teacher-message', label: 'প্রধান শিক্ষকের বাণী পড়ুন' }
         : null;
     }
     return null;
@@ -69,9 +69,14 @@ export function AboutCommitteePage() {
         description={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় পরিচালনা পর্ষদ · প্রতিষ্ঠানের সুশাসন, একাডেমিক মানোন্নয়ন ও অবকাঠামোগত অগ্রযাত্রায় নিবেদিতপ্রাণ কার্যনির্বাহী পরিষদ।'}
         actions={
           <>
-            <Link href="/about/leadership">
+            <Link href="/about/chairman-message">
               <Button variant="outline" size="sm">
-                {'নেতৃত্বের বাণী'}
+                {'সভাপতির বাণী'}
+              </Button>
+            </Link>
+            <Link href="/about/head-teacher-message">
+              <Button variant="outline" size="sm">
+                {'প্রধান শিক্ষকের বাণী'}
               </Button>
             </Link>
             <Link href="/about/teachers">

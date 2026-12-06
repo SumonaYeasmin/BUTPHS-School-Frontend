@@ -8,8 +8,6 @@ import {
   ChevronRight,
   ChevronDown,
   Search,
-  Sun,
-  Moon,
   LayoutDashboard,
   UserCog,
   LogOut,
@@ -34,8 +32,6 @@ interface PortalHeaderProps {
   onCloseNotif?: () => void;
   onMarkNotificationRead: (args: { id?: string }) => void;
   onMarkAllNotificationsRead?: () => void;
-  theme: string;
-  onToggleTheme: () => void;
   onLogout: () => void;
 }
 
@@ -54,8 +50,6 @@ export function PortalHeader({
   onCloseNotif,
   onMarkNotificationRead,
   onMarkAllNotificationsRead,
-  theme,
-  onToggleTheme,
   onLogout,
 }: PortalHeaderProps) {
   const [profileOpen, setProfileOpen] = useState(false);
@@ -177,15 +171,6 @@ export function PortalHeader({
           portal={portal}
         />
 
-        {/* Theme Toggle */}
-        <button
-          type="button"
-          onClick={onToggleTheme}
-          aria-label={'থিম পরিবর্তন করুন'}
-          className="h-10 w-10 inline-flex items-center justify-center bg-surface border border-border/80 rounded-full hover:bg-surface-muted shadow-xs text-foreground cursor-pointer transition"
-        >
-          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
 
         {/* User Profile Dropdown */}
         <div className="relative" ref={profileRef}>

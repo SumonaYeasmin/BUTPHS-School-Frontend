@@ -406,7 +406,7 @@ export function AdminWebsiteHomePage({
               </div>
             </div>
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
               <p>
                 {'বিদ্যালয়ের মূল নাম, ইংরেজি নাম, EIIN, বিদ্যালয় কোড, প্রতিষ্ঠার সাল ও অফিশিয়াল মনোগ্রাম স্থায়ী (Fixed/Locked) — রুটিন CMS থেকে এগুলো পরিবর্তন করা যায় না।'}
               </p>

@@ -17,7 +17,6 @@ import {
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
-import { toggleTheme } from '@/src/store/slices/uiSlice';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { passwordChangeSchema, profileUpdateSchema } from '@/src/features/auth/schemas';
 import {
@@ -28,7 +27,7 @@ import {
   useRevokeOtherAuthSessionsMutation,
   useUpdateAuthProfileMutation,
 } from '@/src/features/auth/api/auth.api';
-import { Button, Card, FormField, Input, Switch } from '@/src/components/ui/primitives';
+import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
 
 function parseUserAgent(ua: string): { label: string; isMobile: boolean } {
   const isMobile = /Mobile|Android|iPhone|iPad/i.test(ua);
@@ -90,7 +89,6 @@ export function CommonProfilePanel({
   extraMeta?: string;
 }) {
   const auth = useAppSelector((s) => s.auth);
-  const theme = useAppSelector((s) => s.ui.theme);
   const dispatch = useAppDispatch();
   const { data: profile, isLoading: loadingProfile } = useGetAuthProfileQuery();
   const [updateProfile, { isLoading: savingProfile }] = useUpdateAuthProfileMutation();
@@ -490,20 +488,8 @@ export function CommonProfilePanel({
         </Card>
       </div>
 
-      {/* Right 5 Cols: Preferences + Active Sessions */}
+      {/* Right 5 Cols: Active Sessions */}
       <div className="lg:col-span-5 space-y-6">
-        <Card className="p-6 space-y-4">
-          <h3 className="text-base font-bold text-foreground">
-            {'থিম পছন্দ'}
-          </h3>
-          <div className="space-y-3.5 text-sm">
-            <div className="flex items-center justify-between">
-              <span className="text-foreground">{'ডার্ক মোড'}</span>
-              <Switch checked={theme === 'dark'} onChange={() => dispatch(toggleTheme())} />
-            </div>
-          </div>
-        </Card>
-
         <Card className="p-6 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h3 className="text-base font-bold text-foreground flex items-center gap-2">

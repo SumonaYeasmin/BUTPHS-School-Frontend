@@ -379,7 +379,7 @@ export function TeacherExaminationsPage() {
                       <span
                         className={cn(
                           'inline-flex items-center gap-1 font-medium',
-                          exam.isLocked ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
+                          exam.isLocked ? 'text-amber-700' : 'text-emerald-700'
                         )}
                       >
                         {exam.isLocked ? (

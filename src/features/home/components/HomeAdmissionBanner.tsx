@@ -108,9 +108,9 @@ export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerPro
           </p>
 
           {keyDates.length > 0 && (
-            <dl className="grid grid-cols-1 gap-3 pt-1 min-[420px]:grid-cols-2 xl:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-2 pt-1 sm:gap-3 xl:grid-cols-4">
               {keyDates.map((item) => (
-                <div key={item.label} className="lp-glass-dark rounded-2xl px-4 py-3">
+                <div key={item.label} className="lp-glass-dark min-w-0 rounded-2xl px-3 py-3 sm:px-4">
                   <dt className="flex items-center gap-1.5 text-xs font-medium text-white/70">
                     <Calendar className="size-3.5 text-[#F0D580]" aria-hidden="true" />
                     {item.label}
@@ -135,7 +135,7 @@ export function HomeAdmissionBanner({ admissionContent }: HomeAdmissionBannerPro
             <div className="flex flex-col gap-2.5">
               {isOpen ? (
                 <Link href="/admission/apply" className={primaryActionClass}>
-                  <span>{'অনলাইন ভর্তি আবেদন করুন'}</span>
+                  <span><span className="hidden sm:inline">অনলাইন </span>ভর্তি আবেদন করুন</span>
                   <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                 </Link>
               ) : isUpcoming ? (

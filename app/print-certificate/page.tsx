@@ -27,10 +27,6 @@ function PrintCertificateContent() {
   const sheetRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    document.documentElement.classList.remove('dark');
-  }, []);
-
-  useEffect(() => {
     let resolved: CertificatePrintPayload | null = null;
 
     if (key && key.startsWith(CERT_PRINT_STORAGE_PREFIX)) {

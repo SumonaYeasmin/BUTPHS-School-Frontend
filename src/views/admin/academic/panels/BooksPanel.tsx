@@ -313,9 +313,9 @@ export function BooksPanel({
 
   const typeBadgeColors: Record<BookType, string> = {
     [BookType.TEXTBOOK]: 'bg-primary/10 text-primary border-primary/20',
-    [BookType.SUPPLEMENTARY]: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20',
-    [BookType.GRAMMAR]: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-    [BookType.REFERENCE]: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
+    [BookType.SUPPLEMENTARY]: 'bg-purple-500/10 text-purple-600 border-purple-500/20',
+    [BookType.GRAMMAR]: 'bg-amber-500/10 text-amber-600 border-amber-500/20',
+    [BookType.REFERENCE]: 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20',
   };
 
   return (
@@ -385,7 +385,7 @@ export function BooksPanel({
         </Card>
 
         <Card className="p-3.5 bg-surface border-border flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <div className="p-2.5 rounded-lg bg-blue-500/10 text-blue-600">
             <BookOpen className="w-5 h-5" />
           </div>
           <div>
@@ -397,7 +397,7 @@ export function BooksPanel({
         </Card>
 
         <Card className="p-3.5 bg-surface border-border flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400">
+          <div className="p-2.5 rounded-lg bg-purple-500/10 text-purple-600">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
@@ -409,7 +409,7 @@ export function BooksPanel({
         </Card>
 
         <Card className="p-3.5 bg-surface border-border flex items-center gap-3">
-          <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
+          <div className="p-2.5 rounded-lg bg-amber-500/10 text-amber-600">
             <BookOpen className="w-5 h-5" />
           </div>
           <div>

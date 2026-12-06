@@ -35,9 +35,9 @@ const FREQUENCY_LABELS: Record<PublicFeeFrequency, string> = {
 
 const FREQUENCY_BADGE_CLASSES: Record<PublicFeeFrequency, string> = {
   MONTHLY: 'bg-primary/10 text-primary border-primary/20',
-  ONE_TIME: 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25',
-  ANNUAL: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
-  PER_EXAM: 'bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 border-indigo-500/25',
+  ONE_TIME: 'bg-amber-500/10 text-amber-700 border-amber-500/25',
+  ANNUAL: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/25',
+  PER_EXAM: 'bg-indigo-500/10 text-indigo-700 border-indigo-500/25',
 };
 
 const FREQUENCY_ORDER: Record<PublicFeeFrequency, number> = {
@@ -221,7 +221,7 @@ export function PublicFeesPage() {
         </Card>
 
         <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-700 flex items-center justify-center shrink-0">
             <Layers className="w-5 h-5" />
           </div>
           <div>
@@ -233,7 +233,7 @@ export function PublicFeesPage() {
         </Card>
 
         <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-amber-500/10 text-amber-700 flex items-center justify-center shrink-0">
             <FileSpreadsheet className="w-5 h-5" />
           </div>
           <div>
@@ -247,7 +247,7 @@ export function PublicFeesPage() {
         </Card>
 
         <Card className="p-4 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-lg bg-indigo-500/10 text-indigo-700 flex items-center justify-center shrink-0">
             <CalendarClock className="w-5 h-5" />
           </div>
           <div>
@@ -438,7 +438,7 @@ export function PublicFeesPage() {
                           <span className="text-base font-bold text-foreground">
                             {'ভর্তি আবেদন ফরম ফি'}
                           </span>
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium border bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium border bg-amber-500/10 text-amber-700 border-amber-500/25">
                             {'এককালীন'}
                           </span>
                         </div>

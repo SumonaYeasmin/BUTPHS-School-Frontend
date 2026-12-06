@@ -35,7 +35,7 @@ export const DEMO_ACCOUNTS: DemoAccount[] = [
     email: process.env.NEXT_PUBLIC_DEMO_PARENT_EMAIL || 'parent@example.com',
     password: process.env.NEXT_PUBLIC_DEMO_PARENT_PASSWORD || 'parentpassword',
     icon: Users,
-    accentClass: 'text-[#9E7C1E] dark:text-[#E2C15A] bg-[#C4A449]/15 border-[#C4A449]/35',
+    accentClass: 'text-[#9E7C1E] bg-[#C4A449]/15 border-[#C4A449]/35',
   },
 ];
 
