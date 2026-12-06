@@ -63,6 +63,7 @@ export interface PublicWebsiteHomeStats {
   activeClassLevels?: number[];
   academicYearName?: string | null;
   totalStudents: number;
+  newAdmissions?: number | null;
   totalTeachers: number;
   totalStaff: number;
   totalClasses: number;
@@ -360,6 +361,12 @@ const ADMISSION_CAMPAIGN_ALLOWED_FIELDS = [
 ] as const;
 
 const PROFILE_ALLOWED_FIELDS = [
+  'publishStudentCount',
+  'campusLandDecimals',
+  'campusBuildingCount',
+  'campusClassroomCount',
+  'campusLabCount',
+  'campusMultimediaRoomCount',
   'motto',
   'description',
   'website',

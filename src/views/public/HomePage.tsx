@@ -15,29 +15,28 @@ import {
   ChevronRight,
   ClipboardCheck,
   Download,
+  DoorOpen,
   FlaskConical,
   Globe,
-  Layers,
-  Library,
+  Map as MapIcon,
   MonitorPlay,
   Quote,
   Search,
   Sparkles,
-  Trophy,
-  Users,
   X,
 } from 'lucide-react';
 import { useGetPublicStarsQuery } from '@/src/features/content/api/content.api';
 import { safeWebsiteUrl } from '@/src/lib/website-url';
+import { SCHOOL_INFO } from '@/src/config/school';
 import { CAMPUS_PHOTOS } from '@/src/components/shared/Feedback';
+import { extractYouTubeVideoId } from '@/src/features/community/utils/media';
 import {
   FacultyStaffPreviewSection,
-  InstitutionStarsSliderSection,
   WhyStudyShowcaseSection,
 } from '@/src/components/home/HomeShowcaseSliders';
+import { InstitutionStarsSpotlight } from '@/src/components/home/InstitutionStarsSpotlight';
 import { Reveal, RiverWaves, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 import { HomeAdmissionBanner } from '@/src/features/home/components/HomeAdmissionBanner';
-import { HomeCampusLifeSection } from '@/src/features/home/components/HomeCampusLifeSection';
 import { HomeContactMapSection } from '@/src/features/home/components/HomeContactMapSection';
 import { HomeNewsSection } from '@/src/features/home/components/HomeNewsSection';
 import { NoticeDocumentViewer } from '@/src/components/shared/NoticeDocumentViewer';
@@ -49,13 +48,6 @@ import type { Notice } from '@/src/types/entities';
 import { NoticeStatus, StaffType } from '@/src/types/enums';
 import { isDemoSeedTeacher } from '@/src/features/about/components/PublicTeachersListPage';
 
-const facilityTypeMeta = {
-  LAB: { icon: FlaskConical, label: 'গবেষণাগার' },
-  LIBRARY: { icon: Library, label: 'পাঠাগার' },
-  PLAYGROUND: { icon: Trophy, label: 'খেলাধুলা' },
-  MULTIMEDIA: { icon: MonitorPlay, label: 'মাল্টিমিডিয়া' },
-  OTHER: { icon: Building2, label: 'অবকাঠামো' },
-} as const;
 
 const quickLinkIcons = {
   'clipboard-check': ClipboardCheck,
@@ -95,7 +87,7 @@ function HomeSectionState({ loading, error, label, empty, retry, skeleton }: {
   );
 }
 
-const heroHeight = 'min-h-[640px] lg:min-h-[calc(100svh-68px)]';
+const heroHeight = 'min-h-[560px] sm:min-h-[620px] lg:min-h-[clamp(660px,calc(90svh-108px),780px)]';
 
 type HomeNoticeTab = 'all' | 'urgent';
 
@@ -151,22 +143,48 @@ export function HomePage() {
   const classRange = classLevels.length > 1 && lastClass === firstClass + classLevels.length - 1
     ? toBanglaDigits(firstClass) + '–' + toBanglaDigits(lastClass)
     : null;
-  const featuredFacilities = (homeData?.facilities ?? [])
-    .filter((facility) => facility.isActive && facility.showOnHome)
-    .sort((a, b) => (a.homeSortOrder ?? 0) - (b.homeSortOrder ?? 0))
-    .slice(0, 4);
+  const stats = homeData?.stats;
+  const publishStudentStats = profile?.publishStudentCount && academicYear;
+  const campusMetrics = [
+    { label: 'মোট জমি', value: profile?.campusLandDecimals, icon: MapIcon, detail: 'শতক' },
+    { label: 'ভবন', value: profile?.campusBuildingCount, icon: Building2 },
+    { label: 'শ্রেণিকক্ষ', value: profile?.campusClassroomCount, icon: DoorOpen },
+    { label: 'ল্যাব', value: profile?.campusLabCount, icon: FlaskConical },
+    { label: 'মাল্টিমিডিয়া শ্রেণিকক্ষ', value: profile?.campusMultimediaRoomCount, icon: MonitorPlay },
+  ];
   const schoolMetrics = [
-    { label: 'শ্রেণি', value: classRange ?? homeData?.stats?.totalClasses, icon: Layers },
-    {
-      label: academicYear ? 'শিক্ষার্থী (৬–১০) · ' + toBanglaDigits(academicYear) : 'শিক্ষার্থী (৬–১০)',
-      value: profile?.publishStudentCount && academicYear ? homeData?.stats?.totalStudents : undefined,
-      icon: Users,
-    },
-    { label: 'শিক্ষকমণ্ডলী', value: homeData?.stats?.totalTeachers, icon: BookOpen },
-  ].filter((metric): metric is typeof metric & { value: string | number } =>
-    typeof metric.value === 'string' || (typeof metric.value === 'number' && metric.value > 0)
-  );
+    { label: 'শ্রেণি', value: classRange ?? (classLevels.length ? classLevels.join(', ') : stats?.totalClasses) },
+    { label: 'মোট শিক্ষার্থী', value: publishStudentStats ? stats?.totalStudents : null },
+    { label: 'শিক্ষক', value: stats?.totalTeachers },
+    { label: 'কর্মকর্তা ও কর্মচারী', value: stats ? Math.max(0, stats.totalStaff - stats.totalTeachers) : null },
+    { label: 'নতুন ভর্তি', value: publishStudentStats ? stats?.newAdmissions : null },
+  ];
   const contactInfo = homeData?.contactInfo;
+  const showcaseVideo = useMemo(() => {
+    const publishedGalleryIds = new Set(
+      (homeData?.galleries ?? []).filter((g) => g.isPublished).map((g) => g.id)
+    );
+    const galleryVideo = [...(homeData?.galleryMedia ?? [])]
+      .filter((m) => m.mediaType === 'VIDEO' && publishedGalleryIds.has(m.galleryId))
+      .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+
+    const customHomeVideoUrl = profile?.socialLinks?.homeVideoUrl?.trim() || '';
+    const profileYoutubeUrl = profile?.socialLinks?.youtube?.trim() || '';
+    const validProfileYoutube = extractYouTubeVideoId(profileYoutubeUrl) ? profileYoutubeUrl : '';
+
+    const url =
+      customHomeVideoUrl ||
+      (galleryVideo?.mediaUrl?.trim() ?? '') ||
+      validProfileYoutube ||
+      SCHOOL_INFO.homeVideoUrl;
+
+    const title =
+      profile?.socialLinks?.homeVideoTitle?.trim() ||
+      (!customHomeVideoUrl && galleryVideo?.caption?.trim()) ||
+      SCHOOL_INFO.homeVideoTitle;
+
+    return { url, title };
+  }, [homeData?.galleries, homeData?.galleryMedia, profile?.socialLinks]);
 
   const { data: stars, isLoading: starsLoading, isError: starsError, refetch: refetchStars } = useGetPublicStarsQuery(undefined, { refetchOnMountOrArgChange: true });
   const heroSlides = (homeError ? [] : homeData?.banners ?? []).flatMap((banner) => {
@@ -334,7 +352,7 @@ export function HomePage() {
               href={item.href}
               target={item.openInNewTab ? '_blank' : undefined}
               rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-              className={`group flex h-full flex-col justify-between gap-4 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 sm:p-5 ${
+              className={`group flex h-full flex-col justify-between gap-3.5 rounded-2xl p-4 transition-all duration-300 hover:-translate-y-1 sm:p-4.5 ${
                 onDark
                   ? 'lp-glass-dark text-white hover:bg-white/[0.16]'
                   : 'lp-glass hover:shadow-xl'
@@ -342,7 +360,7 @@ export function HomePage() {
             >
               <div className="flex items-start justify-between gap-3">
                 {Icon && (
-                  <span className={`flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors ${
+                  <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl transition-colors sm:size-11 ${
                     onDark
                       ? 'bg-white/15 text-white ring-1 ring-white/25 group-hover:bg-school-green group-hover:ring-school-green-light/60'
                       : 'bg-secondary/10 text-secondary ring-1 ring-secondary/20 group-hover:bg-secondary group-hover:text-secondary-foreground'
@@ -430,7 +448,7 @@ export function HomePage() {
             <div className="h-12 w-44 rounded-full bg-white/15" />
           </div>
           <RiverWaves
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 sm:h-20 lg:h-24"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-16 lg:h-20"
             fills={['rgba(255,255,255,0.07)', 'rgba(46,184,114,0.22)', 'rgba(255,255,255,0.13)', 'var(--background)']}
           />
         </div>
@@ -483,7 +501,7 @@ export function HomePage() {
           <div className="pointer-events-none absolute -left-40 bottom-10 -z-10 size-[34rem] rounded-full bg-[radial-gradient(circle,rgba(14,122,67,0.45),transparent_65%)]" aria-hidden="true" />
           <div className="pointer-events-none absolute -right-32 -top-40 -z-10 size-[30rem] rounded-full bg-[radial-gradient(circle,rgba(0,116,217,0.28),transparent_65%)]" aria-hidden="true" />
 
-          <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-24 pt-12 sm:px-6 sm:pb-28 sm:pt-16 lg:px-8 lg:pb-32 lg:pt-20">
+          <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-20 pt-11 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-26 lg:pt-16">
             <div className="flex flex-1 flex-col justify-center">
               <div className="max-w-3xl">
                 {heroEyebrow && (
@@ -491,7 +509,7 @@ export function HomePage() {
                     initial={{ opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.5, ease: EASE_OUT }}
-                    className="lp-glass-dark mb-5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 sm:text-sm"
+                    className="lp-glass-dark mb-4.5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 sm:text-sm"
                   >
                     <Sparkles className="size-3.5 text-[#F0D580]" aria-hidden="true" />
                     {heroEyebrow}
@@ -506,13 +524,13 @@ export function HomePage() {
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
                       transition={{ duration: 0.5, ease: EASE_OUT }}
-                      className="space-y-4"
+                      className="space-y-3.5"
                     >
-                      <h1 className="text-[2rem] font-extrabold leading-[1.18] tracking-tight text-white text-balance drop-shadow-[0_2px_18px_rgba(4,10,32,0.45)] sm:text-5xl lg:text-6xl">
+                      <h1 className="text-[1.9rem] font-extrabold leading-[1.18] tracking-tight text-white text-balance drop-shadow-[0_2px_18px_rgba(4,10,32,0.45)] sm:text-[2.75rem] lg:text-[3.25rem]">
                         {activeSlide.title}
                       </h1>
                       {activeSlide.subtitle && (
-                        <p className="max-w-2xl text-base leading-relaxed text-white/85 sm:text-lg">
+                        <p className="max-w-2xl text-base leading-relaxed text-white/85 sm:text-[1.0625rem]">
                           {activeSlide.subtitle}
                         </p>
                       )}
@@ -520,7 +538,7 @@ export function HomePage() {
                   </AnimatePresence>
                 </div>
 
-                <div className="mt-7 flex flex-wrap items-center gap-3">
+                <div className="mt-6 flex flex-wrap items-center gap-3 sm:mt-7">
                   {activeSlide.ctaHref && activeSlide.ctaLabel && <Link
                     href={activeSlide.ctaHref}
                     className="group inline-flex h-12 items-center gap-2 rounded-full bg-school-green px-6 text-base font-semibold text-white shadow-[0_12px_32px_-10px_rgba(14,122,67,0.85)] ring-1 ring-white/20 transition-all hover:bg-[#0B6B3A] hover:shadow-[0_16px_40px_-10px_rgba(14,122,67,0.95)]"
@@ -542,7 +560,7 @@ export function HomePage() {
             </div>
 
             {heroSlides.length > 1 && (
-              <div className="mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div className="mt-8 flex flex-col gap-4 sm:mt-9 lg:mt-10 sm:flex-row sm:items-end sm:justify-between">
                 <div
                   role="tablist"
                   aria-label="হিরো ব্যানার স্লাইড নির্বাচন"
@@ -603,11 +621,11 @@ export function HomePage() {
               </div>
             )}
 
-            {quickLinks.length > 0 && <div className="mt-8 sm:mt-10">{renderQuickLinks(true)}</div>}
+            {quickLinks.length > 0 && <div className="mt-7 sm:mt-8">{renderQuickLinks(true)}</div>}
           </div>
 
           <RiverWaves
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-14 sm:h-20 lg:h-24"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 sm:h-16 lg:h-20"
             fills={['rgba(255,255,255,0.07)', 'rgba(46,184,114,0.22)', 'rgba(255,255,255,0.13)', 'var(--background)']}
           />
         </section>
@@ -629,11 +647,13 @@ export function HomePage() {
             empty="বর্তমানে সক্রিয় কোনো দ্রুত লিংক নেই।" retry={refetchHome} skeleton={null} />
         </div>
       )}
-
       {/* MAIN HOMEPAGE CONTENT SECTIONS on an ambient navy/green canvas */}
-      <div className="relative isolate">
-        <div className="lp-ambient pointer-events-none absolute inset-0 -z-10" aria-hidden="true" />
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 space-y-20 sm:space-y-24">
+      <div className="relative isolate [container-type:inline-size]">
+        <div
+          className="lp-ambient pointer-events-none absolute inset-0 -z-10 [mask-image:linear-gradient(to_bottom,transparent,#000_7rem)]"
+          aria-hidden="true"
+        />
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-14 sm:pt-12 sm:pb-16 space-y-20 sm:space-y-24">
         {/* SECTION 1: NOTICE BOARD + CHAIRMAN & HEAD TEACHER MESSAGES */}
         <Reveal as="section" id="notice-board" ariaLabelledby="notice-board-title" className="scroll-mt-24 space-y-8">
           <SectionHeading
@@ -797,138 +817,7 @@ export function HomePage() {
           </div>
         </Reveal>
 
-        {/* SECTION 2: WHY STUDY SHOWCASE */}
-        <WhyStudyShowcaseSection motto={profile?.motto} />
-
-        {/* SECTION 3: CAMPUS FACILITIES */}
-        <Reveal as="section" id="structural-info" ariaLabelledby="structural-info-title" className="scroll-mt-24 space-y-8">
-          <SectionHeading
-            id="structural-info-title"
-            eyebrow="অবকাঠামো ও শিক্ষা-পরিবেশ"
-            title="ক্যাম্পাস সুবিধা"
-            action={
-              <Link href="/about/facilities" className={sectionActionClass}>
-                <span>সব সুবিধা দেখুন</span>
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            }
-          />
-
-          {homeLoading || homeError || featuredFacilities.length === 0 ? (
-            <HomeSectionState loading={homeLoading} error={homeError} label="ক্যাম্পাস সুবিধা"
-              empty="হোমপেজের জন্য কোনো সুবিধা নির্বাচন করা হয়নি।" retry={refetchHome}
-              skeleton={<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((index) => <div key={index} className="h-80 rounded-3xl bg-surface-muted" />)}</div>} />
-          ) : (
-            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {featuredFacilities.map((facility) => {
-                const meta = facilityTypeMeta[facility.type as keyof typeof facilityTypeMeta] ?? facilityTypeMeta.OTHER;
-                const FacilityIcon = meta.icon;
-                return (
-                  <li key={facility.id} className="lp-glass group flex flex-col overflow-hidden rounded-3xl p-2.5 transition-shadow hover:shadow-[0_24px_50px_-28px_rgba(16,42,120,0.6)]">
-                    <div className="relative aspect-[2/1] overflow-hidden rounded-[1.25rem] bg-gradient-to-br sm:aspect-[16/10] from-[#102A78] via-[#0E2469] to-[#081642]">
-                      {facility.image ? (
-                        <img src={resolveMediaUrl(facility.image)} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105" />
-                      ) : (
-                        <>
-                          <div className="lp-dots absolute inset-0" aria-hidden="true" />
-                          <div className="absolute -right-10 -top-12 size-40 rounded-full bg-[radial-gradient(circle,rgba(46,184,114,0.35),transparent_65%)]" aria-hidden="true" />
-                          <FacilityIcon className="absolute -bottom-4 -right-3 size-28 text-white/[0.07]" aria-hidden="true" />
-                          <span className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
-                            <span className="inline-flex size-16 items-center justify-center rounded-2xl bg-white/10 text-white ring-1 ring-white/20 backdrop-blur-sm transition-transform duration-500 group-hover:scale-110">
-                              <FacilityIcon className="size-7" />
-                            </span>
-                          </span>
-                        </>
-                      )}
-                      <span className="absolute left-3 top-3 rounded-full bg-[#081642]/55 px-2.5 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">
-                        {meta.label}
-                      </span>
-                    </div>
-                    <div className="flex-1 space-y-1.5 px-3 pb-3 pt-4">
-                      <h3 className="font-semibold leading-snug text-primary">{facility.name}</h3>
-                      {facility.description && <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{facility.description}</p>}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </Reveal>
-
-        {/* SECTION 4: ACADEMIC & ENROLLMENT STATISTICS */}
-        <Reveal
-          as="section"
-          id="school-calculation"
-          ariaLabelledby="school-calculation-title"
-          className="relative isolate scroll-mt-24 overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#102A78] via-[#0B1E59] to-[#081642] px-5 py-10 text-white shadow-[0_30px_60px_-30px_rgba(16,42,120,0.75)] sm:px-10 sm:py-12"
-        >
-          <div className="lp-dots absolute inset-0 -z-10 opacity-70" aria-hidden="true" />
-          <div className="pointer-events-none absolute -right-24 -top-24 -z-10 size-80 rounded-full bg-[radial-gradient(circle,rgba(46,184,114,0.35),transparent_65%)]" aria-hidden="true" />
-          <div className="pointer-events-none absolute -bottom-32 -left-20 -z-10 size-96 rounded-full bg-[radial-gradient(circle,rgba(0,116,217,0.3),transparent_65%)]" aria-hidden="true" />
-          <RiverWaves
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-12 opacity-80 sm:h-16"
-            fills={['rgba(255,255,255,0.03)', 'rgba(46,184,114,0.10)', 'rgba(255,255,255,0.05)', 'rgba(255,255,255,0.06)']}
-          />
-
-          <div className="grid gap-8 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)] lg:items-center">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#F0D580] ring-1 ring-white/15 sm:text-sm">
-                <span className="size-1.5 rounded-full bg-[#F0D580]" aria-hidden="true" />
-                পরিসংখ্যান
-              </span>
-              <h2 id="school-calculation-title" className="mt-3 text-2xl font-bold leading-snug sm:text-3xl lg:text-[2rem]">
-                বিদ্যালয় এক নজরে
-              </h2>
-              <Link
-                href="/about/students"
-                className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-[#F0D580] underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#F0D580]"
-              >
-                শ্রেণিভিত্তিক শিক্ষার্থী তথ্য
-                <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-
-            <div>
-              {homeLoading ? (
-                <div role="status" aria-label="একাডেমিক পরিসংখ্যান লোড হচ্ছে" className="grid grid-cols-2 gap-4">
-                  {[0, 1].map((index) => (
-                    <div key={index} aria-hidden="true" className="lp-glass-dark space-y-3 rounded-2xl p-5 motion-safe:animate-pulse">
-                      <div className="h-3 w-20 max-w-full rounded bg-white/20" />
-                      <div className="h-8 w-14 rounded bg-white/20" />
-                    </div>
-                  ))}
-                </div>
-              ) : homeError || schoolMetrics.length === 0 ? (
-                <div role={homeError ? 'alert' : undefined} className="text-sm text-white/85">
-                  <p>{homeError ? 'একাডেমিক পরিসংখ্যান লোড করা যায়নি।' : 'একাডেমিক পরিসংখ্যান এখনো প্রকাশিত হয়নি।'}</p>
-                  {homeError && (
-                    <button type="button" onClick={refetchHome} className="mt-2 min-h-10 font-semibold text-[#F0D580] underline underline-offset-4 cursor-pointer">
-                      পুনরায় চেষ্টা করুন
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <dl className={`grid gap-3 sm:gap-4 ${schoolMetrics.length >= 3 ? 'grid-cols-1 min-[420px]:grid-cols-3' : 'grid-cols-2'}`}>
-                  {schoolMetrics.map(({ label, value, icon: Icon }) => (
-                    <div key={label} className="lp-glass-dark flex min-w-0 flex-col rounded-2xl p-4 sm:p-5">
-                      <dt className="flex items-center gap-2 text-xs font-medium leading-snug text-white/80 sm:text-sm">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 ring-1 ring-white/15">
-                          <Icon className="size-4 text-[#F0D580]" aria-hidden="true" />
-                        </span>
-                        <span>{label}</span>
-                      </dt>
-                      <dd className="mt-auto pt-4 text-3xl font-extrabold leading-none tracking-tight tabular-nums sm:text-4xl lg:text-5xl">
-                        {toBanglaDigits(value)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
-            </div>
-          </div>
-        </Reveal>
-
-        {/* SECTION 5: FACULTY & STAFF PREVIEW */}
+        {/* FACULTY & STAFF PREVIEW */}
         {homeLoading || homeError ? (
           <section id="faculty-staff" className="scroll-mt-24 space-y-8">
             <SectionHeading eyebrow="আমাদের মানুষ" title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ" />
@@ -938,7 +827,114 @@ export function HomePage() {
           </section>
         ) : <FacultyStaffPreviewSection teachers={activeTeachers} staff={activeStaff} />}
 
-        {/* SECTION 6: OUR STARS / NOTABLE ALUMNI SLIDER */}
+        {/* UNIFIED NEWS, EVENTS & ACHIEVEMENTS */}
+        <HomeNewsSection
+          news={homeData?.news ?? []}
+          events={homeData?.events ?? []}
+          eventCategories={homeData?.eventCategories ?? []}
+          achievements={homeData?.achievements ?? []}
+          loading={homeLoading}
+          error={homeError}
+          onRetry={refetchHome}
+        />
+
+        {/* UNIFIED WHY STUDY, YOUTUBE SHOWCASE & DIGITAL ATTENDANCE */}
+        <WhyStudyShowcaseSection
+          motto={profile?.motto}
+          videoUrl={showcaseVideo.url}
+          videoTitle={showcaseVideo.title}
+        />
+
+        {/* CAMPUS INFRASTRUCTURE & SCHOOL STATISTICS */}
+        <Reveal as="div" className="overflow-hidden rounded-3xl border border-border bg-surface">
+          <section id="structural-info" aria-labelledby="structural-info-title" className="grid scroll-mt-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+            <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted lg:aspect-auto lg:min-h-80">
+              <img
+                src={CAMPUS_PHOTOS['campus-heritage'].src}
+                alt={CAMPUS_PHOTOS['campus-heritage'].altBn}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 size-full object-cover object-center"
+              />
+            </div>
+
+            <div className="flex min-w-0 flex-col justify-center gap-5 p-5 sm:p-7 lg:p-9">
+              <h2 id="structural-info-title" className="text-2xl font-bold leading-snug tracking-tight text-primary sm:text-3xl">
+                ক্যাম্পাস অবকাঠামো
+              </h2>
+
+              {homeLoading || homeError ? (
+                <HomeSectionState loading={homeLoading} error={homeError} label="ক্যাম্পাস অবকাঠামো"
+                  empty="" retry={refetchHome}
+                  skeleton={<div className="h-20 rounded-xl bg-surface-muted" />} />
+              ) : (
+                <dl className="divide-y divide-border">
+                  {campusMetrics.map(({ label, value, icon: Icon, detail }) => (
+                    <div key={label} className="flex items-center justify-between gap-3 py-2.5">
+                      <dt className="flex min-w-0 items-center gap-2.5 text-base font-medium leading-snug text-foreground">
+                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint-blue text-primary">
+                          <Icon className="size-4" aria-hidden="true" />
+                        </span>
+                        <span>{label}</span>
+                      </dt>
+                      <dd className="shrink-0 text-right text-lg font-bold tabular-nums text-primary">
+                        {value == null ? (
+                          <><span aria-hidden="true" className="text-base text-muted-foreground">—</span><span className="sr-only">তথ্য পাওয়া যায়নি</span></>
+                        ) : (
+                          <>
+                            {toBanglaDigits(value)}
+                            {detail && <span className="ml-1 text-base font-medium text-muted-foreground">{detail}</span>}
+                          </>
+                        )}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              <Link href="/about/facilities" className={sectionActionClass + ' self-start !text-base'}>
+                <span>সব সুবিধা দেখুন</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </section>
+
+          <section id="school-calculation" aria-labelledby="school-calculation-title" className="scroll-mt-24 space-y-4 border-t border-border bg-tint-blue/40 p-5 sm:p-7 lg:px-9 lg:py-7">
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
+              <div>
+                <h2 id="school-calculation-title" className="text-xl font-bold leading-snug text-primary sm:text-2xl">
+                  বিদ্যালয় এক নজরে
+                </h2>
+                {academicYear && <p className="mt-1 text-base text-muted-foreground">শিক্ষাবর্ষ {toBanglaDigits(academicYear)}</p>}
+              </div>
+              <Link href="/about/students" className={sectionActionClass + ' !text-base'}>
+                <span>শ্রেণিভিত্তিক শিক্ষার্থী তথ্য</span>
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Link>
+            </div>
+
+            {homeLoading || homeError || !stats ? (
+              <HomeSectionState loading={homeLoading} error={homeError} label="একাডেমিক পরিসংখ্যান"
+                empty="একাডেমিক পরিসংখ্যান এখনো প্রকাশিত হয়নি।" retry={refetchHome}
+                skeleton={<div className="h-16 rounded-xl bg-surface-muted" />} />
+            ) : (
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-border pt-4 md:flex md:gap-0 md:divide-x md:divide-border">
+                {schoolMetrics.map(({ label, value }) => (
+                  <div key={label} className="flex min-w-0 flex-1 flex-col-reverse justify-end gap-1 md:px-5 md:first:pl-0 md:last:pr-0">
+                    <dt className="text-base leading-snug text-muted-foreground">{label}</dt>
+                    <dd className="text-2xl font-extrabold leading-tight tabular-nums text-primary sm:text-3xl">
+                      {value == null ? (
+                        <><span aria-hidden="true" className="text-base text-muted-foreground">—</span><span className="sr-only">তথ্য পাওয়া যায়নি</span></>
+                      ) : toBanglaDigits(value)}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </section>
+        </Reveal>
+
+        {/* OUR STARS / NOTABLE ALUMNI SLIDER */}
         {starsLoading ? (
           <section id="our-stars" className="space-y-8">
             <SectionHeading eyebrow="কৃতি শিক্ষার্থী ও অ্যালামনাই" title="কৃতি শিক্ষার্থী ও অ্যালামনাই" />
@@ -953,30 +949,11 @@ export function HomePage() {
               empty="" retry={refetchStars} skeleton={null} />
           </section>
         ) : stars?.length ? (
-          <InstitutionStarsSliderSection stars={stars} />
+          <InstitutionStarsSpotlight stars={stars} />
         ) : null}
 
-        {/* SECTION 7: PUBLISHED ADMISSION CAMPAIGN BANNER */}
+        {/* PUBLISHED ADMISSION CAMPAIGN BANNER */}
         {admission && <HomeAdmissionBanner admissionContent={admission} />}
-
-        {/* SECTION 8: CAMPUS LIFE GALLERY */}
-        {!homeLoading && !homeError && (
-          <HomeCampusLifeSection
-            galleries={homeData?.galleries ?? []}
-            galleryMedia={homeData?.galleryMedia ?? []}
-          />
-        )}
-
-        {/* SECTION 9: UNIFIED NEWS, EVENTS & ACHIEVEMENTS */}
-        <HomeNewsSection
-          news={homeData?.news ?? []}
-          events={homeData?.events ?? []}
-          eventCategories={homeData?.eventCategories ?? []}
-          achievements={homeData?.achievements ?? []}
-          loading={homeLoading}
-          error={homeError}
-          onRetry={refetchHome}
-        />
 
         {/* SECTION 10: CONTACT & CAMPUS LOCATION MAP */}
         <div id="contact-location" className="scroll-mt-24">

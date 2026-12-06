@@ -43,7 +43,18 @@ export function buildDefaultAdmissionValues(
   prefillApp?: OnlineAdmissionApplication | null
 ): UnifiedAdmissionFormValues {
   const activeYearId = yearId || db.academicYears.find((y) => y.isActive)?.id || db.academicYears[0]?.id || '';
-  const defaultClassId = prefillApp?.targetClassId || db.classes[0]?.id || '';
+  const activeClasses = db.classes
+    .filter((c) => c.isActive !== false)
+    .sort((a, b) => a.numericValue - b.numericValue);
+  const openClassIds = db.admissionContent?.publicOpenClassIds;
+  const publicEligibleClasses =
+    mode === 'public' && openClassIds?.length
+      ? activeClasses.filter((c) => openClassIds.includes(c.id))
+      : activeClasses;
+  const candidateClasses =
+    publicEligibleClasses.length > 0 ? publicEligibleClasses : activeClasses;
+  const defaultClassId =
+    prefillApp?.targetClassId || candidateClasses[0]?.id || db.classes[0]?.id || '';
   const targetCls = db.classes.find((c) => c.id === defaultClassId);
   const rules = getClassAdmissionRules(targetCls?.numericValue ?? 6);
 

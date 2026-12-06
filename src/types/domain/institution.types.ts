@@ -2,6 +2,11 @@ import { FacilityType, InstitutionContentType } from '../enums';
 
 export interface SchoolProfile {
   publishStudentCount?: boolean;
+  campusLandDecimals?: number | null;
+  campusBuildingCount?: number | null;
+  campusClassroomCount?: number | null;
+  campusLabCount?: number | null;
+  campusMultimediaRoomCount?: number | null;
   id: string;
   name: string;
   nameEn?: string;
@@ -22,6 +27,8 @@ export interface SchoolProfile {
     youtube?: string;
     twitter?: string;
     linkedin?: string;
+    homeVideoUrl?: string;
+    homeVideoTitle?: string;
   } | null;
   createdAt: string;
   updatedAt: string;

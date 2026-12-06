@@ -98,7 +98,8 @@ export function AdmissionStatusPage() {
         applicationNumber: found.applicationNumber,
         submittedAt: found.submittedAt,
         admissionTestRoll: found.admissionTestRoll,
-        admissionTestDate: found.admissionTestDate,
+        admissionTestDate:
+          found.admissionTestDate ?? db.admissionContent?.admissionTestDate ?? undefined,
       }
     : null;
   const foundClass = found ? db.classes.find((c) => c.id === found.targetClassId) : undefined;
@@ -116,7 +117,13 @@ export function AdmissionStatusPage() {
         : {
             kind: 'ADMIT_CARD',
             school: schoolProfile,
-            application: found,
+            application: {
+              ...found,
+              admissionTestDate:
+                found.admissionTestDate ??
+                db.admissionContent?.admissionTestDate ??
+                undefined,
+            },
             targetClassName: foundClass?.nameBn ?? '',
             groupName: foundGroup ? (foundGroup.nameBn) : null,
           };
@@ -312,7 +319,13 @@ export function AdmissionStatusPage() {
             ) : (
               <PrintableAdmissionAdmitCard
                 school={schoolProfile}
-                application={found}
+                application={{
+                  ...found,
+                  admissionTestDate:
+                    found.admissionTestDate ??
+                    db.admissionContent?.admissionTestDate ??
+                    undefined,
+                }}
                 targetClassName={foundClass?.nameBn ?? ''}
                 groupName={foundGroup ? (foundGroup.nameBn) : null}
               />
