@@ -118,10 +118,14 @@ export function PrintableBlankAdmissionForm({
       ? academicGroups.map((g) => g.nameBn || g.name)
       : DEFAULT_GROUPS;
 
-  const classOptionalSubjects = optionalSubjects
-    .filter((cs) => cs.classId === selectedClass.id && cs.subject)
-    .map((cs) => cs.subject?.nameBn || cs.subject?.name || '')
-    .filter(Boolean);
+  const classOptionalSubjects = Array.from(
+    new Set(
+      optionalSubjects
+        .filter((cs) => cs.classId === selectedClass.id && cs.subject)
+        .map((cs) => cs.subject?.nameBn || cs.subject?.name || '')
+        .filter(Boolean)
+    )
+  );
 
   const optionalLabels =
     classOptionalSubjects.length > 0

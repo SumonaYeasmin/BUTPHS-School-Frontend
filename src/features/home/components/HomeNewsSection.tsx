@@ -2,14 +2,12 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { motion } from 'motion/react';
-import { ArrowRight, Award, Calendar, ChevronRight } from 'lucide-react';
+import { ArrowRight, Award, Calendar, ChevronRight, Newspaper } from 'lucide-react';
 import type { Achievement, Event, EventCategory, News } from '@/src/types/entities';
 import { formatDateLong } from '@/src/lib/formatters';
 import { getNewsPhoto } from '@/src/components/shared/Feedback';
 import { formatBanglaCalendarTile } from '@/src/utils/butphs-notice-utils';
-
-const EASE_OUT = [0.22, 1, 0.36, 1] as const;
+import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 
 interface HomeNewsSectionProps {
   news: News[];
@@ -20,6 +18,8 @@ interface HomeNewsSectionProps {
   error?: boolean;
   onRetry?: () => void;
 }
+
+const sidePanelClass = 'lp-glass rounded-3xl p-5 sm:p-6 space-y-3';
 
 export function HomeNewsSection({
   news,
@@ -84,18 +84,21 @@ export function HomeNewsSection({
         id="news-events"
         aria-label="সংবাদ ও সাম্প্রতিক অনুষ্ঠান লোড হচ্ছে"
         aria-busy="true"
-        className="space-y-5"
+        className="space-y-8"
       >
-        <div className="h-8 w-64 rounded-lg bg-surface-muted animate-pulse" />
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-pulse">
-          <div className="lg:col-span-7 space-y-4">
-            <div className="h-52 rounded-2xl bg-surface-muted" />
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="h-48 rounded-2xl bg-surface-muted" />
-              <div className="h-48 rounded-2xl bg-surface-muted" />
+        <div className="space-y-3 animate-pulse">
+          <div className="h-6 w-28 rounded-full bg-surface-muted" />
+          <div className="h-8 w-72 max-w-full rounded-lg bg-surface-muted" />
+        </div>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 animate-pulse">
+          <div className="space-y-5 lg:col-span-7">
+            <div className="h-60 rounded-3xl bg-surface-muted" />
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+              <div className="h-56 rounded-3xl bg-surface-muted" />
+              <div className="h-56 rounded-3xl bg-surface-muted" />
             </div>
           </div>
-          <div className="lg:col-span-5 h-96 rounded-2xl bg-surface-muted" />
+          <div className="h-[30rem] rounded-3xl bg-surface-muted lg:col-span-5" />
         </div>
       </section>
     );
@@ -106,16 +109,16 @@ export function HomeNewsSection({
       <section id="news-events" className="scroll-mt-24">
         <div
           role="alert"
-          className="rounded-2xl border border-border bg-surface p-5 text-sm text-muted-foreground"
+          className="lp-glass rounded-3xl p-6 text-sm text-muted-foreground"
         >
-          <p>{'সংবাদ ও অনুষ্ঠানের তথ্য লোড করা যায়নি।'}</p>
+          <p>{'সংবাদ ও অনুষ্ঠানের তথ্য লোড করা যায়নি।'}</p>
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
-              className="mt-2 font-semibold text-primary underline cursor-pointer"
+              className="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-4 font-semibold text-primary-foreground transition-colors hover:bg-primary/90 cursor-pointer"
             >
-              {'পুনরায় চেষ্টা করুন'}
+              {'পুনরায় চেষ্টা করুন'}
             </button>
           )}
         </div>
@@ -139,90 +142,80 @@ export function HomeNewsSection({
   const secondaryNews = publishedNews.slice(1, 3);
 
   return (
-    <motion.section
+    <Reveal
+      as="section"
       id="news-events"
-      initial={{ opacity: 0, y: 18 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.08 }}
-      transition={{ duration: 0.45, ease: EASE_OUT }}
-      className="scroll-mt-24 space-y-5"
+      ariaLabelledby="news-events-title"
+      className="scroll-mt-24 space-y-8"
     >
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border pb-3">
-        <h2 className="text-2xl sm:text-3xl font-bold text-primary leading-snug">
-          {sectionTitle}
-        </h2>
+      <SectionHeading
+        id="news-events-title"
+        eyebrow={'খবরাখবর'}
+        title={sectionTitle}
+        action={
+          <>
+            {hasNews && (
+              <Link href="/news" className={sectionActionClass}>
+                <span>{'সব সংবাদ'}</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
+            {hasEvents && (
+              <Link href="/events" className={sectionActionClass}>
+                <span>{'সব অনুষ্ঠান'}</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
+            {hasAchievements && (
+              <Link href="/achievements" className={sectionActionClass}>
+                <span>{'সব অর্জন'}</span>
+                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+              </Link>
+            )}
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-4 text-sm font-semibold">
-          {hasNews && (
-            <Link
-              href="/news"
-              className="inline-flex items-center gap-1 text-primary hover:text-secondary transition-colors whitespace-nowrap"
-            >
-              <span>{'সব সংবাদ'}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-          )}
-          {hasEvents && (
-            <Link
-              href="/events"
-              className="inline-flex items-center gap-1 text-secondary hover:underline whitespace-nowrap"
-            >
-              <span>{'সব অনুষ্ঠান'}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-          )}
-          {hasAchievements && (
-            <Link
-              href="/achievements"
-              className="inline-flex items-center gap-1 text-secondary hover:underline whitespace-nowrap"
-            >
-              <span>{'সব অর্জন'}</span>
-              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {hasNews && leadNews && (
           <div
-            className={`${hasSideColumn ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-4 min-w-0`}
+            className={`${hasSideColumn ? 'lg:col-span-7' : 'lg:col-span-12'} min-w-0 space-y-5`}
           >
             {/* Lead Featured News Card */}
             <Link
               href={`/news/${leadNews.id}`}
-              className="group block bg-surface border border-border rounded-2xl overflow-hidden hover:border-primary/45 transition-all shadow-xs"
+              className="lp-glass group block overflow-hidden rounded-3xl transition-shadow hover:shadow-[0_24px_50px_-28px_rgba(16,42,120,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <div className="grid grid-cols-1 sm:grid-cols-12">
-                <div className="sm:col-span-5 relative aspect-[16/10] sm:aspect-auto sm:min-h-[210px] overflow-hidden bg-surface-muted">
+                <div className="relative aspect-[16/10] overflow-hidden bg-surface-muted sm:col-span-5 sm:aspect-auto sm:min-h-[240px]">
                   <img
                     src={getNewsPhoto(leadNews.image, leadNews.id)}
                     alt={leadNews.title}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
+                  <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-[#081642]/55 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur-md">
+                    <Newspaper className="size-3.5" aria-hidden="true" />
+                    {'সাম্প্রতিক সংবাদ'}
+                  </span>
                 </div>
-                <div className="sm:col-span-7 p-5 flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                      <span className="px-2 py-0.5 rounded-full bg-[#102A78]/10 text-[#102A78] border border-[#102A78]/15">
-                        {'সাম্প্রতিক সংবাদ'}
-                      </span>
-                      <span className="text-muted-foreground tabular-nums">
-                        {formatDateLong(leadNews.publishedAt ?? leadNews.createdAt, 'bn')}
-                      </span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                <div className="flex flex-col justify-between gap-4 p-5 sm:col-span-7 sm:p-6">
+                  <div className="space-y-2.5">
+                    <p className="flex items-center gap-1.5 text-xs font-semibold text-secondary tabular-nums">
+                      <Calendar className="size-3.5" aria-hidden="true" />
+                      {formatDateLong(leadNews.publishedAt ?? leadNews.createdAt, 'bn')}
+                    </p>
+                    <h3 className="text-lg font-bold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-xl">
                       {leadNews.title}
                     </h3>
-                    <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
+                    <p className="text-sm leading-relaxed text-muted-foreground line-clamp-3">
                       {leadNews.description}
                     </p>
                   </div>
                   <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary">
                     <span>{'সম্পূর্ণ সংবাদ পড়ুন'}</span>
-                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                   </span>
                 </div>
               </div>
@@ -230,12 +223,12 @@ export function HomeNewsSection({
 
             {/* Secondary Compact News Row */}
             {secondaryNews.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
                 {secondaryNews.map((item) => (
                   <Link
                     key={item.id}
                     href={`/news/${item.id}`}
-                    className="group bg-surface border border-border rounded-2xl overflow-hidden flex flex-col justify-between hover:border-primary/45 transition-all shadow-xs"
+                    className="lp-glass group flex flex-col justify-between overflow-hidden rounded-3xl transition-shadow hover:shadow-[0_24px_50px_-28px_rgba(16,42,120,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <div>
                       <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted">
@@ -244,24 +237,24 @@ export function HomeNewsSection({
                           alt={item.title}
                           loading="lazy"
                           referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                         />
                       </div>
-                      <div className="p-4 space-y-1.5">
-                        <p className="text-xs font-semibold text-primary tabular-nums">
+                      <div className="space-y-1.5 p-4 sm:p-5">
+                        <p className="text-xs font-semibold text-secondary tabular-nums">
                           {formatDateLong(item.publishedAt ?? item.createdAt, 'bn')}
                         </p>
-                        <h3 className="text-base font-bold text-foreground group-hover:text-primary transition-colors leading-snug line-clamp-2">
+                        <h3 className="text-base font-bold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary">
                           {item.title}
                         </h3>
-                        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-2">
+                        <p className="text-sm leading-relaxed text-muted-foreground line-clamp-2">
                           {item.description}
                         </p>
                       </div>
                     </div>
-                    <div className="px-4 py-2.5 border-t border-border/60 flex items-center justify-between text-sm font-semibold text-primary">
+                    <div className="flex items-center justify-between border-t border-border/60 px-4 py-3 text-sm font-semibold text-primary sm:px-5">
                       <span>{'বিস্তারিত পড়ুন'}</span>
-                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                      <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </div>
                   </Link>
                 ))}
@@ -272,43 +265,45 @@ export function HomeNewsSection({
 
         {hasSideColumn && (
           <div
-            className={`${hasNews ? 'lg:col-span-5' : 'lg:col-span-12'} space-y-4 min-w-0`}
+            className={`${hasNews ? 'lg:col-span-5' : 'lg:col-span-12'} min-w-0 space-y-5`}
           >
             {hasEvents && (
-              <div className="bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
-                  <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-primary">
+              <div className={sidePanelClass}>
+                <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-school-green to-school-green-light text-white shadow-sm" aria-hidden="true">
+                      <Calendar className="size-4" />
+                    </span>
+                    <h3 className="text-base font-bold text-primary sm:text-lg">
                       {'সাম্প্রতিক অনুষ্ঠান'}
                     </h3>
                   </div>
                   <Link
                     href="/events"
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-secondary hover:underline underline-offset-4"
                   >
                     <span>{'সব দেখুন'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </div>
 
-                <ul className="divide-y divide-border">
+                <ul className="space-y-1.5">
                   {publishedEvents.map((item) => {
                     const tile = formatBanglaCalendarTile(item.startDate);
                     const categoryLabel =
                       item.category?.name || categoryNameById.get(item.categoryId);
 
                     return (
-                      <li key={item.id} className="py-3 first:pt-1 last:pb-1">
+                      <li key={item.id}>
                         <Link
                           href={`/events/${item.id}`}
-                          className="group flex items-start gap-3"
+                          className="group -mx-2 flex items-start gap-3 rounded-2xl p-2 transition-colors hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                         >
-                          <div className="min-w-[60px] px-2 py-1.5 shrink-0 text-center rounded-xl bg-surface-muted border border-border">
-                            <span className="block text-base font-bold text-primary tabular-nums leading-none">
+                          <div className="min-w-[60px] shrink-0 rounded-2xl bg-gradient-to-b from-primary to-[#1B3FA0] px-2 py-2 text-center text-white shadow-sm">
+                            <span className="block text-lg font-bold leading-none tabular-nums">
                               {tile.dayBn}
                             </span>
-                            <span className="block text-xs font-medium text-secondary mt-1 truncate">
+                            <span className="mt-1 block truncate text-xs font-medium text-white/80">
                               {tile.monthBn}
                             </span>
                           </div>
@@ -318,7 +313,7 @@ export function HomeNewsSection({
                                 {categoryLabel}
                               </span>
                             )}
-                            <h4 className="text-sm sm:text-base font-semibold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
+                            <h4 className="text-sm font-semibold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-base">
                               {item.title}
                             </h4>
                             {item.description && (
@@ -328,7 +323,7 @@ export function HomeNewsSection({
                             )}
                           </div>
                           <ChevronRight
-                            className="w-4 h-4 shrink-0 mt-1 text-muted-foreground group-hover:text-secondary group-hover:translate-x-0.5 transition-all"
+                            className="mt-1 size-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-secondary"
                             aria-hidden="true"
                           />
                         </Link>
@@ -340,32 +335,34 @@ export function HomeNewsSection({
             )}
 
             {hasAchievements && (
-              <div className="bg-surface border border-border rounded-2xl p-5 space-y-3 shadow-xs">
-                <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-border">
-                  <div className="flex items-center gap-2">
-                    <Award className="w-4 h-4 text-secondary shrink-0" aria-hidden="true" />
-                    <h3 className="text-base font-bold text-primary">
+              <div className={sidePanelClass}>
+                <div className="flex items-center justify-between gap-2 border-b border-border/70 pb-3">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-[#C4A449] to-[#E0C26A] text-[#3B2A00] shadow-sm" aria-hidden="true">
+                      <Award className="size-4" />
+                    </span>
+                    <h3 className="text-base font-bold text-primary sm:text-lg">
                       {'প্রাতিষ্ঠানিক অর্জন'}
                     </h3>
                   </div>
                   <Link
                     href="/achievements"
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-secondary hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-1 whitespace-nowrap text-sm font-semibold text-secondary hover:underline underline-offset-4"
                   >
                     <span>{'সব দেখুন'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                    <ArrowRight className="size-3.5" aria-hidden="true" />
                   </Link>
                 </div>
 
-                <ul className="divide-y divide-border">
+                <ul className="space-y-1.5">
                   {publishedAchievements.map((item) => (
-                    <li key={item.id} className="py-2.5 first:pt-1 last:pb-1">
+                    <li key={item.id}>
                       <Link
                         href="/achievements"
-                        className="group flex items-start justify-between gap-3"
+                        className="group -mx-2 flex items-start justify-between gap-3 rounded-2xl p-2 transition-colors hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <h4 className="text-sm sm:text-base font-semibold text-primary group-hover:text-secondary transition-colors leading-snug line-clamp-2">
+                          <h4 className="text-sm font-semibold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-base">
                             {item.title}
                           </h4>
                           {(item.achievedAt || item.description) && (
@@ -377,7 +374,7 @@ export function HomeNewsSection({
                           )}
                         </div>
                         <ChevronRight
-                          className="w-4 h-4 shrink-0 mt-0.5 text-muted-foreground group-hover:text-secondary group-hover:translate-x-0.5 transition-all"
+                          className="mt-0.5 size-4 shrink-0 text-muted-foreground transition-all group-hover:translate-x-0.5 group-hover:text-secondary"
                           aria-hidden="true"
                         />
                       </Link>
@@ -389,6 +386,6 @@ export function HomeNewsSection({
           </div>
         )}
       </div>
-    </motion.section>
+    </Reveal>
   );
 }

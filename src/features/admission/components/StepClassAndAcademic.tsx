@@ -49,13 +49,16 @@ export function StepClassAndAcademic({
   const academicYearId = watch('academicYearId');
   const prevExamGpa = watch('prevExamGpa');
 
-  const openClassIds = db.admissionContent?.publicOpenClassIds;
-  const availableClasses = db.classes
+  const activeClasses = db.classes
     .filter((c) => c.isActive)
-    .filter((c) =>
-      mode === 'admin' || !openClassIds?.length ? true : openClassIds.includes(c.id)
-    )
     .sort((a, b) => a.numericValue - b.numericValue);
+  const openClassIds = db.admissionContent?.publicOpenClassIds;
+  const filteredOpenClasses =
+    mode === 'admin' || !openClassIds?.length
+      ? activeClasses
+      : activeClasses.filter((c) => openClassIds.includes(c.id));
+  const availableClasses =
+    filteredOpenClasses.length > 0 ? filteredOpenClasses : activeClasses;
 
   const selectedClass =
     db.classes.find((c) => c.id === targetClassId) ?? availableClasses[0];
