@@ -25,15 +25,8 @@ import {
 import { Button, Card, FormField, Input, Select } from '@/src/components/ui/primitives';
 import { formatNumber } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
+import { localToday } from '@/src/lib/schoolDay';
 import { AttendanceMethod, AttendanceStatus } from '@/src/types/enums';
-
-function getTodayDateString(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, '0');
-  const d = String(now.getDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
 
 export function TeacherAttendancePage() {
   const auth = useAppSelector((s) => s.auth);
@@ -55,7 +48,7 @@ export function TeacherAttendancePage() {
   const staffId = meData?.staff?.id || auth.user?.staffId || myAssignments[0]?.staffId || '';
 
   const [selectedSectionId, setSelectedSectionId] = useState('');
-  const [date, setDate] = useState<string>(getTodayDateString);
+  const [date, setDate] = useState<string>(localToday);
   const [draftStatuses, setDraftStatuses] = useState<Record<string, AttendanceStatus>>({});
 
   const classMap = useMemo(() => {
@@ -133,15 +126,19 @@ export function TeacherAttendancePage() {
     isLoading: loadingDaily,
     isFetching: fetchingDaily,
     isError: errorDaily,
+    refetch: refetchDaily,
   } = useGetDailyAttendanceQuery(
     {
       academicYearId,
       date,
       classId: activeClassId || undefined,
       sectionId: activeSectionId || undefined,
-      limit: 100,
+      limit: 500,
     },
-    { skip: !academicYearId || !activeSectionId || !date }
+    {
+      skip: !academicYearId || !activeSectionId || !date,
+      refetchOnMountOrArgChange: true,
+    }
   );
 
   const isRfidPrimary = useMemo(() => {
@@ -177,23 +174,43 @@ export function TeacherAttendancePage() {
 
   const handleSave = async () => {
     if (!academicYearId || students.length === 0) return;
+
+    const entriesToSave = students
+      .filter(
+        (s) =>
+          s.studentEnrollmentId in draftStatuses || !s.attendance
+      )
+      .map((s) => ({
+        studentEnrollmentId: s.studentEnrollmentId,
+        status: getStatus(s),
+        method: AttendanceMethod.MANUAL,
+      }));
+
+    if (entriesToSave.length === 0) {
+      toast.info('সংরক্ষণের জন্য কোনো নতুন বা পরিবর্তিত হাজিরা নেই।');
+      return;
+    }
+
     try {
       const res = await saveBatch({
         date,
         academicYearId,
-        entries: students.map((s) => ({
-          studentEnrollmentId: s.studentEnrollmentId,
-          status: getStatus(s),
-          method: isRfidPrimary ? AttendanceMethod.RFID : AttendanceMethod.MANUAL,
-        })),
+        entries: entriesToSave,
       }).unwrap();
+      await refetchDaily();
       setDraftStatuses({});
       toast.success(
         `${formatNumber(res.saved, 'bn')} জন শিক্ষার্থীর হাজিরা সংরক্ষিত হয়েছে। অনুপস্থিত SMS কিউ: ${formatNumber(res.smsQueued, 'bn')}`
       );
-    } catch (err: any) {
-      const msg = err?.data?.message;
-      toast.error(Array.isArray(msg) ? msg.join(', ') : msg || 'হাজিরা সংরক্ষণ করা যায়নি');
+    } catch (err: unknown) {
+      const e = err as {
+        data?: { message?: string | string[] };
+        message?: string;
+      };
+      const msg = e?.data?.message ?? e?.message;
+      toast.error(
+        Array.isArray(msg) ? msg.join(', ') : msg || 'হাজিরা সংরক্ষণ করা যায়নি'
+      );
     }
   };
 
