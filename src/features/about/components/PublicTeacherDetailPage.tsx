@@ -41,7 +41,7 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
-import { isDemoSeedTeacher, StaffPortrait } from './PublicTeachersListPage';
+import { StaffPortrait } from './PublicTeachersListPage';
 
 export function PublicTeacherDetailPage({
   mode = 'teachers',
@@ -62,7 +62,7 @@ export function PublicTeacherDetailPage({
     data: teacherList,
     isError: listError,
     refetch: refetchList,
-  } = useGetPublicWebsiteTeachersQuery();
+  } = useGetPublicWebsiteTeachersQuery(isStaffMode ? 'STAFF' : 'TEACHER');
   const {
     data: layout,
     isError: layoutError,
@@ -103,7 +103,7 @@ export function PublicTeacherDetailPage({
   const schoolName = layout?.schoolProfile?.name ?? '';
   const otherTeachers = (teacherList?.teachers ?? [])
     .filter((s) => {
-      if (isDemoSeedTeacher(s) || s.id === teacher.id) return false;
+      if (s.id === teacher.id) return false;
       return isStaffMode
         ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
         : s.staffType === StaffType.TEACHER;

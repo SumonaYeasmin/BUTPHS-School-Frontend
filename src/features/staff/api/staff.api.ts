@@ -24,10 +24,14 @@ export interface StaffProfileData extends Staff {
 
 export interface StaffWorkspace {
   departments: Pick<Department, 'id' | 'name' | 'status'>[];
-  staffStructures: Pick<
+  staffStructures: (Pick<
     StaffStructure,
     'id' | 'designation' | 'staffType' | 'departmentId' | 'isActive'
-  >[];
+  > & {
+    totalPositions?: number;
+    filledPositions?: number;
+    vacantPositions?: number;
+  })[];
 }
 
 export interface StaffPaginationMeta {

@@ -117,6 +117,16 @@ export const staffCreateSchema = z.object({
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
+  departmentId: z.string().optional().default(''),
+  staffStructureId: z.string().optional().default(''),
+  displayOrder: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 0), {
+      message: 'প্রদর্শন ক্রম ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে',
+    }),
   employmentType: z.nativeEnum(EmploymentType, {
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),
@@ -217,6 +227,16 @@ export const staffEditSchema = z.object({
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
+  departmentId: z.string().optional().default(''),
+  staffStructureId: z.string().optional().default(''),
+  displayOrder: z
+    .string()
+    .trim()
+    .optional()
+    .default('')
+    .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 0), {
+      message: 'প্রদর্শন ক্রম ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে',
+    }),
   employmentType: z.nativeEnum(EmploymentType, {
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),

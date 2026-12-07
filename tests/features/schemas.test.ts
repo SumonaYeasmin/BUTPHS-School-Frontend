@@ -201,5 +201,59 @@ test('Feature runtime validation schemas', async (t) => {
       permanentAddress: '',
     });
     assert.equal(legacyEdit.success, true);
+
+    const withOrgLinks = staffEditSchema.safeParse({
+      employeeId: 'T-2026-0005',
+      name: 'Sujan Das',
+      designation: 'Assistant Teacher',
+      qualification: 'M.Sc, B.Ed',
+      staffType: StaffType.TEACHER,
+      departmentId: 'dept-1',
+      staffStructureId: 'struct-1',
+      displayOrder: '3',
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '',
+      email: '',
+      emergencyContact: '',
+      nid: '',
+      gender: '',
+      religion: '',
+      bloodGroup: '',
+      dateOfBirth: '',
+      fatherName: '',
+      motherName: '',
+      presentAddress: '',
+      permanentAddress: '',
+    });
+    assert.equal(withOrgLinks.success, true);
+
+    const badDisplayOrder = staffEditSchema.safeParse({
+      employeeId: '',
+      name: 'Sujan Das',
+      designation: 'Assistant Teacher',
+      qualification: '',
+      staffType: StaffType.TEACHER,
+      displayOrder: '-2',
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '',
+      email: '',
+      emergencyContact: '',
+      nid: '',
+      gender: '',
+      religion: '',
+      bloodGroup: '',
+      dateOfBirth: '',
+      fatherName: '',
+      motherName: '',
+      presentAddress: '',
+      permanentAddress: '',
+    });
+    assert.equal(badDisplayOrder.success, false);
   });
 });

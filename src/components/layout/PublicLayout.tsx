@@ -22,7 +22,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { data: teacherData } = useGetPublicWebsiteTeachersQuery(undefined, { skip: !searchOpen });
+  const { data: teacherData } = useGetPublicWebsiteTeachersQuery('ALL', { skip: !searchOpen });
   const { data: noticePage, isError: noticesError, refetch: refetchNotices } = useGetPublicNoticesQuery({ limit: 20 }, { skip: isHome && !searchOpen });
   const publicNotices = noticePage?.items;
 
