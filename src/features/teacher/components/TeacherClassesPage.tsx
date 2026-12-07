@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowUpRight,
   Award,
   BookOpen,
   ClipboardCheck,
@@ -466,25 +465,16 @@ export function TeacherClassesPage() {
               </div>
 
               {/* Action Footer */}
-              <div className="flex items-center gap-2 pt-3 border-t border-border">
-                <Link
-                  href={`/teacher/classes/${group.sectionId}`}
-                  className="flex-1"
-                >
-                  <Button variant="primary" size="sm" className="w-full">
-                    {'শাখা বিস্তারিত'}
-                    <ArrowUpRight className="w-3.5 h-3.5" />
-                  </Button>
-                </Link>
-                <Link href="/teacher/attendance">
-                  <Button variant="outline" size="sm" title="হাজিরা গ্রহণ">
+              <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-border">
+                <Link href="/teacher/attendance" className="flex-1">
+                  <Button variant="outline" size="sm" className="w-full" title="হাজিরা গ্রহণ">
                     <ClipboardCheck className="w-3.5 h-3.5" />
                     {'হাজিরা'}
                   </Button>
                 </Link>
                 {group.canEnterAnyMarks && (
-                  <Link href="/teacher/marks-entry">
-                    <Button variant="outline" size="sm" title="নম্বর এন্ট্রি">
+                  <Link href="/teacher/marks-entry" className="flex-1">
+                    <Button variant="primary" size="sm" className="w-full" title="নম্বর এন্ট্রি">
                       <FileEdit className="w-3.5 h-3.5" />
                       {'নম্বর'}
                     </Button>

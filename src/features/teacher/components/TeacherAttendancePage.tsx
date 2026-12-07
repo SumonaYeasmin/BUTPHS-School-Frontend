@@ -39,14 +39,20 @@ export function TeacherAttendancePage() {
   const auth = useAppSelector((s) => s.auth);
   const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
   const { data: currentYear, isLoading: loadingYear } = useGetCurrentAcademicYearQuery();
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const academicYearId = currentYear?.id ?? '';
+
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
-  const { data: classTeachers = [] } = useGetClassTeachersQuery();
+  const { data: classTeachers = [] } = useGetClassTeachersQuery(
+    academicYearId ? { academicYearId } : undefined
+  );
   const [saveBatch, { isLoading: saving }] = useSaveAttendanceBatchMutation();
 
   const staffId = meData?.staff?.id || auth.user?.staffId || myAssignments[0]?.staffId || '';
-  const academicYearId = currentYear?.id ?? '';
 
   const [selectedSectionId, setSelectedSectionId] = useState('');
   const [date, setDate] = useState<string>(getTodayDateString);
@@ -66,13 +72,14 @@ export function TeacherAttendancePage() {
 
     for (const a of myAssignments) {
       if (!a.isActive || !a.sectionId) continue;
+      if (academicYearId && a.academicYearId !== academicYearId) continue;
       if (!map.has(a.sectionId)) {
         const clsMeta = classMap.get(a.classId);
         map.set(a.sectionId, {
           sectionId: a.sectionId,
           sectionName: a.section?.name ?? '—',
           classId: a.classId,
-          className: clsMeta?.nameBn || a.schoolClass?.name || 'শ্রেণি',
+          className: clsMeta?.nameBn || a.schoolClass?.nameBn || a.schoolClass?.name || 'শ্রেণি',
           numericValue: clsMeta?.numericValue ?? a.schoolClass?.numericValue ?? 99,
         });
       }
@@ -80,6 +87,7 @@ export function TeacherAttendancePage() {
 
     for (const ct of classTeachers) {
       if (ct.staffId !== staffId) continue;
+      if (academicYearId && ct.academicYearId !== academicYearId) continue;
       const secId = ct.section?.id ?? ct.sectionId;
       if (!secId || map.has(secId)) continue;
       const clsId = ct.section?.classId ?? '';
@@ -88,7 +96,11 @@ export function TeacherAttendancePage() {
         sectionId: secId,
         sectionName: ct.section?.name ?? '—',
         classId: clsId,
-        className: clsMeta?.nameBn || ct.section?.schoolClass?.name || 'শ্রেণি',
+        className:
+          clsMeta?.nameBn ||
+          ct.section?.schoolClass?.nameBn ||
+          ct.section?.schoolClass?.name ||
+          'শ্রেণি',
         numericValue: clsMeta?.numericValue ?? ct.section?.schoolClass?.numericValue ?? 99,
       });
     }
@@ -97,7 +109,7 @@ export function TeacherAttendancePage() {
       if (a.numericValue !== b.numericValue) return a.numericValue - b.numericValue;
       return a.sectionName.localeCompare(b.sectionName);
     });
-  }, [myAssignments, classTeachers, staffId, classMap]);
+  }, [myAssignments, classTeachers, staffId, academicYearId, classMap]);
 
   const activeSection = useMemo(() => {
     if (mySections.length === 0) return null;
@@ -120,6 +132,7 @@ export function TeacherAttendancePage() {
     data: dailyData,
     isLoading: loadingDaily,
     isFetching: fetchingDaily,
+    isError: errorDaily,
   } = useGetDailyAttendanceQuery(
     {
       academicYearId,
@@ -188,6 +201,15 @@ export function TeacherAttendancePage() {
     return <LoadingSkeleton />;
   }
 
+  if (errorAssignments) {
+    return (
+      <EmptyState
+        title={'হাজিরার তথ্য লোড করা যায়নি'}
+        description={'সার্ভার থেকে আপনার নির্ধারিত শাখার তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে রিফ্রেশ করুন।'}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -202,68 +224,7 @@ export function TeacherAttendancePage() {
         />
       ) : (
         <>
-          <Card className="p-4 flex flex-wrap items-end gap-4">
-            <div className="w-64">
-              <FormField label={'শাখা নির্বাচন'}>
-                <Select
-                  id="teacher-attendance-section"
-                  name="sectionId"
-                  aria-label="শাখা নির্বাচন"
-                  value={activeSectionId}
-                  onChange={(e) => {
-                    setSelectedSectionId(e.target.value);
-                    setDraftStatuses({});
-                  }}
-                >
-                  {mySections.map((sec) => (
-                    <option key={sec.sectionId} value={sec.sectionId}>
-                      {sec.className} ({sec.sectionName})
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            </div>
-            <div className="w-48">
-              <FormField label={'তারিখ'}>
-                <Input
-                  id="teacher-attendance-date"
-                  name="date"
-                  type="date"
-                  value={date}
-                  onChange={(e) => {
-                    setDate(e.target.value);
-                    setDraftStatuses({});
-                  }}
-                />
-              </FormField>
-            </div>
-            <div className="flex-1 flex flex-wrap justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={students.length === 0}
-                onClick={() => {
-                  const all: Record<string, AttendanceStatus> = {};
-                  students.forEach((s) => {
-                    all[s.studentEnrollmentId] = AttendanceStatus.PRESENT;
-                  });
-                  setDraftStatuses(all);
-                }}
-              >
-                {'সবাইকে উপস্থিত করুন'}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={saving || students.length === 0}
-                onClick={handleSave}
-              >
-                <Save className="w-4 h-4" />
-                {saving ? 'সংরক্ষণ হচ্ছে...' : 'হাজিরা সংরক্ষণ'}
-              </Button>
-            </div>
-          </Card>
-
+          {/* 4 Summary Cards First */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <StatCard
               label={'মোট শিক্ষার্থী'}
@@ -308,74 +269,136 @@ export function TeacherAttendancePage() {
             </div>
           )}
 
-          {loadingDaily || fetchingDaily ? (
-            <LoadingSkeleton />
-          ) : students.length === 0 ? (
-            <EmptyState
-              title={'এই শাখায় কোনো সক্রিয় শিক্ষার্থী নেই'}
-              description={'নির্বাচিত শাখায় চলমান শিক্ষাবর্ষের কোনো ভর্তি করা শিক্ষার্থী পাওয়া যায়নি।'}
-            />
-          ) : (
-            <Card className="overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-base">
-                  <thead className="bg-muted/40 text-sm text-muted-foreground border-b border-border">
-                    <tr>
-                      <th className="px-4 py-3 text-left">{'রোল'}</th>
-                      <th className="px-4 py-3 text-left">{'শিক্ষার্থী'}</th>
-                      <th className="px-4 py-3 text-left">{'হাজিরার অবস্থা'}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border tabular-nums">
-                    {students.map((stu) => {
-                      const status = getStatus(stu);
-                      return (
-                        <tr key={stu.studentEnrollmentId} className="hover:bg-muted/20">
-                          <td className="px-4 py-3 font-bold">
-                            {formatNumber(stu.roll, 'bn')}
-                          </td>
-                          <td className="px-4 py-3">
-                            <p className="font-medium">{stu.nameBn || stu.nameEn}</p>
-                            <p className="text-xs text-muted-foreground font-mono">
-                              {stu.studentCode}
-                            </p>
-                          </td>
-                          <td className="px-4 py-3">
-                            <div className="flex flex-wrap gap-1.5">
-                              {[
-                                AttendanceStatus.PRESENT,
-                                AttendanceStatus.ABSENT,
-                                AttendanceStatus.LATE,
-                                AttendanceStatus.LEAVE,
-                              ].map((st) => (
-                                <button
-                                  key={st}
-                                  type="button"
-                                  onClick={() =>
-                                    setDraftStatuses((prev) => ({
-                                      ...prev,
-                                      [stu.studentEnrollmentId]: st,
-                                    }))
-                                  }
-                                  className={`px-2.5 py-1 rounded text-sm font-medium border cursor-pointer transition-colors ${
-                                    status === st
-                                      ? 'bg-primary text-primary-foreground border-primary'
-                                      : 'bg-background border-border hover:bg-muted/50'
-                                  }`}
-                                >
-                                  {ENUM_LABELS.AttendanceStatus[st]?.bn ?? st}
-                                </button>
-                              ))}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Left Sticky Control Sidebar */}
+            <Card className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-6 p-5 space-y-4">
+              <FormField label={'শ্রেণি ও শাখা নির্বাচন করুন'}>
+                <Select
+                  id="teacher-attendance-section"
+                  name="sectionId"
+                  aria-label="শ্রেণি ও শাখা নির্বাচন করুন"
+                  value={activeSectionId}
+                  onChange={(e) => {
+                    setSelectedSectionId(e.target.value);
+                    setDraftStatuses({});
+                  }}
+                >
+                  {mySections.map((sec) => (
+                    <option key={sec.sectionId} value={sec.sectionId}>
+                      {sec.className} ({sec.sectionName})
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+
+              <FormField label={'তারিখ'}>
+                <Input
+                  id="teacher-attendance-date"
+                  name="date"
+                  type="date"
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setDraftStatuses({});
+                  }}
+                />
+              </FormField>
+
+              <div className="pt-2">
+                <Button
+                  variant="primary"
+                  size="md"
+                  className="w-full"
+                  disabled={saving || students.length === 0}
+                  onClick={handleSave}
+                >
+                  <Save className="w-4 h-4" />
+                  {saving ? 'সংরক্ষণ হচ্ছে...' : 'হাজিরা সংরক্ষণ'}
+                </Button>
               </div>
             </Card>
-          )}
+
+            {/* Right Main Attendance Table */}
+            <div className="lg:col-span-8 xl:col-span-9">
+              {loadingDaily || fetchingDaily ? (
+                <LoadingSkeleton />
+              ) : errorDaily ? (
+                <EmptyState
+                  title={'হাজিরা তালিকা লোড করা যায়নি'}
+                  description={'সার্ভার থেকে এই শাখার দৈনিক হাজিরা আনতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'}
+                />
+              ) : students.length === 0 ? (
+                <EmptyState
+                  title={'এই শাখায় কোনো সক্রিয় শিক্ষার্থী নেই'}
+                  description={'নির্বাচিত শাখায় চলমান শিক্ষাবর্ষের কোনো ভর্তি করা শিক্ষার্থী পাওয়া যায়নি।'}
+                />
+              ) : (
+                <Card className="overflow-hidden">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-base">
+                      <thead className="bg-muted/40 text-sm text-muted-foreground border-b border-border">
+                        <tr>
+                          <th className="px-4 py-3 text-left whitespace-nowrap">{'রোল'}</th>
+                          <th className="px-4 py-3 text-left">{'শিক্ষার্থী'}</th>
+                          <th className="px-4 py-3 text-left whitespace-nowrap">{'শাখা'}</th>
+                          <th className="px-4 py-3 text-left">{'হাজিরার অবস্থা'}</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-border tabular-nums">
+                        {students.map((stu) => {
+                          const status = getStatus(stu);
+                          const secName = stu.sectionName || activeSection?.sectionName || '—';
+                          return (
+                            <tr key={stu.studentEnrollmentId} className="hover:bg-muted/20">
+                              <td className="px-4 py-3 font-bold whitespace-nowrap">
+                                {formatNumber(stu.roll, 'bn')}
+                              </td>
+                              <td className="px-4 py-3">
+                                <p className="font-medium">{stu.nameBn || stu.nameEn}</p>
+                              </td>
+                              <td className="px-4 py-3 whitespace-nowrap">
+                                <span className="font-medium text-sm text-foreground">
+                                  {secName !== '—' ? `${secName} শাখা` : '—'}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3">
+                                <div className="flex flex-wrap gap-1.5">
+                                  {[
+                                    AttendanceStatus.PRESENT,
+                                    AttendanceStatus.ABSENT,
+                                    AttendanceStatus.LATE,
+                                    AttendanceStatus.LEAVE,
+                                  ].map((st) => (
+                                    <button
+                                      key={st}
+                                      type="button"
+                                      onClick={() =>
+                                        setDraftStatuses((prev) => ({
+                                          ...prev,
+                                          [stu.studentEnrollmentId]: st,
+                                        }))
+                                      }
+                                      className={`px-2.5 py-1 rounded text-sm font-medium border cursor-pointer transition-colors ${
+                                        status === st
+                                          ? 'bg-primary text-primary-foreground border-primary'
+                                          : 'bg-background border-border hover:bg-muted/50'
+                                      }`}
+                                    >
+                                      {ENUM_LABELS.AttendanceStatus[st]?.bn ?? st}
+                                    </button>
+                                  ))}
+                                </div>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </Card>
+              )}
+            </div>
+          </div>
         </>
       )}
     </div>
