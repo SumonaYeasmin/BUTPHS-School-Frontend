@@ -172,7 +172,7 @@ export function HomePage() {
     { label: 'ল্যাব', value: profile?.campusLabCount, icon: FlaskConical },
     { label: 'মাল্টিমিডিয়া শ্রেণিকক্ষ', value: profile?.campusMultimediaRoomCount, icon: MonitorPlay },
   ];
-  const schoolMetrics: Array<{ label: string; icon: typeof Landmark; value?: number; text?: string; suffix?: string; hint?: string }> = [
+  const schoolMetrics: Array<{ label: string; icon: typeof Landmark; value?: number; text?: string; suffix?: string; hint?: string; unit?: string }> = [
     { label: 'বছরের ঐতিহ্য', icon: Landmark, value: heritageYears && heritageYears > 0 ? heritageYears : undefined, suffix: '+', hint: profile?.establishedYear ? 'স্থাপিত ' + toBanglaDigits(profile.establishedYear) : undefined },
     { label: 'শ্রেণি', icon: GraduationCap, text: classRange ?? (classLevels.length ? classLevels.join(', ') : undefined), value: classRange || classLevels.length ? undefined : stats?.totalClasses ?? undefined },
     { label: 'শিক্ষক', icon: Users, value: stats?.totalTeachers ?? undefined },
@@ -182,7 +182,7 @@ export function HomePage() {
       label,
       icon,
       value: value ?? undefined,
-      hint: detail,
+      unit: detail,
     })),
   ].filter((metric) => metric.value != null || ('text' in metric && metric.text));
   const contactInfo = homeData?.contactInfo;
@@ -763,18 +763,18 @@ export function HomePage() {
                   <div className={`space-y-1 p-2 sm:p-3 ${noticesFetching ? 'opacity-70 transition-opacity' : ''}`}>
                     {latestNotices.slice(0, 5).map((n) => renderNoticeRow(n, 'latest'))}
                   </div>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-4 py-3.5 sm:px-5">
-                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Bell className="size-4 text-secondary animate-bell-ring" aria-hidden="true" />
-                      <span>
+                  <div className="mt-auto flex items-center justify-between gap-2 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-3 py-3.5 sm:flex-wrap sm:gap-3 sm:px-5">
+                    <p className="flex items-center gap-1.5 text-sm text-muted-foreground max-sm:min-w-0 sm:gap-2">
+                      <Bell className="size-4 text-secondary animate-bell-ring max-sm:shrink-0" aria-hidden="true" />
+                      <span className="max-sm:truncate">
                         {`সর্বশেষ ${toBanglaDigits(Math.min(latestNotices.length, 5))}টি বিজ্ঞপ্তি দেখানো হচ্ছে`}
                       </span>
                     </p>
                     <Link
                       href="https://bteb.gov.bd/pages/notices"
-                      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary"
+                      className="group inline-flex items-center gap-1.5 text-sm font-semibold text-primary transition-colors hover:text-secondary max-sm:ml-auto max-sm:shrink-0 max-sm:whitespace-nowrap"
                     >
-                      <span>{'সকল নোটিশ দেখুন'}</span>
+                      <span>সকল নোটিশ<span className="hidden sm:inline"> দেখুন</span></span>
                       <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
                     </Link>
                   </div>
@@ -874,20 +874,21 @@ export function HomePage() {
                   skeleton={<div className="h-28 rounded-xl bg-surface-muted" />} />
               </div>
             ) : (
-              <dl className="-mb-px -mr-px grid grid-cols-2 sm:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
-                {schoolMetrics.map(({ label, value, text, suffix, hint, icon: Icon }) => (
-                  <div key={label} className="group relative flex flex-col gap-3 border-b border-r border-border bg-surface p-4 transition-colors hover:bg-tint-blue/60 sm:p-5">
-                    <span className="grid size-10 place-items-center rounded-xl bg-tint-blue text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
-                      <Icon className="size-5" aria-hidden="true" />
+              <dl className="-mb-px -mr-px grid grid-cols-3 sm:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
+                {schoolMetrics.map(({ label, value, text, suffix, hint, unit, icon: Icon }) => (
+                  <div key={label} className={`group relative flex min-w-0 flex-col gap-2 border-b border-r border-border bg-surface p-3 transition-colors hover:bg-tint-blue/60 sm:gap-3 sm:p-5 ${Icon === Landmark ? 'max-sm:col-span-full max-sm:flex-row max-sm:items-center max-sm:gap-3' : ''}`}>
+                    <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint-blue text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:size-10 sm:rounded-xl">
+                      <Icon className="size-4 sm:size-5" aria-hidden="true" />
                     </span>
-                    <div>
-                      <dd className="text-3xl font-extrabold leading-none tabular-nums text-primary sm:text-4xl">
+                    <div className={Icon === Landmark ? 'max-sm:flex max-sm:flex-1 max-sm:flex-wrap max-sm:items-center max-sm:gap-x-2 max-sm:gap-y-1' : undefined}>
+                      <dd className="text-2xl font-extrabold leading-none tabular-nums text-primary sm:text-4xl">
                         {value != null ? (
                           <><CountUp value={value} format={toBanglaDigits} />{suffix}</>
                         ) : text}
+                        {unit && <span className="ml-1 text-xs font-semibold sm:text-sm">{unit}</span>}
                       </dd>
-                      <dt className="mt-2 text-base font-semibold leading-snug text-foreground">{label}</dt>
-                      {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
+                      <dt className={`text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere] sm:mt-2 sm:text-base ${Icon === Landmark ? '' : 'mt-1'}`}>{label}</dt>
+                      {hint && <p className="text-sm text-muted-foreground max-sm:ml-auto max-sm:whitespace-nowrap max-sm:text-right max-sm:font-semibold sm:mt-0.5">{hint}</p>}
                     </div>
                   </div>
                 ))}
