@@ -300,3 +300,276 @@ export function findRoutineDraftErrors(
 
   return Array.from(new Set(errors));
 }
+
+export interface RoutineTeacherCandidate {
+  id: string;
+  name: string;
+  designation?: string | null;
+  qualification?: string | null;
+  departmentId?: string | null;
+  department?: { id: string; name: string; code?: string | null } | null;
+}
+
+export interface RoutineTeacherSubjectAssignment {
+  staffId: string;
+  sectionId?: string;
+  classSubjectId?: string;
+  isActive?: boolean;
+  staff?: { id: string; name: string; designation?: string | null } | null;
+  classSubject?: {
+    id?: string;
+    subject?: { id?: string; name?: string | null; nameBn?: string | null } | null;
+  } | null;
+}
+
+interface SubjectTopicRule {
+  test: string[];
+  subjectKeywords: string[];
+  deptAndProfileKeywords: string[];
+}
+
+function normalizeMatchText(value?: string | null): string {
+  return (value ?? '')
+    .normalize('NFC')
+    .replace(/য়/g, 'য়')
+    .replace(/ড়/g, 'ড়')
+    .replace(/ঢ়/g, 'ঢ়')
+    .trim()
+    .toLowerCase();
+}
+
+const SUBJECT_TOPIC_RULES: SubjectTopicRule[] = [
+  {
+    test: ['বিশ্বপরিচয়', 'সমাজ', 'social'],
+    subjectKeywords: ['বিশ্বপরিচয়', 'সমাজ', 'social'],
+    deptAndProfileKeywords: ['বিশ্বপরিচয়', 'সমাজ', 'social', 'humanities', 'মানবিক', 'history', 'geography', 'bgs'],
+  },
+  {
+    test: ['ইতিহাস', 'history'],
+    subjectKeywords: ['ইতিহাস', 'history'],
+    deptAndProfileKeywords: ['ইতিহাস', 'history', 'মানবিক', 'humanities', 'সমাজ', 'social'],
+  },
+  {
+    test: ['হিসাব', 'accounting', 'ব্যবসায়', 'business', 'ফিন্যান্স', 'finance'],
+    subjectKeywords: ['হিসাব', 'accounting', 'ব্যবসায়', 'business', 'ফিন্যান্স', 'finance'],
+    deptAndProfileKeywords: ['হিসাব', 'account', 'ব্যবসায়', 'business', 'ফিন্যান্স', 'finance', 'বাণিজ্য', 'commerce'],
+  },
+  {
+    test: ['গার্হস্থ্য', 'home science', 'home economics'],
+    subjectKeywords: ['গার্হস্থ্য', 'home'],
+    deptAndProfileKeywords: ['গার্হস্থ্য', 'home science', 'home economics'],
+  },
+  {
+    test: ['বাংলা', 'চারুপাঠ', 'আনন্দপাঠ', 'bangla', 'bengali'],
+    subjectKeywords: ['বাংলা', 'চারুপাঠ', 'আনন্দপাঠ', 'bangla', 'bengali'],
+    deptAndProfileKeywords: ['বাংলা', 'bangla', 'bengali', 'bn'],
+  },
+  {
+    test: ['english', 'ইংরেজি'],
+    subjectKeywords: ['english', 'ইংরেজি'],
+    deptAndProfileKeywords: ['english', 'ইংরেজি', 'elt', 'eng'],
+  },
+  {
+    test: ['উচ্চতর গণিত', 'higher math', 'গণিত', 'math'],
+    subjectKeywords: ['গণিত', 'math'],
+    deptAndProfileKeywords: ['গণিত', 'math', 'mathematics'],
+  },
+  {
+    test: ['পদার্থ', 'physics'],
+    subjectKeywords: ['পদার্থ', 'physics'],
+    deptAndProfileKeywords: ['পদার্থ', 'physic', 'বিজ্ঞান', 'science', 'sci'],
+  },
+  {
+    test: ['রসায়ন', 'chemistry'],
+    subjectKeywords: ['রসায়ন', 'chemistry'],
+    deptAndProfileKeywords: ['রসায়ন', 'chem', 'বিজ্ঞান', 'science', 'sci'],
+  },
+  {
+    test: ['জীববিজ্ঞান', 'biology'],
+    subjectKeywords: ['জীববিজ্ঞান', 'biology'],
+    deptAndProfileKeywords: ['জীববিজ্ঞান', 'জীব', 'biology', 'bio', 'বিজ্ঞান', 'science', 'sci'],
+  },
+  {
+    test: ['বিজ্ঞান', 'science'],
+    subjectKeywords: ['বিজ্ঞান', 'science', 'পদার্থ', 'রসায়ন', 'জীববিজ্ঞান'],
+    deptAndProfileKeywords: ['বিজ্ঞান', 'science', 'sci', 'পদার্থ', 'physic', 'রসায়ন', 'chem', 'জীববিজ্ঞান', 'biology'],
+  },
+  {
+    test: ['ভূগোল', 'geography'],
+    subjectKeywords: ['ভূগোল', 'geography'],
+    deptAndProfileKeywords: ['ভূগোল', 'geog', 'মানবিক', 'humanities', 'সমাজ', 'social'],
+  },
+  {
+    test: ['পৌরনীতি', 'civics'],
+    subjectKeywords: ['পৌরনীতি', 'civics'],
+    deptAndProfileKeywords: ['পৌরনীতি', 'civic', 'মানবিক', 'humanities', 'সমাজ', 'social'],
+  },
+  {
+    test: ['অর্থনীতি', 'economics'],
+    subjectKeywords: ['অর্থনীতি', 'economics'],
+    deptAndProfileKeywords: ['অর্থনীতি', 'econ', 'মানবিক', 'humanities', 'ব্যবসায়', 'commerce', 'business'],
+  },
+  {
+    test: ['তথ্য', 'আইসিটি', 'ict', 'computer'],
+    subjectKeywords: ['তথ্য', 'আইসিটি', 'ict', 'computer'],
+    deptAndProfileKeywords: ['তথ্য', 'আইসিটি', 'ict', 'computer', 'cse'],
+  },
+  {
+    test: ['ধর্ম', 'ইসলাম', 'হিন্দু', 'নৈতিক', 'religion', 'islam'],
+    subjectKeywords: ['ধর্ম', 'ইসলাম', 'হিন্দু', 'নৈতিক', 'religion', 'islam'],
+    deptAndProfileKeywords: ['ধর্ম', 'ইসলাম', 'হিন্দু', 'নৈতিক', 'religion', 'islam', 'kamil', 'fazil'],
+  },
+  {
+    test: ['কৃষি', 'agriculture'],
+    subjectKeywords: ['কৃষি', 'agriculture'],
+    deptAndProfileKeywords: ['কৃষি', 'agri'],
+  },
+  {
+    test: ['শারীরিক', 'physical'],
+    subjectKeywords: ['শারীরিক', 'physical'],
+    deptAndProfileKeywords: ['শারীরিক', 'physical', 'b.p.ed', 'm.p.ed'],
+  },
+  {
+    test: ['চারু', 'কারু', 'arts', 'craft'],
+    subjectKeywords: ['চারু', 'কারু', 'art', 'craft'],
+    deptAndProfileKeywords: ['চারু', 'কারু', 'art', 'craft', 'fine'],
+  },
+  {
+    test: ['কর্ম', 'জীবনমুখী', 'ক্যারিয়ার', 'career'],
+    subjectKeywords: ['কর্ম', 'ক্যারিয়ার', 'career'],
+    deptAndProfileKeywords: ['কর্ম', 'ক্যারিয়ার', 'career', 'work'],
+  },
+];
+
+function containsWordOrSubstr(haystack: string, keyword: string): boolean {
+  if (!haystack || !keyword) return false;
+  if (/^[a-z]{2,3}$/.test(keyword)) {
+    const pattern = new RegExp(`(?:^|[^a-z])${keyword}(?:$|[^a-z])`, 'i');
+    return pattern.test(haystack);
+  }
+  return haystack.includes(keyword);
+}
+
+export function filterAndRankTeachersForSubject<T extends RoutineTeacherCandidate>(params: {
+  teachers: T[];
+  classSubjectId: string;
+  sectionId?: string;
+  subjectName?: string;
+  subjectNameBn?: string | null;
+  sectionAssignments: RoutineTeacherSubjectAssignment[];
+  schoolAssignments?: RoutineTeacherSubjectAssignment[];
+}): {
+  teachers: T[];
+  assignedStaffId?: string;
+  isFilteredBySubject: boolean;
+  isFallbackAll: boolean;
+} {
+  const {
+    teachers,
+    classSubjectId,
+    sectionId,
+    subjectName,
+    subjectNameBn,
+    sectionAssignments,
+    schoolAssignments = sectionAssignments,
+  } = params;
+
+  if (!classSubjectId) {
+    return {
+      teachers,
+      assignedStaffId: undefined,
+      isFilteredBySubject: false,
+      isFallbackAll: false,
+    };
+  }
+
+  const assigned = sectionAssignments.find(
+    (a) =>
+      a.classSubjectId === classSubjectId &&
+      a.isActive !== false &&
+      (!sectionId || !a.sectionId || a.sectionId === sectionId)
+  );
+  const assignedStaffId = assigned?.staffId;
+
+  const baseList: T[] =
+    assignedStaffId && !teachers.some((t) => t.id === assignedStaffId)
+      ? [
+          {
+            id: assignedStaffId,
+            name: assigned?.staff?.name || 'নির্ধারিত শিক্ষক',
+            designation: assigned?.staff?.designation ?? null,
+          } as T,
+          ...teachers,
+        ]
+      : teachers;
+
+  const normalizedSub = `${normalizeMatchText(subjectName)} ${normalizeMatchText(subjectNameBn)}`.trim();
+  const rule = SUBJECT_TOPIC_RULES.find((r) =>
+    r.test.some((t) => normalizedSub.includes(normalizeMatchText(t)))
+  );
+
+  const sameFamilyAssignedStaffIds = new Set<string>();
+  for (const a of schoolAssignments) {
+    if (a.isActive === false) continue;
+    if (a.classSubjectId === classSubjectId) {
+      sameFamilyAssignedStaffIds.add(a.staffId);
+      continue;
+    }
+    if (rule) {
+      const aSubText = `${normalizeMatchText(a.classSubject?.subject?.name)} ${normalizeMatchText(a.classSubject?.subject?.nameBn)}`.trim();
+      if (rule.subjectKeywords.some((kw) => containsWordOrSubstr(aSubText, normalizeMatchText(kw)))) {
+        sameFamilyAssignedStaffIds.add(a.staffId);
+      }
+    }
+  }
+
+  const scoreTeacher = (teacher: T): number => {
+    if (assignedStaffId && teacher.id === assignedStaffId) return 4;
+    if (rule) {
+      const deptText = `${normalizeMatchText(teacher.department?.name)} ${normalizeMatchText(teacher.department?.code)}`.trim();
+      if (
+        deptText &&
+        rule.deptAndProfileKeywords.some((kw) =>
+          containsWordOrSubstr(deptText, normalizeMatchText(kw))
+        )
+      ) {
+        return 3;
+      }
+    }
+    if (sameFamilyAssignedStaffIds.has(teacher.id)) return 2;
+    if (rule) {
+      const profileText = `${normalizeMatchText(teacher.designation)} ${normalizeMatchText(teacher.qualification)}`.trim();
+      if (
+        profileText &&
+        rule.deptAndProfileKeywords.some((kw) =>
+          containsWordOrSubstr(profileText, normalizeMatchText(kw))
+        )
+      ) {
+        return 1;
+      }
+    }
+    return 0;
+  };
+
+  const matched = baseList
+    .map((teacher, index) => ({ teacher, score: scoreTeacher(teacher), index }))
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score || a.index - b.index)
+    .map((entry) => entry.teacher);
+
+  if (matched.length > 0) {
+    return {
+      teachers: matched,
+      assignedStaffId,
+      isFilteredBySubject: true,
+      isFallbackAll: false,
+    };
+  }
+
+  return {
+    teachers: baseList,
+    assignedStaffId,
+    isFilteredBySubject: false,
+    isFallbackAll: true,
+  };
+}

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  filterAndRankTeachersForSubject,
   findRoutineDraftErrors,
   normalizeRoomKey,
   type RoutineConflictSlot,
@@ -165,5 +166,58 @@ test('Class routine room normalization and conflict validation', async (t) => {
       { requireSubjectAndRoom: false }
     );
     assert.equal(errors.length, 0);
+  });
+
+  await t.test('filters teachers strictly by subject department & subject assignments with assigned teacher first', () => {
+    const teachers = [
+      { id: 't-math', name: 'গণিত শিক্ষক', department: { id: 'd-math', name: 'গণিত বিভাগ', code: 'MATH' } },
+      { id: 't-bn-dept', name: 'কাজী ফারহানা', department: { id: 'd-bn', name: 'বাংলা বিভাগ', code: 'BN' } },
+      { id: 't-bn-paper2', name: 'কাজী জুলহাস', designation: 'সহকারী শিক্ষক' },
+      { id: 't-bn-assigned', name: 'আব্দুস ছাত্তার', designation: 'সিনিয়র শিক্ষক' },
+      { id: 't-eng', name: 'ইংরেজি শিক্ষক', department: { id: 'd-eng', name: 'English Department', code: 'ENG' } },
+    ];
+
+    const sectionAssignments = [
+      { staffId: 't-bn-assigned', sectionId: 'sec-6a', classSubjectId: 'cs-6-bn1', isActive: true },
+    ];
+    const schoolAssignments = [
+      ...sectionAssignments,
+      {
+        staffId: 't-bn-paper2',
+        sectionId: 'sec-7a',
+        classSubjectId: 'cs-7-bn2',
+        isActive: true,
+        classSubject: { subject: { name: 'বাংলা ২য় পত্র' } },
+      },
+    ];
+
+    const result = filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId: 'cs-6-bn1',
+      sectionId: 'sec-6a',
+      subjectName: 'বাংলা ১ম পত্র',
+      sectionAssignments,
+      schoolAssignments,
+    });
+
+    assert.equal(result.isFilteredBySubject, true);
+    assert.equal(result.isFallbackAll, false);
+    assert.equal(result.assignedStaffId, 't-bn-assigned');
+    assert.deepEqual(
+      result.teachers.map((t) => t.id),
+      ['t-bn-assigned', 't-bn-dept', 't-bn-paper2']
+    );
+
+    // Ensure "বাংলাদেশ ও বিশ্বপরিচয়" does NOT mis-match "বাংলা" department teachers
+    const bgsResult = filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId: 'cs-6-bgs',
+      sectionId: 'sec-6a',
+      subjectName: 'বাংলাদেশ ও বিশ্বপরিচয়',
+      sectionAssignments,
+      schoolAssignments,
+    });
+    assert.equal(bgsResult.isFallbackAll, true);
+    assert.equal(bgsResult.teachers.length, teachers.length);
   });
 });

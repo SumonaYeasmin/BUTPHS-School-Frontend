@@ -42,6 +42,7 @@ const isUuid = (id?: string) =>
 import { useGetStaffQuery } from '@/src/features/staff/api/staff.api';
 import { formatNumber } from '@/src/lib/formatters';
 import {
+  filterAndRankTeachersForSubject,
   findRoutineDraftErrors,
   getTodayWeekDay,
   normalizeRoomKey,
@@ -159,14 +160,18 @@ export function AcademicRoutine({
   );
   const classSubjects = realClassSubjects ?? [];
 
-  // 6. Fetch real Teacher Assignments
-  const { data: realAssignments } = useGetTeacherAssignmentsQuery(
-    effectiveSectionId && isUuid(year?.id)
-      ? { academicYearId: year.id, sectionId: effectiveSectionId, isActive: true, limit: 200 }
+  // 6. Fetch active Teacher Assignments for the academic year (section + school-wide subject matches)
+  const { data: realYearAssignments } = useGetTeacherAssignmentsQuery(
+    isUuid(year?.id)
+      ? { academicYearId: year.id, isActive: true, limit: 500 }
       : undefined,
-    { skip: !effectiveSectionId || !isUuid(year?.id) }
+    { skip: !isUuid(year?.id) }
   );
-  const assignments = realAssignments ?? [];
+  const yearAssignments = realYearAssignments ?? [];
+  const assignments = useMemo(
+    () => yearAssignments.filter((a) => a.sectionId === effectiveSectionId),
+    [yearAssignments, effectiveSectionId]
+  );
 
   // 7. Fetch real Class Routines for academic year
   const { data: realRoutines, isLoading: routinesLoading } = useGetClassRoutinesQuery(
@@ -360,63 +365,30 @@ export function AcademicRoutine({
     );
   };
 
-  const getTeachersForSubject = (classSubjectId: string) => {
-    if (!classSubjectId) return teachers;
+  const getSubjectTeacherMatch = (classSubjectId: string) => {
     const targetCs = classSubjects.find((cs) => cs.id === classSubjectId);
-    const subName =
-      targetCs?.subject?.name ||
-      subjectsList.find((s) => s.id === targetCs?.subjectId)?.name ||
-      '';
+    const subjectMeta = targetCs
+      ? subjectsList.find((s) => s.id === targetCs.subjectId)
+      : undefined;
+    const subName = targetCs?.subject?.name || subjectMeta?.name || '';
+    const subNameBn = subjectMeta?.nameBn ?? null;
 
-    const assigned = getAssignedStaffForSubject(classSubjectId);
-    const assignedStaffId = assigned?.staffId;
-
-    const baseList =
-      assignedStaffId && !teachers.some((t) => t.id === assignedStaffId)
-        ? [
-            {
-              id: assignedStaffId,
-              name: assigned.staff?.name || 'নির্ধারিত শিক্ষক',
-            } as any,
-            ...teachers,
-          ]
-        : teachers;
-
-    const subLower = subName.toLowerCase();
-    const keywords: string[] = [];
-    if (subLower.includes('বাংলা') || subLower.includes('bangla')) keywords.push('bangla', 'বাংলা', 'bengali');
-    if (subLower.includes('english') || subLower.includes('ইংরেজি')) keywords.push('english', 'ইংরেজি');
-    if (subLower.includes('গণিত') || subLower.includes('math')) keywords.push('math', 'গণিত');
-    if (subLower.includes('পদার্থ') || subLower.includes('physics')) keywords.push('physic', 'পদার্থ', 'science');
-    if (subLower.includes('রসায়ন') || subLower.includes('chemistry')) keywords.push('chem', 'রসায়ন', 'science');
-    if (subLower.includes('জীব') || subLower.includes('biology')) keywords.push('bio', 'জীব', 'science');
-    if (subLower.includes('ইতিহাস') || subLower.includes('history')) keywords.push('history', 'ইতিহাস', 'social');
-    if (subLower.includes('ভূগোল') || subLower.includes('geography')) keywords.push('geog', 'ভূগোল', 'social');
-    if (subLower.includes('পৌরনীতি') || subLower.includes('civics')) keywords.push('civic', 'পৌরনীতি');
-    if (subLower.includes('অর্থনীতি') || subLower.includes('economics')) keywords.push('econ', 'অর্থনীতি');
-    if (subLower.includes('হিসাব') || subLower.includes('accounting')) keywords.push('account', 'হিসাব', 'commerce', 'business');
-    if (subLower.includes('ব্যবসায়') || subLower.includes('business')) keywords.push('business', 'ব্যবসায়', 'commerce');
-    if (subLower.includes('ফিন্যান্স') || subLower.includes('finance')) keywords.push('finance', 'ফিন্যান্স', 'commerce');
-    if (subLower.includes('তথ্য') || subLower.includes('ict')) keywords.push('ict', 'computer', 'তথ্য');
-    if (subLower.includes('ধর্ম') || subLower.includes('ইসলাম') || subLower.includes('religion')) keywords.push('islam', 'religion', 'ধর্ম');
-
-    const scoreTeacher = (t: any) => {
-      if (assignedStaffId && t.id === assignedStaffId) return 3;
-      const des = (t.designation || '').toLowerCase();
-      const qual = (t.qualification || '').toLowerCase();
-      const n = (t.name || '').toLowerCase();
-      if (keywords.some((kw) => des.includes(kw) || qual.includes(kw) || n.includes(kw))) {
-        return 2;
-      }
-      return 1;
-    };
-
-    return [...baseList].sort((a, b) => scoreTeacher(b) - scoreTeacher(a));
+    return filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId,
+      sectionId: effectiveSectionId,
+      subjectName: subName,
+      subjectNameBn: subNameBn,
+      sectionAssignments: assignments,
+      schoolAssignments: yearAssignments,
+    });
   };
 
+  const getTeachersForSubject = (classSubjectId: string) =>
+    getSubjectTeacherMatch(classSubjectId).teachers;
+
   const renderTeacherSelectOptions = (targetClassSubjectId: string, selectedStaffId?: string) => {
-    const assignedStaffId = getAssignedStaffForSubject(targetClassSubjectId)?.staffId;
-    const ranked = getTeachersForSubject(targetClassSubjectId);
+    const { assignedStaffId, teachers: ranked } = getSubjectTeacherMatch(targetClassSubjectId);
     const list =
       selectedStaffId && !ranked.some((t) => t.id === selectedStaffId)
         ? [
@@ -431,9 +403,11 @@ export function AcademicRoutine({
 
     return list.map((t) => {
       const isAssigned = Boolean(assignedStaffId && t.id === assignedStaffId);
+      const deptLabel = t.department?.name ? ` (${t.department.name})` : '';
       return (
         <option key={t.id} value={t.id}>
           {t.name}
+          {deptLabel}
           {isAssigned ? ' ★ (নির্ধারিত শিক্ষক)' : ''}
         </option>
       );
@@ -1729,15 +1703,27 @@ export function AcademicRoutine({
                   </FormField>
 
                   {/* Teacher */}
-                  <FormField label={'শিক্ষক'}>
-                    <Select
-                      value={form.staffId}
-                      onChange={(event) => setForm({ ...form, staffId: event.target.value })}
-                    >
-                      <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                      {renderTeacherSelectOptions(form.classSubjectId, form.staffId)}
-                    </Select>
-                  </FormField>
+                  {(() => {
+                    const matchInfo = form.classSubjectId
+                      ? getSubjectTeacherMatch(form.classSubjectId)
+                      : null;
+                    const teacherHint = matchInfo?.isFilteredBySubject
+                      ? `সংশ্লিষ্ট বিভাগ/বিষয়ের ${formatNumber(matchInfo.teachers.length, 'bn')} জন শিক্ষক`
+                      : matchInfo?.isFallbackAll
+                        ? 'সংশ্লিষ্ট বিভাগ বা অ্যাসাইনমেন্ট না থাকায় সকল সক্রিয় শিক্ষক দেখানো হচ্ছে'
+                        : undefined;
+                    return (
+                      <FormField label={'শিক্ষক'} hint={teacherHint}>
+                        <Select
+                          value={form.staffId}
+                          onChange={(event) => setForm({ ...form, staffId: event.target.value })}
+                        >
+                          <option value="">{'শিক্ষক বাছাই করুন'}</option>
+                          {renderTeacherSelectOptions(form.classSubjectId, form.staffId)}
+                        </Select>
+                      </FormField>
+                    );
+                  })()}
 
                   {/* Room */}
                   <FormField label={'কক্ষ নম্বর *'} required>
@@ -1811,7 +1797,7 @@ export function AcademicRoutine({
                           science: {
                             ...groupForm.science,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.science.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
@@ -1883,7 +1869,7 @@ export function AcademicRoutine({
                           humanities: {
                             ...groupForm.humanities,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.humanities.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
@@ -1955,7 +1941,7 @@ export function AcademicRoutine({
                           business: {
                             ...groupForm.business,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.business.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
