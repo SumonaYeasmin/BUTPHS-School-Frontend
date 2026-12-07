@@ -2,8 +2,27 @@ import {
   AcademicDocumentType,
   AcademicEventType,
   BookType,
+  RoomType,
   SubjectCategory,
 } from '../enums';
+
+export interface SchoolRoom {
+  id: string;
+  roomNumber: string;
+  name: string;
+  nameBn?: string | null;
+  building?: string | null;
+  floor?: string | null;
+  roomType: RoomType;
+  capacity?: number | null;
+  description?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  _count?: {
+    classRoutines?: number;
+  };
+}
 
 export interface AcademicYear {
   id: string;

@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Calendar, Clock, DoorOpen, Layers, Printer } from 'lucide-react';
 import { useLiveSchoolProfile } from '@/src/features/institution/hooks/useSchoolProfile';
 import {
+  useGetAcademicGroupsQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
   useGetTeacherWeeklyRoutineQuery,
@@ -17,30 +18,26 @@ import {
 } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Modal, Select } from '@/src/components/ui/primitives';
 import { FormalExamDocumentShell } from '@/src/components/print/ExamPrintDocuments';
+import { getTodayWeekDay, PERIOD_META, SCHOOL_DAYS } from '@/src/lib/classRoutine';
 import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { WeekDay } from '@/src/types/enums';
 
-const SCHOOL_DAYS_ORDER: WeekDay[] = [
-  WeekDay.SUNDAY,
-  WeekDay.MONDAY,
-  WeekDay.TUESDAY,
-  WeekDay.WEDNESDAY,
-  WeekDay.THURSDAY,
-];
+type PeriodColumnMeta = {
+  period: number;
+  labelBn: string;
+  timeBn: string | null;
+};
 
-function getTodayWeekDay(): WeekDay {
-  const map: WeekDay[] = [
-    WeekDay.SUNDAY,
-    WeekDay.MONDAY,
-    WeekDay.TUESDAY,
-    WeekDay.WEDNESDAY,
-    WeekDay.THURSDAY,
-    WeekDay.FRIDAY,
-    WeekDay.SATURDAY,
-  ];
-  return map[new Date().getDay()] ?? WeekDay.SUNDAY;
+function groupClassesByPeriod(classes: TeacherWeeklyRoutineClass[]) {
+  const byPeriod = new Map<number, TeacherWeeklyRoutineClass[]>();
+  for (const item of classes) {
+    const list = byPeriod.get(item.periodNumber) ?? [];
+    list.push(item);
+    byPeriod.set(item.periodNumber, list);
+  }
+  return byPeriod;
 }
 
 export function TeacherRoutinesPage() {
@@ -49,6 +46,7 @@ export function TeacherRoutinesPage() {
   const { data: myAssignments = [], isLoading: loadingAssignments } =
     useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
+  const { data: academicGroups = [] } = useGetAcademicGroupsQuery();
 
   const staffId = auth.user?.staffId || myAssignments[0]?.staffId || '';
 
@@ -67,10 +65,12 @@ export function TeacherRoutinesPage() {
     const extraDays = rawSchedule
       .filter(
         (d) =>
-          !SCHOOL_DAYS_ORDER.includes(d.day) && d.classes && d.classes.length > 0
+          !SCHOOL_DAYS.includes(d.day as (typeof SCHOOL_DAYS)[number]) &&
+          d.classes &&
+          d.classes.length > 0
       )
       .map((d) => d.day);
-    const ordered = [...SCHOOL_DAYS_ORDER, ...extraDays];
+    const ordered = [...SCHOOL_DAYS, ...extraDays];
 
     return ordered.map((day) => {
       const found = rawSchedule.find((d) => d.day === day);
@@ -83,29 +83,32 @@ export function TeacherRoutinesPage() {
     });
   }, [routineData?.weeklySchedule]);
 
-  const periodColumns = useMemo(() => {
-    const periodMeta = new Map<number, { periodName?: string | null; displayTime?: string }>();
-    let maxPeriod = 6;
+  const { beforeBreakPeriods, afterBreakPeriods } = useMemo(() => {
+    const basePeriods: PeriodColumnMeta[] = PERIOD_META.map((p) => ({
+      period: p.period,
+      labelBn: p.labelBn,
+      timeBn: p.timeBn,
+    }));
+
+    const extraMap = new Map<number, PeriodColumnMeta>();
+    const maxBasePeriod = PERIOD_META[PERIOD_META.length - 1]?.period ?? 5;
     for (const dayEntry of scheduleByDay) {
       for (const cls of dayEntry.classes) {
-        if (cls.periodNumber > maxPeriod) maxPeriod = cls.periodNumber;
-        if (!periodMeta.has(cls.periodNumber)) {
-          periodMeta.set(cls.periodNumber, {
-            periodName: cls.periodName,
-            displayTime: cls.time?.displayTime,
+        if (cls.periodNumber > maxBasePeriod && !extraMap.has(cls.periodNumber)) {
+          extraMap.set(cls.periodNumber, {
+            period: cls.periodNumber,
+            labelBn: cls.periodName || `${formatNumber(cls.periodNumber, 'bn')}ম পিরিয়ড`,
+            timeBn: cls.time?.displayTime || null,
           });
         }
       }
     }
-    return Array.from({ length: maxPeriod }, (_, idx) => {
-      const num = idx + 1;
-      const meta = periodMeta.get(num);
-      return {
-        periodNumber: num,
-        label: meta?.periodName || `পিরিয়ড ${formatNumber(num, 'bn')}`,
-        displayTime: meta?.displayTime || null,
-      };
-    });
+
+    const extraPeriods = Array.from(extraMap.values()).sort((a, b) => a.period - b.period);
+    return {
+      beforeBreakPeriods: basePeriods.slice(0, 3),
+      afterBreakPeriods: [...basePeriods.slice(3), ...extraPeriods],
+    };
   }, [scheduleByDay]);
 
   const visibleDays = useMemo(
@@ -123,6 +126,109 @@ export function TeacherRoutinesPage() {
     const activeDays = scheduleByDay.filter((d) => d.classes.length > 0).length;
     return { totalWeekly, todayCount, activeDays };
   }, [scheduleByDay, todayDay]);
+
+  const resolveClassLabel = (item: TeacherWeeklyRoutineClass) => {
+    const clsMeta = allClasses.find((c) => c.id === item.class.id);
+    return clsMeta?.nameBn || item.class.name;
+  };
+
+  const resolveGroupLabel = (item: TeacherWeeklyRoutineClass) => {
+    if (!item.group) return null;
+    const grpMeta = academicGroups.find((g) => g.id === item.group?.id);
+    return grpMeta?.nameBn || item.group.name;
+  };
+
+  const renderScreenPeriodCell = (
+    byPeriod: Map<number, TeacherWeeklyRoutineClass[]>,
+    periodNumber: number
+  ) => {
+    const slotItems = byPeriod.get(periodNumber) ?? [];
+    return (
+      <td
+        key={periodNumber}
+        className="p-2 border-r border-border last:border-r-0"
+      >
+        {slotItems.length === 0 ? (
+          <div className="h-[80px] rounded-lg border border-dashed border-border/70 bg-surface-muted/20 flex items-center justify-center text-xs text-muted-foreground/70">
+            {'—'}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {slotItems.map((item) => {
+              const className = resolveClassLabel(item);
+              const groupLabel = resolveGroupLabel(item);
+              return (
+                <div
+                  key={item.routineId}
+                  className="min-h-[84px] lg:min-h-[96px] rounded-lg border border-primary/25 bg-primary/[0.06] p-2.5 lg:p-3 flex flex-col justify-between gap-2"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <p className="text-sm lg:text-base font-bold text-foreground leading-snug">
+                        {item.subject?.name || 'বিষয়'}
+                      </p>
+                      {groupLabel && (
+                        <span className="px-1.5 py-0.5 rounded text-[11px] lg:text-xs font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
+                          {groupLabel}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center justify-between gap-2 text-xs lg:text-sm font-medium text-primary">
+                      <span>{className}</span>
+                      <span className="shrink-0">{`${item.section.name} শাখা`}</span>
+                    </div>
+                  </div>
+
+                  {item.room && (
+                    <div className="flex items-center gap-1.5 text-xs lg:text-sm font-semibold text-muted-foreground pt-1.5 border-t border-primary/15">
+                      <DoorOpen className="w-3.5 h-3.5 lg:w-4 lg:h-4 shrink-0" />
+                      <span>{item.room}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </td>
+    );
+  };
+
+  const renderPrintPeriodCell = (
+    byPeriod: Map<number, TeacherWeeklyRoutineClass[]>,
+    periodNumber: number
+  ) => {
+    const slotItems = byPeriod.get(periodNumber) ?? [];
+    return (
+      <td
+        key={periodNumber}
+        className="border border-[#52525B] px-2 py-2 text-center align-middle"
+      >
+        {slotItems.length === 0 ? (
+          <span className="text-[#A1A1AA]">—</span>
+        ) : (
+          <div className="space-y-1">
+            {slotItems.map((item) => {
+              const className = resolveClassLabel(item);
+              const groupLabel = resolveGroupLabel(item);
+              return (
+                <div key={item.routineId}>
+                  <div className="font-bold text-[#111111]">
+                    {item.subject?.name || 'বিষয়'}
+                    {groupLabel ? ` (${groupLabel})` : ''}
+                  </div>
+                  <div className="text-[10px] text-[#3F3F46]">
+                    {`${className} (${item.section.name} শাখা)`}
+                    {item.room ? ` · ${item.room}` : ''}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </td>
+    );
+  };
 
   if (loadingAssignments || loadingRoutine || fetchingRoutine) {
     return <LoadingSkeleton rows={6} />;
@@ -154,12 +260,12 @@ export function TeacherRoutinesPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted-foreground">
+            <p className="text-sm lg:text-base font-semibold text-muted-foreground">
               {'সাপ্তাহিক মোট ক্লাস'}
             </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+            <p className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums text-foreground">
               {formatNumber(stats.totalWeekly, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
+              <span className="text-sm lg:text-base font-semibold text-muted-foreground">{'টি'}</span>
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -169,12 +275,12 @@ export function TeacherRoutinesPage() {
 
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted-foreground">
+            <p className="text-sm lg:text-base font-semibold text-muted-foreground">
               {`আজকের ক্লাস (${ENUM_LABELS.WeekDay?.[todayDay]?.bn ?? todayDay})`}
             </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+            <p className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums text-foreground">
               {formatNumber(stats.todayCount, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
+              <span className="text-sm lg:text-base font-semibold text-muted-foreground">{'টি'}</span>
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
@@ -184,12 +290,12 @@ export function TeacherRoutinesPage() {
 
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-muted-foreground">
+            <p className="text-sm lg:text-base font-semibold text-muted-foreground">
               {'কার্যকর কর্মদিবস'}
             </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+            <p className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums text-foreground">
               {formatNumber(stats.activeDays, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'দিন'}</span>
+              <span className="text-sm lg:text-base font-semibold text-muted-foreground">{'দিন'}</span>
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
@@ -233,21 +339,40 @@ export function TeacherRoutinesPage() {
       ) : (
         <Card className="overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[980px] border-collapse">
+            <table className="w-full min-w-[980px] lg:min-w-[1120px] border-collapse">
               <thead>
-                <tr className="border-b border-border bg-surface-muted/70 text-sm font-semibold text-muted-foreground">
-                  <th className="px-4 py-3 text-left w-36 border-r border-border">
-                    {'বার / দিন'}
+                <tr className="border-b border-border bg-surface-muted/70 text-sm lg:text-base font-semibold text-muted-foreground">
+                  <th className="px-4 py-3 text-left w-36 lg:w-40 border-r border-border">
+                    {'বার'}
                   </th>
-                  {periodColumns.map((col) => (
+                  {beforeBreakPeriods.map((col) => (
                     <th
-                      key={col.periodNumber}
-                      className="px-3 py-3 text-center min-w-[155px] border-r border-border last:border-r-0"
+                      key={col.period}
+                      className="px-3 py-3 text-left min-w-[165px] lg:min-w-[185px] border-r border-border/50"
                     >
-                      <div className="font-bold text-foreground">{col.label}</div>
-                      {col.displayTime && (
-                        <div className="text-xs font-normal text-muted-foreground mt-0.5 tabular-nums">
-                          {col.displayTime}
+                      <div className="font-bold text-foreground">{col.labelBn}</div>
+                      {col.timeBn && (
+                        <div className="text-xs lg:text-sm font-normal text-muted-foreground mt-0.5 tabular-nums">
+                          {col.timeBn}
+                        </div>
+                      )}
+                    </th>
+                  ))}
+                  <th className="p-2.5 border-x border-border text-center bg-surface-muted/80 w-24 lg:w-28">
+                    <div className="text-sm lg:text-base font-semibold text-primary">{'টিফিন'}</div>
+                    <div className="text-xs lg:text-sm font-normal text-muted-foreground tabular-nums mt-0.5">
+                      {'০১:০০–০২:০০'}
+                    </div>
+                  </th>
+                  {afterBreakPeriods.map((col) => (
+                    <th
+                      key={col.period}
+                      className="px-3 py-3 text-left min-w-[165px] lg:min-w-[185px] border-r border-border/50 last:border-r-0"
+                    >
+                      <div className="font-bold text-foreground">{col.labelBn}</div>
+                      {col.timeBn && (
+                        <div className="text-xs lg:text-sm font-normal text-muted-foreground mt-0.5 tabular-nums">
+                          {col.timeBn}
                         </div>
                       )}
                     </th>
@@ -255,16 +380,10 @@ export function TeacherRoutinesPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {visibleDays.map(({ day, classes }) => {
+                {visibleDays.map(({ day, classes }, dayIndex) => {
                   const dayLabel = ENUM_LABELS.WeekDay?.[day]?.bn ?? day;
                   const isToday = day === todayDay;
-
-                  const byPeriod = new Map<number, TeacherWeeklyRoutineClass[]>();
-                  for (const item of classes) {
-                    const list = byPeriod.get(item.periodNumber) ?? [];
-                    list.push(item);
-                    byPeriod.set(item.periodNumber, list);
-                  }
+                  const byPeriod = groupClassesByPeriod(classes);
 
                   return (
                     <tr
@@ -276,66 +395,40 @@ export function TeacherRoutinesPage() {
                     >
                       <td className="px-4 py-3.5 border-r border-border bg-surface-muted/30">
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-foreground text-sm">
+                          <span className="font-bold text-foreground text-sm lg:text-base">
                             {dayLabel}
                           </span>
                           {isToday && (
-                            <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25">
+                            <span className="text-[11px] lg:text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/25">
                               {'আজ'}
                             </span>
                           )}
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1 tabular-nums">
+                        <p className="text-xs lg:text-sm text-muted-foreground mt-1 tabular-nums">
                           {`${formatNumber(classes.length, 'bn')}টি ক্লাস`}
                         </p>
                       </td>
 
-                      {periodColumns.map((col) => {
-                        const slotItems = byPeriod.get(col.periodNumber) ?? [];
-                        return (
-                          <td
-                            key={col.periodNumber}
-                            className="p-2 border-r border-border last:border-r-0"
-                          >
-                            {slotItems.length === 0 ? (
-                              <div className="h-[80px] rounded-lg border border-dashed border-border/70 bg-surface-muted/20 flex items-center justify-center text-xs text-muted-foreground/70">
-                                {'—'}
-                              </div>
-                            ) : (
-                              <div className="space-y-2">
-                                {slotItems.map((item) => {
-                                  const clsMeta = allClasses.find(
-                                    (c) => c.id === item.class.id
-                                  );
-                                  const className = clsMeta?.nameBn || item.class.name;
-                                  return (
-                                    <div
-                                      key={item.routineId}
-                                      className="min-h-[80px] rounded-lg border border-primary/25 bg-primary/[0.06] p-2.5 flex flex-col justify-between gap-1.5"
-                                    >
-                                      <div>
-                                        <p className="text-sm font-bold text-foreground leading-snug">
-                                          {item.subject?.name || 'বিষয়'}
-                                        </p>
-                                        <p className="text-xs font-medium text-primary mt-0.5">
-                                          {`${className} (${item.section.name})`}
-                                        </p>
-                                      </div>
+                      {beforeBreakPeriods.map((col) =>
+                        renderScreenPeriodCell(byPeriod, col.period)
+                      )}
 
-                                      {item.room && (
-                                        <div className="flex items-center gap-1 text-xs font-semibold text-muted-foreground pt-1 border-t border-primary/15">
-                                          <DoorOpen className="w-3.5 h-3.5" />
-                                          <span>{item.room}</span>
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            )}
-                          </td>
-                        );
-                      })}
+                      {dayIndex === 0 && (
+                        <td
+                          rowSpan={visibleDays.length}
+                          className="p-2.5 border-x border-border bg-surface-muted/40 text-center align-middle"
+                        >
+                          <div className="flex flex-col items-center justify-center gap-1 text-sm lg:text-base font-semibold text-muted-foreground">
+                            <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-primary" />
+                            <span>{'টিফিন'}</span>
+                            <span className="tabular-nums text-xs lg:text-sm">{'১ ঘণ্টা'}</span>
+                          </div>
+                        </td>
+                      )}
+
+                      {afterBreakPeriods.map((col) =>
+                        renderScreenPeriodCell(byPeriod, col.period)
+                      )}
                     </tr>
                   );
                 })}
@@ -378,17 +471,36 @@ export function TeacherRoutinesPage() {
                 <thead>
                   <tr className="bg-[#F4F4F5] text-[#111111]">
                     <th className="border border-[#18181B] px-2 py-2 text-left w-28">
-                      {'বার / দিন'}
+                      {'বার'}
                     </th>
-                    {periodColumns.map((col) => (
+                    {beforeBreakPeriods.map((col) => (
                       <th
-                        key={col.periodNumber}
+                        key={col.period}
                         className="border border-[#18181B] px-2 py-1.5 text-center"
                       >
-                        <div className="font-bold">{col.label}</div>
-                        {col.displayTime && (
+                        <div className="font-bold">{col.labelBn}</div>
+                        {col.timeBn && (
                           <div className="text-[10px] font-normal text-[#52525B]">
-                            {col.displayTime}
+                            {col.timeBn}
+                          </div>
+                        )}
+                      </th>
+                    ))}
+                    <th className="border border-[#18181B] px-2 py-1.5 text-center w-20 bg-[#FAFAFA]">
+                      <div className="font-bold">{'টিফিন'}</div>
+                      <div className="text-[10px] font-normal text-[#52525B]">
+                        {'০১:০০–০২:০০'}
+                      </div>
+                    </th>
+                    {afterBreakPeriods.map((col) => (
+                      <th
+                        key={col.period}
+                        className="border border-[#18181B] px-2 py-1.5 text-center"
+                      >
+                        <div className="font-bold">{col.labelBn}</div>
+                        {col.timeBn && (
+                          <div className="text-[10px] font-normal text-[#52525B]">
+                            {col.timeBn}
                           </div>
                         )}
                       </th>
@@ -396,52 +508,29 @@ export function TeacherRoutinesPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {visibleDays.map(({ day, classes }) => {
+                  {visibleDays.map(({ day, classes }, dayIndex) => {
                     const dayLabel = ENUM_LABELS.WeekDay?.[day]?.bn ?? day;
-                    const byPeriod = new Map<number, TeacherWeeklyRoutineClass[]>();
-                    for (const item of classes) {
-                      const list = byPeriod.get(item.periodNumber) ?? [];
-                      list.push(item);
-                      byPeriod.set(item.periodNumber, list);
-                    }
+                    const byPeriod = groupClassesByPeriod(classes);
                     return (
                       <tr key={day}>
                         <td className="border border-[#52525B] px-2 py-2 font-bold bg-[#FAFAFA]">
                           {dayLabel}
                         </td>
-                        {periodColumns.map((col) => {
-                          const slotItems = byPeriod.get(col.periodNumber) ?? [];
-                          return (
-                            <td
-                              key={col.periodNumber}
-                              className="border border-[#52525B] px-2 py-2 text-center align-middle"
-                            >
-                              {slotItems.length === 0 ? (
-                                <span className="text-[#A1A1AA]">—</span>
-                              ) : (
-                                <div className="space-y-1">
-                                  {slotItems.map((item) => {
-                                    const clsMeta = allClasses.find(
-                                      (c) => c.id === item.class.id
-                                    );
-                                    const className = clsMeta?.nameBn || item.class.name;
-                                    return (
-                                      <div key={item.routineId}>
-                                        <div className="font-bold text-[#111111]">
-                                          {item.subject?.name || 'বিষয়'}
-                                        </div>
-                                        <div className="text-[10px] text-[#3F3F46]">
-                                          {`${className} (${item.section.name})`}
-                                          {item.room ? ` · ${item.room}` : ''}
-                                        </div>
-                                      </div>
-                                    );
-                                  })}
-                                </div>
-                              )}
-                            </td>
-                          );
-                        })}
+                        {beforeBreakPeriods.map((col) =>
+                          renderPrintPeriodCell(byPeriod, col.period)
+                        )}
+                        {dayIndex === 0 && (
+                          <td
+                            rowSpan={visibleDays.length}
+                            className="border border-[#52525B] px-2 py-2 text-center align-middle font-bold bg-[#FAFAFA] text-[#3F3F46]"
+                          >
+                            <div>{'টিফিন'}</div>
+                            <div className="text-[10px] font-normal mt-0.5">{'১ ঘণ্টা'}</div>
+                          </td>
+                        )}
+                        {afterBreakPeriods.map((col) =>
+                          renderPrintPeriodCell(byPeriod, col.period)
+                        )}
                       </tr>
                     );
                   })}

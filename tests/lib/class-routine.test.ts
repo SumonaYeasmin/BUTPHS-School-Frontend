@@ -1,0 +1,169 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  findRoutineDraftErrors,
+  normalizeRoomKey,
+  type RoutineConflictSlot,
+} from '@/src/lib/classRoutine';
+import { WeekDay } from '@/src/types/enums';
+
+const baseSlots: RoutineConflictSlot[] = [
+  {
+    id: 'slot-6a-wed-2',
+    class: { id: 'cls-6', name: 'Class 6', nameBn: '৬ষ্ঠ শ্রেণি', numericValue: 6 },
+    section: { id: 'sec-6a', name: 'ক' },
+    group: null,
+    day: WeekDay.WEDNESDAY,
+    periodNumber: 2,
+    isBreak: false,
+    room: 'রুম ১০১',
+    subject: { id: 'sub-bgs', classSubjectId: 'cs-6-bgs', name: 'বাংলাদেশ ও বিশ্বপরিচয়' },
+    teacher: { id: 'staff-1', name: 'নাসরিন সুলতানা' },
+    isActive: true,
+  },
+];
+
+test('Class routine room normalization and conflict validation', async (t) => {
+  await t.test('normalizeRoomKey unifies Bangla/English numerals and room prefixes', () => {
+    assert.equal(normalizeRoomKey('রুম ১০১'), '101');
+    assert.equal(normalizeRoomKey('১০১'), '101');
+    assert.equal(normalizeRoomKey('101'), '101');
+    assert.equal(normalizeRoomKey('Room-101'), '101');
+    assert.equal(normalizeRoomKey('রুম নং ১০১'), '101');
+    assert.notEqual(normalizeRoomKey('পদার্থবিজ্ঞান ল্যাব'), normalizeRoomKey('রসায়ন ল্যাব'));
+  });
+
+  await t.test('blocks duplicate subject on the same day in the same section', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-6a',
+          classSubjectId: 'cs-6-bgs',
+          staffId: 'staff-2',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 3,
+          room: 'রুম ১০১',
+        },
+      ],
+      baseSlots
+    );
+    assert.ok(errors.some((e) => e.includes('বাংলাদেশ ও বিশ্বপরিচয়')));
+  });
+
+  await t.test('allows same section homeroom across different periods on the same day with a different subject', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-6a',
+          classSubjectId: 'cs-6-math',
+          staffId: 'staff-2',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 3,
+          room: 'রুম ১০১',
+        },
+      ],
+      baseSlots
+    );
+    assert.equal(errors.length, 0);
+  });
+
+  await t.test('blocks room double-booking across classes even with variant room formats', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-7a',
+          classSubjectId: 'cs-7-math',
+          staffId: 'staff-2',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 2,
+          room: '101',
+        },
+      ],
+      baseSlots
+    );
+    assert.ok(errors.some((e) => e.includes('কক্ষ')));
+  });
+
+  await t.test('blocks teacher clash across different sections in the same period', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-7a',
+          classSubjectId: 'cs-7-bgs',
+          staffId: 'staff-1',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 2,
+          room: 'রুম ২০২',
+        },
+      ],
+      baseSlots
+    );
+    assert.ok(errors.some((e) => e.includes('শিক্ষক')));
+  });
+
+  await t.test('blocks cross-group duplicate room or teacher inside parallel 9-10 group slots', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-9a',
+          groupId: 'grp-sci',
+          classSubjectId: 'cs-9-phy',
+          staffId: 'staff-4',
+          day: WeekDay.SUNDAY,
+          periodNumber: 1,
+          room: 'রুম ২০৫',
+          labelPrefix: 'বিজ্ঞান বিভাগ',
+        },
+        {
+          sectionId: 'sec-9a',
+          groupId: 'grp-hum',
+          classSubjectId: 'cs-9-his',
+          staffId: 'staff-4',
+          day: WeekDay.SUNDAY,
+          periodNumber: 1,
+          room: '205',
+          labelPrefix: 'মানবিক বিভাগ',
+        },
+      ],
+      []
+    );
+    assert.ok(errors.some((e) => e.includes('একই শিক্ষক')));
+    assert.ok(errors.some((e) => e.includes('একই কক্ষ')));
+  });
+
+  await t.test('excludes current slot when editing an existing slot', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-6a',
+          classSubjectId: 'cs-6-bgs',
+          staffId: 'staff-1',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 2,
+          room: 'রুম ১০১',
+        },
+      ],
+      baseSlots,
+      { excludeId: 'slot-6a-wed-2' }
+    );
+    assert.equal(errors.length, 0);
+  });
+
+  await t.test('live validation mode produces zero errors before a subject is selected on an empty period', () => {
+    const errors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-6a',
+          classSubjectId: '',
+          staffId: '',
+          day: WeekDay.WEDNESDAY,
+          periodNumber: 4,
+          room: 'রুম ১০১',
+        },
+      ],
+      baseSlots,
+      { requireSubjectAndRoom: false }
+    );
+    assert.equal(errors.length, 0);
+  });
+});
