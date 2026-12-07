@@ -60,6 +60,8 @@ export function StaffDirectory({
   const queryParams: StaffQueryParams = {
     page,
     limit: PAGE_SIZE,
+    sortBy: 'createdAt',
+    sortOrder: 'desc',
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
   };
 
@@ -114,7 +116,7 @@ export function StaffDirectory({
     try {
       await createPortalAccount({
         id: member.id,
-        portalRole: member.staffType === StaffType.OFFICER ? 'ACCOUNTANT' : 'TEACHER',
+        portalRole: member.staffType === StaffType.TEACHER ? 'TEACHER' : 'ACCOUNTANT',
       }).unwrap();
       toast.success(
         `${member.name}-এর জন্য পোর্টাল লগইন অ্যাকাউন্ট তৈরি হয়েছে।`
@@ -510,6 +512,14 @@ export function StaffDirectory({
         onClose={() => {
           setFormOpen(false);
           setEditingMember(null);
+        }}
+        onSaved={(wasEdit) => {
+          if (!wasEdit) {
+            setSearch('');
+            setDebouncedSearch('');
+            setStatusFilter('ALL');
+            setPage(1);
+          }
         }}
         member={editingMember}
         defaultType={defaultCreateType}

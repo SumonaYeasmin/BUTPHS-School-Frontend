@@ -76,6 +76,24 @@ const DEFAULT_DESIGNATIONS_BY_TYPE: Record<StaffType, string[]> = {
   ],
 };
 
+function isAccountantDesignation(designation?: string | null): boolean {
+  const clean = (designation ?? '').trim().toLowerCase();
+  return clean === 'হিসাবরক্ষক' || clean.includes('accountant');
+}
+
+function shouldDefaultCreatePortalAccount(
+  staffType: StaffType,
+  designation: string,
+  isFormerContext: boolean
+): boolean {
+  if (isFormerContext) return false;
+  if (staffType === StaffType.TEACHER) return true;
+  if (staffType === StaffType.OFFICER) {
+    return isAccountantDesignation(designation);
+  }
+  return false;
+}
+
 function StaffField(props: React.ComponentProps<typeof FormField>) {
   return (
     <FormField
@@ -146,6 +164,7 @@ function buildDefaultValues(
 export function StaffFormModal({
   open,
   onClose,
+  onSaved,
   member,
   defaultType,
   lockStaffType = false,
@@ -154,6 +173,7 @@ export function StaffFormModal({
 }: {
   open: boolean;
   onClose: () => void;
+  onSaved?: (isEdit: boolean) => void;
   member: Staff | null;
   defaultType: StaffType;
   lockStaffType?: boolean;
@@ -190,10 +210,7 @@ export function StaffFormModal({
   });
 
   const [createAccount, setCreateAccount] = useState(
-    !isFormerContext && defaultType !== StaffType.EMPLOYEE
-  );
-  const [portalRole, setPortalRole] = useState<'TEACHER' | 'ACCOUNTANT'>(
-    defaultType === StaffType.OFFICER ? 'ACCOUNTANT' : 'TEACHER'
+    shouldDefaultCreatePortalAccount(defaultType, '', isFormerContext)
   );
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
@@ -202,6 +219,15 @@ export function StaffFormModal({
   const watchedStatus = watch('status');
   const watchedName = watch('name');
   const watchedStaffType = watch('staffType');
+  const watchedDesignation = watch('designation');
+
+  const isTypeLocked = !isEdit && lockStaffType;
+  const isStatusLocked = !isEdit && !isFormerContext;
+  const activeStaffType = (
+    isTypeLocked ? defaultType : watchedStaffType
+  ) as StaffType;
+  const derivedPortalRole: 'TEACHER' | 'ACCOUNTANT' =
+    activeStaffType === StaffType.TEACHER ? 'TEACHER' : 'ACCOUNTANT';
 
   const designationOptions = useMemo(() => {
     const typeKey =
@@ -244,8 +270,13 @@ export function StaffFormModal({
       return null;
     });
     setRemovePhoto(false);
-    setCreateAccount(!isFormerContext && defaultType !== StaffType.EMPLOYEE);
-    setPortalRole(defaultType === StaffType.OFFICER ? 'ACCOUNTANT' : 'TEACHER');
+    setCreateAccount(
+      shouldDefaultCreatePortalAccount(
+        defaultType,
+        member?.designation ?? '',
+        isFormerContext
+      )
+    );
   }, [open, member, defaultType, defaultStatus, isFormerContext, reset]);
 
   useEffect(() => {
@@ -268,14 +299,23 @@ export function StaffFormModal({
         : []),
     ]);
 
-    if (currentDesignation && !validForNext.has(currentDesignation)) {
+    const nextDesignation =
+      currentDesignation && validForNext.has(currentDesignation)
+        ? currentDesignation
+        : '';
+
+    if (currentDesignation && !nextDesignation) {
       setValue('designation', '', { shouldValidate: false });
     }
 
     if (!member) {
-      setCreateAccount(nextType !== StaffType.EMPLOYEE);
-      if (nextType === StaffType.OFFICER) setPortalRole('ACCOUNTANT');
-      else if (nextType === StaffType.TEACHER) setPortalRole('TEACHER');
+      setCreateAccount(
+        shouldDefaultCreatePortalAccount(
+          nextType,
+          nextDesignation,
+          isFormerContext
+        )
+      );
     }
   };
 
@@ -314,14 +354,16 @@ export function StaffFormModal({
     localPreview ?? (removePhoto ? null : resolveStaffPhotoUrl(member?.photo));
 
   const onSubmit = async (values: StaffFormValues) => {
-    const isFormer = values.status !== StaffStatus.ACTIVE;
+    const effectiveStaffType = isTypeLocked ? defaultType : values.staffType;
+    const effectiveStatus = isStatusLocked ? StaffStatus.ACTIVE : values.status;
+    const isFormer = effectiveStatus !== StaffStatus.ACTIVE;
 
     const body = new FormData();
     body.append('name', values.name.trim());
     body.append('designation', values.designation.trim());
-    body.append('staffType', values.staffType);
+    body.append('staffType', effectiveStaffType);
     body.append('employmentType', values.employmentType);
-    body.append('status', values.status);
+    body.append('status', effectiveStatus);
 
     const optionalFields: Array<[string, string]> = [
       ['employeeId', values.employeeId.trim()],
@@ -362,9 +404,10 @@ export function StaffFormModal({
     }
 
     if (!member) {
-      body.append('createAccount', String(createAccount));
-      if (createAccount) {
-        body.append('portalRole', portalRole);
+      const shouldCreateAccount = !isFormerContext && createAccount;
+      body.append('createAccount', String(shouldCreateAccount));
+      if (shouldCreateAccount) {
+        body.append('portalRole', derivedPortalRole);
       }
     }
 
@@ -372,9 +415,11 @@ export function StaffFormModal({
       if (member) {
         await updateStaff({ id: member.id, body }).unwrap();
         toast.success('স্টাফের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
+        onSaved?.(true);
       } else {
         await createStaff(body).unwrap();
         toast.success('নতুন স্টাফ সফলভাবে যুক্ত হয়েছে।');
+        onSaved?.(false);
       }
       onClose();
     } catch (err) {
@@ -388,7 +433,6 @@ export function StaffFormModal({
   };
 
   const reqMark = !isEdit;
-  const isTypeLocked = !isEdit && lockStaffType;
 
   const modalTitle = member
     ? 'স্টাফ প্রোফাইল সম্পাদনা'
@@ -540,7 +584,19 @@ export function StaffFormModal({
                 render={({ field }) => (
                   <Select
                     value={field.value}
-                    onChange={(event) => field.onChange(event.target.value)}
+                    onChange={(event) => {
+                      const nextDesignation = event.target.value;
+                      field.onChange(nextDesignation);
+                      if (!member) {
+                        setCreateAccount(
+                          shouldDefaultCreatePortalAccount(
+                            activeStaffType,
+                            nextDesignation,
+                            isFormerContext
+                          )
+                        );
+                      }
+                    }}
                     triggerClassName={fieldSelectClass}
                   >
                     <option value="">{'পদবি নির্বাচন করুন'}</option>
@@ -611,41 +667,47 @@ export function StaffFormModal({
 
             <StaffField
               label={'অবস্থা (Status)'}
-              required={reqMark}
+              required={reqMark && !isStatusLocked}
               error={errors.status?.message}
             >
-              <Controller
-                name="status"
-                control={control}
-                render={({ field }) => (
-                  <Select
-                    value={field.value}
-                    onChange={(event) => field.onChange(event.target.value)}
-                    triggerClassName={fieldSelectClass}
-                  >
-                    {(!isFormerContext || isEdit) && (
-                      <option value={StaffStatus.ACTIVE}>
-                        {'কর্মরত (Active)'}
+              {isStatusLocked ? (
+                <div className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface-muted/50 text-sm font-semibold text-foreground flex items-center select-none">
+                  {'কর্মরত (Active)'}
+                </div>
+              ) : (
+                <Controller
+                  name="status"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onChange={(event) => field.onChange(event.target.value)}
+                      triggerClassName={fieldSelectClass}
+                    >
+                      {(!isFormerContext || isEdit) && (
+                        <option value={StaffStatus.ACTIVE}>
+                          {'কর্মরত (Active)'}
+                        </option>
+                      )}
+                      <option value={StaffStatus.RETIRED}>
+                        {'অবসরপ্রাপ্ত (Retired)'}
                       </option>
-                    )}
-                    <option value={StaffStatus.RETIRED}>
-                      {'অবসরপ্রাপ্ত (Retired)'}
-                    </option>
-                    <option value={StaffStatus.RESIGNED}>
-                      {'পদত্যাগকৃত (Resigned)'}
-                    </option>
-                    <option value={StaffStatus.TRANSFERRED}>
-                      {'বদলিজনিত (Transferred)'}
-                    </option>
-                    <option value={StaffStatus.TERMINATED}>
-                      {'অব্যাহতিপ্রাপ্ত (Terminated)'}
-                    </option>
-                  </Select>
-                )}
-              />
+                      <option value={StaffStatus.RESIGNED}>
+                        {'পদত্যাগকৃত (Resigned)'}
+                      </option>
+                      <option value={StaffStatus.TRANSFERRED}>
+                        {'বদলিজনিত (Transferred)'}
+                      </option>
+                      <option value={StaffStatus.TERMINATED}>
+                        {'অব্যাহতিপ্রাপ্ত (Terminated)'}
+                      </option>
+                    </Select>
+                  )}
+                />
+              )}
             </StaffField>
 
-            {watchedStatus !== StaffStatus.ACTIVE && (
+            {!isStatusLocked && watchedStatus !== StaffStatus.ACTIVE && (
               <div className="sm:col-span-2">
                 <StaffField
                   label={'বিদায় / অবসরের তারিখ (ঐচ্ছিক)'}
@@ -878,8 +940,8 @@ export function StaffFormModal({
           </div>
         </section>
 
-        {!member && (
-          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
+        {!member && !isFormerContext && (
+          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -889,34 +951,24 @@ export function StaffFormModal({
               />
               <div>
                 <p className="text-sm font-semibold text-foreground">
-                  {'পোর্টাল লগইন অ্যাকাউন্ট তৈরি করুন (পাসওয়ার্ড ছাড়াই)'}
+                  {activeStaffType === StaffType.TEACHER
+                    ? 'শিক্ষক পোর্টাল লগইন অ্যাকাউন্ট তৈরি করুন (পাসওয়ার্ড ছাড়াই)'
+                    : activeStaffType === StaffType.OFFICER
+                      ? isAccountantDesignation(watchedDesignation)
+                        ? 'হিসাবরক্ষক পোর্টাল লগইন অ্যাকাউন্ট তৈরি করুন (পাসওয়ার্ড ছাড়াই)'
+                        : 'হিসাবরক্ষক পোর্টাল লগইন অ্যাকাউন্ট তৈরি করুন (ঐচ্ছিক)'
+                      : 'হিসাবরক্ষক পোর্টাল লগইন অ্যাকাউন্ট তৈরি করুন (ঐচ্ছিক)'}
                 </p>
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {'অ্যাডমিন থেকে কোনো পাসওয়ার্ড দিতে হবে না। প্রথমবার ইমেইল বা মোবাইল নম্বর দিয়ে লগইনের সময় তিনি নিজেই পাসওয়ার্ড সেট করতে পারবেন।'}
+                <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">
+                  {activeStaffType === StaffType.EMPLOYEE
+                    ? 'শুধুমাত্র হিসাব বা ফি আদায়ে সহায়তাকারী অফিস সহকারীর পোর্টাল লগইনের প্রয়োজন হলে এটি নির্বাচন করুন।'
+                    : activeStaffType === StaffType.OFFICER &&
+                        !isAccountantDesignation(watchedDesignation)
+                      ? 'প্রশাসনিক কর্মকর্তা বা আইটি অফিসারের জন্য সাধারণত হিসাবরক্ষক পোর্টাল লাগে না; কেবল প্রয়োজন হলেই টিক দিন।'
+                      : 'অ্যাডমিন থেকে কোনো পাসওয়ার্ড দিতে হবে না। প্রথমবার ইমেইল বা মোবাইল নম্বর দিয়ে লগইনের সময় তিনি নিজেই পাসওয়ার্ড সেট করতে পারবেন।'}
                 </p>
               </div>
             </label>
-
-            {createAccount && (
-              <div className="pl-7 max-w-xs">
-                <StaffField label={'পোর্টাল রোল'}>
-                  <Select
-                    value={portalRole}
-                    onChange={(e) =>
-                      setPortalRole(e.target.value as 'TEACHER' | 'ACCOUNTANT')
-                    }
-                    triggerClassName={fieldSelectClass}
-                  >
-                    <option value="TEACHER">
-                      {'শিক্ষক (Teacher Portal)'}
-                    </option>
-                    <option value="ACCOUNTANT">
-                      {'হিসাবরক্ষক (Accountant Portal)'}
-                    </option>
-                  </Select>
-                </StaffField>
-              </div>
-            )}
           </div>
         )}
 

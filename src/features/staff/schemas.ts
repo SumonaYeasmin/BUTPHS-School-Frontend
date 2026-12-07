@@ -11,6 +11,56 @@ import { bdPhoneRegex } from '@/src/lib/validations/regex';
 
 const nidRegex = /^(?:\d{10}|\d{13}|\d{17})$/;
 
+/**
+ * Matches standard Bangladesh High School & Employee educational qualifications
+ * (e.g. "M.Sc, B.Ed", "B.A B.ed", "M.A (English), B.Ed", "HSC", "Eight", "কামিল", "স্নাতক, বি.এড").
+ * Rejects unrelated business/arbitrary tokens like BBA/MBA or gibberish.
+ */
+const DEGREE_TOKEN_RE =
+  /^(?:PSC|PEC|JSC|JDC|Eight|Class\s*8|8\s*Pass|SSC|S\.S\.C|Dakhil|HSC|H\.S\.C|Alim|Diploma|B\.?A\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?Sc\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?Com\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?S\.?S\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?B\.?S\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|M\.?A\.?|M\.?Sc\.?|M\.?Com\.?|M\.?S\.?S\.?|M\.?B\.?S\.?|B\.?Ed\.?|M\.?Ed\.?|B\.?P\.?Ed\.?|M\.?P\.?Ed\.?|C\.?in\.?Ed|D\.?P\.?Ed|Fazil|Kamil|Ph\.?D|M\.?Phil|অষ্টম(?:\s*শ্রেণি)?|জেএসসি|এসএসসি|দাখিল|এইচএসসি|আলিম|ডিপ্লোমা|স্নাতক|স্নাতকোত্তর|অনার্স|মাস্টার্স|ফাজিল|কামিল|বি\.?এ|বি\.?এসসি|বি\.?কম|বি\.?এসএস|বি\.?বিএস|এম\.?এ|এম\.?এসসি|এম\.?কম|এম\.?এসএস|বি\.?এড|এম\.?এড|বি\.?পি\.?এড|ডিপিএড|পিএইচডি)(?:\s*(?:in\s+[A-Za-z&.\s]{2,35}|\([A-Za-z\u0980-\u09FF&.\s]{2,35}\)))?$/i;
+
+const SPACE_PAIR_TOKEN_RE =
+  /(?:PSC|PEC|JSC|JDC|Eight|SSC|S\.S\.C|Dakhil|HSC|H\.S\.C|Alim|Diploma|B\.?A\.?|B\.?Sc\.?|B\.?Com\.?|B\.?S\.?S\.?|B\.?B\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Com\.?|M\.?S\.?S\.?|M\.?B\.?S\.?|B\.?Ed\.?|M\.?Ed\.?|B\.?P\.?Ed\.?|M\.?P\.?Ed\.?|C\.?in\.?Ed|D\.?P\.?Ed|Fazil|Kamil|Ph\.?D|M\.?Phil|অষ্টম|জেএসসি|এসএসসি|দাখিল|এইচএসসি|আলিম|ডিপ্লোমা|স্নাতক|স্নাতকোত্তর|ফাজিল|কামিল|বি\.?এড?|বি\.?এসসি|বি\.?কম|বি\.?এসএস|এম\.?এড?|এম\.?এসসি|এম\.?কম|এম\.?এসএস|বি\.?পি\.?এড|ডিপিএড|পিএইচডি)/gi;
+
+export function isValidQualificationFormat(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 150) return false;
+
+  const segments = trimmed
+    .split(/[,/&+;]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  if (segments.length === 0 || segments.length > 5) return false;
+
+  return segments.every((segment) => {
+    if (DEGREE_TOKEN_RE.test(segment)) return true;
+    // Allow space-separated degree pairs like "B.A B.ed" or "M.A. B.ed"
+    const remainder = segment.replace(SPACE_PAIR_TOKEN_RE, '').trim();
+    return remainder === '';
+  });
+}
+
+const HAS_LETTER_RE = /[A-Za-z\u0980-\u09FF]/;
+
+/**
+ * Enforces the 4-part comma-separated Bangladesh address format:
+ * "গ্রাম, ডাকঘর, উপজেলা, জেলা"
+ */
+export function isValidAddressFormat(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  const parts = trimmed.split(',').map((p) => p.trim());
+  if (parts.length < 4) return false;
+  return parts.every((part) => part.length >= 2 && HAS_LETTER_RE.test(part));
+}
+
+const QUALIFICATION_ERROR_MSG =
+  'সঠিক যোগ্যতা লিখুন (যেমন: M.Sc, B.Ed বা B.A, B.Ed বা HSC)';
+
+const ADDRESS_ERROR_MSG =
+  'সঠিক ফরম্যাটে কমা (,) দিয়ে ৪টি অংশ লিখুন (গ্রাম, ডাকঘর, উপজেলা, জেলা)';
+
 const optionalEmailSchema = z
   .string()
   .trim()
@@ -60,8 +110,10 @@ export const staffCreateSchema = z.object({
     .string()
     .trim()
     .min(1, 'শিক্ষাগত যোগ্যতা উল্লেখ করুন')
-    .min(2, 'শিক্ষাগত যোগ্যতা কমপক্ষে ২ অক্ষরের হতে হবে')
-    .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
+    .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে')
+    .refine(isValidQualificationFormat, {
+      message: QUALIFICATION_ERROR_MSG,
+    }),
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
@@ -129,12 +181,16 @@ export const staffCreateSchema = z.object({
     .string()
     .trim()
     .min(1, 'বর্তমান ঠিকানা লিখুন')
-    .min(3, 'বর্তমান ঠিকানা কমপক্ষে ৩ অক্ষরের হতে হবে'),
+    .refine(isValidAddressFormat, {
+      message: ADDRESS_ERROR_MSG,
+    }),
   permanentAddress: z
     .string()
     .trim()
     .min(1, 'স্থায়ী ঠিকানা লিখুন')
-    .min(3, 'স্থায়ী ঠিকানা কমপক্ষে ৩ অক্ষরের হতে হবে'),
+    .refine(isValidAddressFormat, {
+      message: ADDRESS_ERROR_MSG,
+    }),
 });
 
 export const staffEditSchema = z.object({
@@ -151,7 +207,13 @@ export const staffEditSchema = z.object({
     .min(1, 'পদবি নির্বাচন করুন')
     .min(2, 'পদবি কমপক্ষে ২ অক্ষরের হতে হবে')
     .max(100, 'সর্বোচ্চ ১০০ অক্ষরের হতে পারবে'),
-  qualification: z.string().trim().max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
+  qualification: z
+    .string()
+    .trim()
+    .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে')
+    .refine((v) => v === '' || isValidQualificationFormat(v), {
+      message: QUALIFICATION_ERROR_MSG,
+    }),
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
@@ -185,8 +247,18 @@ export const staffEditSchema = z.object({
   dateOfBirth: optionalDateSchema,
   fatherName: z.string().trim().max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
   motherName: z.string().trim().max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
-  presentAddress: z.string().trim(),
-  permanentAddress: z.string().trim(),
+  presentAddress: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || isValidAddressFormat(v), {
+      message: ADDRESS_ERROR_MSG,
+    }),
+  permanentAddress: z
+    .string()
+    .trim()
+    .refine((v) => v === '' || isValidAddressFormat(v), {
+      message: ADDRESS_ERROR_MSG,
+    }),
 });
 
 export const staffSchema = staffCreateSchema;
