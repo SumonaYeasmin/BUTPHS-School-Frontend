@@ -3,7 +3,12 @@ import test from 'node:test';
 import { loginSchema } from '@/src/features/auth/schemas';
 import { admissionApplicationSchema } from '@/src/features/admission/schemas';
 import { examCreateSchema } from '@/src/features/examinations/schemas';
-import { staffCreateSchema, staffEditSchema } from '@/src/features/staff/schemas';
+import {
+  isValidAddressFormat,
+  isValidQualificationFormat,
+  staffCreateSchema,
+  staffEditSchema,
+} from '@/src/features/staff/schemas';
 import { EmploymentType, ExamType, Gender, Religion, StaffStatus, StaffType } from '@/src/types/enums';
 
 test('Feature runtime validation schemas', async (t) => {
@@ -138,7 +143,7 @@ test('Feature runtime validation schemas', async (t) => {
     const completeValid = staffCreateSchema.safeParse({
       employeeId: '',
       name: 'মো. রফিকুল ইসলাম',
-      designation: 'সহকারী শিক্ষক (গণিত)',
+      designation: 'সহকারী শিক্ষক',
       qualification: 'M.Sc, B.Ed',
       staffType: StaffType.TEACHER,
       employmentType: EmploymentType.PERMANENT,
@@ -155,10 +160,22 @@ test('Feature runtime validation schemas', async (t) => {
       dateOfBirth: '1988-06-15',
       fatherName: 'মো. আব্দুল করিম',
       motherName: 'মোসা. রহিমা বেগম',
-      presentAddress: 'উপসী, নড়িয়া, শরীয়তপুর',
-      permanentAddress: 'উপসী, নড়িয়া, শরীয়তপুর',
+      presentAddress: 'উপসী, বিঝারী, নড়িয়া, শরীয়তপুর',
+      permanentAddress: 'উপসী, বিঝারী, নড়িয়া, শরীয়তপুর',
     });
     assert.equal(completeValid.success, true);
+
+    assert.equal(isValidQualificationFormat('M.Sc, B.Ed'), true);
+    assert.equal(isValidQualificationFormat('B.A B.ed'), true);
+    assert.equal(isValidQualificationFormat('HSC'), true);
+    assert.equal(isValidQualificationFormat('স্নাতক, বি.এড'), true);
+    assert.equal(isValidQualificationFormat('MBA'), false);
+    assert.equal(isValidQualificationFormat('BBA'), false);
+    assert.equal(isValidQualificationFormat('হাবিজাবি টেক্সট'), false);
+
+    assert.equal(isValidAddressFormat('উপসী, বিঝারী, নড়িয়া, শরীয়তপুর'), true);
+    assert.equal(isValidAddressFormat('উপসী, নড়িয়া, শরীয়তপুর'), false);
+    assert.equal(isValidAddressFormat('ঢাকা'), false);
 
     const legacyEdit = staffEditSchema.safeParse({
       employeeId: '',

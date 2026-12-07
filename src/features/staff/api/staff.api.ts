@@ -63,6 +63,8 @@ export interface StaffQueryParams {
   search?: string;
   page?: number;
   limit?: number;
+  sortBy?: 'displayOrder' | 'joiningDate' | 'name' | 'createdAt';
+  sortOrder?: 'asc' | 'desc';
 }
 
 type Envelope<T> = { data: T };
@@ -120,18 +122,18 @@ export const staffApi = baseApi.injectEndpoints({
     }),
     createStaff: builder.mutation<Staff, FormData | Partial<Staff>>({
       query: (body) => ({ url: '/staff', method: 'POST', body }),
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     updateStaff: builder.mutation<
       Staff,
       { id: string; body: FormData | Partial<Staff> }
     >({
       query: ({ id, body }) => ({ url: `/staff/${id}`, method: 'PATCH', body }),
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     deleteStaff: builder.mutation<void, string>({
       query: (id) => ({ url: `/staff/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     createStaffPortalAccount: builder.mutation<
       Staff,
@@ -143,7 +145,7 @@ export const staffApi = baseApi.injectEndpoints({
         body: portalRole ? { portalRole } : {},
       }),
       transformResponse: (response: Envelope<Staff>) => response.data,
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     toggleStaffPortalAccess: builder.mutation<
       Staff,
@@ -155,7 +157,7 @@ export const staffApi = baseApi.injectEndpoints({
         body: { isActive },
       }),
       transformResponse: (response: Envelope<Staff>) => response.data,
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     saveDepartment: builder.mutation<Department, Partial<Department>>({
       query: ({ id, ...body }) => ({

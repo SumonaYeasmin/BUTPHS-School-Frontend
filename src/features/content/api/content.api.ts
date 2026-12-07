@@ -455,7 +455,7 @@ export const contentApi = baseApi.injectEndpoints({
     getPublicWebsiteAcademics: builder.query<MockDatabase, void>({
       query: () => ({ url: '/public/website/academics', method: 'GET' }),
       transformResponse: (res: unknown) => unwrapResponse<MockDatabase>(res),
-      providesTags: ['Academic', 'Institution'],
+      providesTags: ['Academic', 'Institution', 'Staff'],
     }),
 
     getPublicWebsiteManpower: builder.query<any, string | void>({
