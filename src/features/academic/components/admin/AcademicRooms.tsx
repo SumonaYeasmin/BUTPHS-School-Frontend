@@ -1,6 +1,9 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Building2, DoorOpen, Pencil, Plus, Search, Trash2, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -39,22 +42,46 @@ function errorMessage(err: unknown, fallback: string): string {
   return fallback;
 }
 
-interface RoomFormState {
-  roomNumber: string;
-  name: string;
-  nameBn: string;
-  building: string;
-  floor: string;
-  roomType: RoomType;
-  capacity: string;
-  description: string;
-  isActive: boolean;
-}
+const roomFormSchema = z.object({
+  roomNumber: z
+    .string()
+    .trim()
+    .min(1, 'কক্ষ নম্বর লিখুন।')
+    .max(50, 'কক্ষ নম্বর সর্বোচ্চ ৫০ অক্ষরের হতে পারে।'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'কক্ষের নাম লিখুন।')
+    .max(120, 'কক্ষের নাম সর্বোচ্চ ১২০ অক্ষরের হতে পারে।'),
+  building: z
+    .string()
+    .trim()
+    .max(100, 'ভবনের নাম সর্বোচ্চ ১০০ অক্ষরের হতে পারে।'),
+  floor: z
+    .string()
+    .trim()
+    .max(50, 'তলার তথ্য সর্বোচ্চ ৫০ অক্ষরের হতে পারে।'),
+  roomType: z.nativeEnum(RoomType),
+  capacity: z
+    .string()
+    .trim()
+    .refine((val) => {
+      if (!val) return true;
+      const n = Number(val);
+      return Number.isInteger(n) && n >= 1 && n <= 1000;
+    }, 'আসন সংখ্যা ১ থেকে ১০০০-এর মধ্যে একটি পূর্ণসংখ্যা হতে হবে।'),
+  description: z
+    .string()
+    .trim()
+    .max(500, 'বিবরণ সর্বোচ্চ ৫০০ অক্ষরের হতে পারে।'),
+  isActive: z.boolean(),
+});
 
-const INITIAL_FORM: RoomFormState = {
+type RoomFormValues = z.infer<typeof roomFormSchema>;
+
+const INITIAL_FORM: RoomFormValues = {
   roomNumber: '',
   name: '',
-  nameBn: '',
   building: '',
   floor: '',
   roomType: RoomType.CLASSROOM,
@@ -77,9 +104,19 @@ export function AcademicRooms() {
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState<SchoolRoom | null>(null);
-  const [form, setForm] = useState<RoomFormState>(INITIAL_FORM);
-  const [formError, setFormError] = useState<string | null>(null);
+  const [serverError, setServerError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SchoolRoom | null>(null);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<RoomFormValues>({
+    resolver: zodResolver(roomFormSchema),
+    defaultValues: INITIAL_FORM,
+  });
 
   const saving = creating || updating;
 
@@ -109,17 +146,16 @@ export function AcademicRooms() {
 
   const openCreateModal = () => {
     setEditingRoom(null);
-    setForm(INITIAL_FORM);
-    setFormError(null);
+    reset(INITIAL_FORM);
+    setServerError(null);
     setModalOpen(true);
   };
 
   const openEditModal = (room: SchoolRoom) => {
     setEditingRoom(room);
-    setForm({
+    reset({
       roomNumber: room.roomNumber,
-      name: room.name,
-      nameBn: room.nameBn ?? '',
+      name: room.nameBn || room.name || '',
       building: room.building ?? '',
       floor: room.floor ?? '',
       roomType: room.roomType,
@@ -127,7 +163,7 @@ export function AcademicRooms() {
       description: room.description ?? '',
       isActive: room.isActive,
     });
-    setFormError(null);
+    setServerError(null);
     setModalOpen(true);
   };
 
@@ -135,69 +171,47 @@ export function AcademicRooms() {
     if (saving) return;
     setModalOpen(false);
     setEditingRoom(null);
-    setForm(INITIAL_FORM);
-    setFormError(null);
+    reset(INITIAL_FORM);
+    setServerError(null);
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const roomNumber = form.roomNumber.trim();
-    const name = form.name.trim() || (form.nameBn.trim() ? `Room ${roomNumber}` : '');
-
-    if (!roomNumber) {
-      setFormError('কক্ষ নম্বর লিখুন।');
-      return;
-    }
-    if (!name) {
-      setFormError('কক্ষের নাম লিখুন।');
-      return;
-    }
-
-    let parsedCapacity: number | undefined;
-    if (form.capacity.trim()) {
-      const n = Number(form.capacity.trim());
-      if (!Number.isInteger(n) || n < 1 || n > 1000) {
-        setFormError('আসন সংখ্যা ১ থেকে ১০০০-এর মধ্যে একটি পূর্ণসংখ্যা হতে হবে।');
-        return;
-      }
-      parsedCapacity = n;
-    }
-
-    setFormError(null);
+  const onSubmit = async (values: RoomFormValues) => {
+    const parsedCapacity = values.capacity ? Number(values.capacity) : undefined;
+    setServerError(null);
 
     try {
       if (editingRoom) {
         await updateRoom({
           id: editingRoom.id,
-          roomNumber,
-          name,
-          nameBn: form.nameBn.trim() || undefined,
-          building: form.building.trim() || undefined,
-          floor: form.floor.trim() || undefined,
-          roomType: form.roomType,
+          roomNumber: values.roomNumber,
+          name: values.name,
+          nameBn: values.name,
+          building: values.building || undefined,
+          floor: values.floor || undefined,
+          roomType: values.roomType,
           capacity: parsedCapacity,
-          description: form.description.trim() || undefined,
-          isActive: form.isActive,
+          description: values.description || undefined,
+          isActive: values.isActive,
         }).unwrap();
         toast.success('কক্ষের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
       } else {
         await createRoom({
-          roomNumber,
-          name,
-          nameBn: form.nameBn.trim() || undefined,
-          building: form.building.trim() || undefined,
-          floor: form.floor.trim() || undefined,
-          roomType: form.roomType,
+          roomNumber: values.roomNumber,
+          name: values.name,
+          nameBn: values.name,
+          building: values.building || undefined,
+          floor: values.floor || undefined,
+          roomType: values.roomType,
           capacity: parsedCapacity,
-          description: form.description.trim() || undefined,
-          isActive: form.isActive,
+          description: values.description || undefined,
+          isActive: values.isActive,
         }).unwrap();
         toast.success('নতুন কক্ষ সফলভাবে যুক্ত হয়েছে।');
       }
       closeModal();
     } catch (err) {
       const msg = errorMessage(err, 'কক্ষ সংরক্ষণ করা যায়নি।');
-      setFormError(msg);
+      setServerError(msg);
       toast.error(msg);
     }
   };
@@ -422,79 +436,73 @@ export function AcademicRooms() {
         description={'ক্লাস রুটিনে ব্যবহারের জন্য কক্ষ নম্বর, নাম ও ধরন নির্ধারণ করুন।'}
         maxWidth="max-w-xl"
       >
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <FormField label={'কক্ষ নম্বর *'} required>
+            <FormField label={'কক্ষ নম্বর'} required error={errors.roomNumber?.message}>
               <Input
-                value={form.roomNumber}
-                onChange={(e) => setForm({ ...form, roomNumber: e.target.value })}
+                {...register('roomNumber')}
                 placeholder={'যেমন: ১০১ বা ৩০২'}
               />
             </FormField>
 
-            <FormField label={'কক্ষের ধরন'}>
-              <Select
-                value={form.roomType}
-                onChange={(e) => setForm({ ...form, roomType: e.target.value as RoomType })}
-              >
-                {ROOM_TYPES.map((rt) => (
-                  <option key={rt} value={rt}>
-                    {ENUM_LABELS.RoomType?.[rt]?.bn ?? rt}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-
-            <FormField label={'বাংলা নাম (রুটিনে দেখাবে)'}>
-              <Input
-                value={form.nameBn}
-                onChange={(e) => setForm({ ...form, nameBn: e.target.value })}
-                placeholder={'যেমন: রুম ১০১ বা বিজ্ঞান ল্যাব'}
+            <FormField label={'কক্ষের ধরন'} error={errors.roomType?.message}>
+              <Controller
+                name="roomType"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(e) => field.onChange(e.target.value as RoomType)}
+                  >
+                    {ROOM_TYPES.map((rt) => (
+                      <option key={rt} value={rt}>
+                        {ENUM_LABELS.RoomType?.[rt]?.bn ?? rt}
+                      </option>
+                    ))}
+                  </Select>
+                )}
               />
             </FormField>
 
-            <FormField label={'ইংরেজি নাম *'} required>
-              <Input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={'যেমন: Room 101 বা Science Lab'}
-              />
-            </FormField>
+            <div className="sm:col-span-2">
+              <FormField label={'কক্ষের নাম'} required error={errors.name?.message}>
+                <Input
+                  {...register('name')}
+                  placeholder={'যেমন: রুম ১০১ বা বিজ্ঞান ল্যাব'}
+                />
+              </FormField>
+            </div>
 
-            <FormField label={'ভবনের নাম'}>
+            <FormField label={'ভবনের নাম'} error={errors.building?.message}>
               <Input
-                value={form.building}
-                onChange={(e) => setForm({ ...form, building: e.target.value })}
+                {...register('building')}
                 placeholder={'যেমন: মূল একাডেমিক ভবন'}
               />
             </FormField>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <FormField label={'তলা'}>
+              <FormField label={'তলা'} error={errors.floor?.message}>
                 <Input
-                  value={form.floor}
-                  onChange={(e) => setForm({ ...form, floor: e.target.value })}
+                  {...register('floor')}
                   placeholder={'যেমন: ২য় তলা'}
                 />
               </FormField>
 
-              <FormField label={'আসন সংখ্যা'}>
+              <FormField label={'আসন সংখ্যা'} error={errors.capacity?.message}>
                 <Input
                   type="number"
                   min={1}
                   max={1000}
-                  value={form.capacity}
-                  onChange={(e) => setForm({ ...form, capacity: e.target.value })}
+                  {...register('capacity')}
                   placeholder={'৫০'}
                 />
               </FormField>
             </div>
           </div>
 
-          <FormField label={'বিবরণ / নোট'}>
+          <FormField label={'বিবরণ / নোট'} error={errors.description?.message}>
             <Input
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              {...register('description')}
               placeholder={'ঐচ্ছিক: কোন শ্রেণি বা ব্যবহারিক কাজের জন্য নির্ধারিত'}
             />
           </FormField>
@@ -507,15 +515,18 @@ export function AcademicRooms() {
                   {'নিষ্ক্রিয় করলে নতুন ক্লাস রুটিনে এই কক্ষটি দেখানো হবে না।'}
                 </p>
               </div>
-              <Switch
-                checked={form.isActive}
-                onChange={(checked) => setForm({ ...form, isActive: checked })}
+              <Controller
+                name="isActive"
+                control={control}
+                render={({ field }) => (
+                  <Switch checked={field.value} onChange={field.onChange} />
+                )}
               />
             </div>
           )}
 
-          {formError && (
-            <p className="text-xs font-medium text-destructive">{formError}</p>
+          {serverError && (
+            <p className="text-sm font-medium text-destructive">{serverError}</p>
           )}
 
           <div className="flex justify-end gap-2 pt-3 border-t border-border">

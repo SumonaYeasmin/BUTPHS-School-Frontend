@@ -348,7 +348,7 @@ export function StatCard({
             : 'text-foreground';
 
   return (
-    <Card className="p-4 sm:p-5 flex flex-col justify-between">
+    <Card className="p-4 sm:p-5 flex flex-col">
       <div className="flex items-center justify-between gap-2">
         <span className="text-base font-bold text-foreground">{label}</span>
         {icon && <span className="text-muted-foreground shrink-0">{icon}</span>}
