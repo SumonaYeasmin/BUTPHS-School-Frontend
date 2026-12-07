@@ -9,6 +9,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  Briefcase,
   Building2,
   Calendar,
   ChevronLeft,
@@ -18,9 +19,13 @@ import {
   DoorOpen,
   FlaskConical,
   Globe,
+  GraduationCap,
+  Landmark,
+  Layers,
   Map as MapIcon,
   MonitorPlay,
   Search,
+  Users,
   X,
 } from 'lucide-react';
 import { useGetPublicStarsQuery } from '@/src/features/content/api/content.api';
@@ -33,7 +38,7 @@ import {
   WhyStudyShowcaseSection,
 } from '@/src/components/home/HomeShowcaseSliders';
 import { InstitutionStarsSpotlight } from '@/src/components/home/InstitutionStarsSpotlight';
-import { Reveal, RiverWaves, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
+import { CountUp, Reveal, RiverWaves, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 import { HomeAdmissionBanner } from '@/src/features/home/components/HomeAdmissionBanner';
 import { HomeContactMapSection } from '@/src/features/home/components/HomeContactMapSection';
 import { HomeNewsSection } from '@/src/features/home/components/HomeNewsSection';
@@ -160,20 +165,23 @@ export function HomePage() {
     : null;
   const stats = homeData?.stats;
   const publishStudentStats = profile?.publishStudentCount && academicYear;
+  const heritageYears = profile?.establishedYear ? new Date().getFullYear() - profile.establishedYear : null;
   const campusMetrics = [
     { label: 'মোট জমি', value: profile?.campusLandDecimals, icon: MapIcon, detail: 'শতক' },
     { label: 'ভবন', value: profile?.campusBuildingCount, icon: Building2 },
     { label: 'শ্রেণিকক্ষ', value: profile?.campusClassroomCount, icon: DoorOpen },
     { label: 'ল্যাব', value: profile?.campusLabCount, icon: FlaskConical },
     { label: 'মাল্টিমিডিয়া শ্রেণিকক্ষ', value: profile?.campusMultimediaRoomCount, icon: MonitorPlay },
-  ];
-  const schoolMetrics = [
-    { label: 'শ্রেণি', value: classRange ?? (classLevels.length ? classLevels.join(', ') : stats?.totalClasses) },
-    { label: 'মোট শিক্ষার্থী', value: publishStudentStats ? stats?.totalStudents : null },
-    { label: 'শিক্ষক', value: stats?.totalTeachers },
-    { label: 'কর্মকর্তা ও কর্মচারী', value: stats ? Math.max(0, stats.totalStaff - stats.totalTeachers) : null },
-    { label: 'নতুন ভর্তি', value: publishStudentStats ? stats?.newAdmissions : null },
-  ];
+  ].filter((metric): metric is typeof metric & { value: number } => typeof metric.value === 'number');
+  const schoolMetrics: Array<{ label: string; icon: typeof Landmark; value?: number; text?: string; suffix?: string; hint?: string }> = [
+    { label: 'বছরের ঐতিহ্য', icon: Landmark, value: heritageYears && heritageYears > 0 ? heritageYears : undefined, suffix: '+', hint: profile?.establishedYear ? 'স্থাপিত ' + toBanglaDigits(profile.establishedYear) : undefined },
+    { label: 'শ্রেণি', icon: GraduationCap, text: classRange ?? (classLevels.length ? classLevels.join(', ') : undefined), value: classRange || classLevels.length ? undefined : stats?.totalClasses ?? undefined },
+    { label: 'শাখা', icon: Layers, value: stats?.totalSections ?? undefined },
+    { label: 'শিক্ষক', icon: Users, value: stats?.totalTeachers ?? undefined },
+    { label: 'কর্মকর্তা ও কর্মচারী', icon: Briefcase, value: stats ? Math.max(0, stats.totalStaff - stats.totalTeachers) : undefined },
+    { label: 'মোট শিক্ষার্থী', icon: GraduationCap, value: publishStudentStats ? stats?.totalStudents : undefined },
+    { label: 'নতুন ভর্তি', icon: Users, value: publishStudentStats ? stats?.newAdmissions ?? undefined : undefined },
+  ].filter((metric) => metric.value != null || metric.text);
   const contactInfo = homeData?.contactInfo;
   const showcaseVideo = useMemo(() => {
     const publishedGalleryIds = new Set(
@@ -214,7 +222,7 @@ export function HomePage() {
     if (!link.isActive || !link.title.trim() || !href || (icon && !Object.hasOwn(quickLinkIcons, icon))) return [];
     const closedAdmissionLink = href === '/others/online-admission' && admission?.admissionStatus !== 'OPEN';
     return [{ ...link, title: closedAdmissionLink ? 'ভর্তি তথ্য' : link.title, href: closedAdmissionLink ? '/admission' : href, Icon: icon ? quickLinkIcons[icon as keyof typeof quickLinkIcons] : null }];
-  }).slice(0, 5);
+  }).slice(0, 4);
 
   const autoplayActive = !sliderPaused && !sliderFocused && heroSlides.length > 1 && !reducedMotion;
 
@@ -332,7 +340,7 @@ export function HomePage() {
   const renderQuickLinks = (onDark: boolean) => (
     <nav
       aria-label="দ্রুত প্রবেশ লিংক"
-      className={`grid grid-cols-2 gap-2 sm:gap-4 ${quickLinks.length === 5 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}`}
+      className={`grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-4`}
     >
       {quickLinks.map((item, idx) => {
         const { Icon } = item;
@@ -352,34 +360,44 @@ export function HomePage() {
               href={item.href}
               target={item.openInNewTab ? '_blank' : undefined}
               rel={item.openInNewTab ? 'noopener noreferrer' : undefined}
-              className={`group relative flex h-full min-h-12 items-center gap-1.5 rounded-xl py-2 pl-2.5 pr-6 sm:min-h-16 sm:py-3 transition-colors sm:gap-3 sm:pl-4 sm:pr-8 ${
+              className={`group relative flex h-full min-h-14 items-center gap-2.5 overflow-hidden rounded-xl py-2.5 pl-2.5 pr-9 transition-all duration-300 ease-out sm:min-h-[4.5rem] sm:gap-3.5 sm:py-3 sm:pl-4 sm:pr-11 motion-safe:hover:-translate-y-0.5 ${
                 onDark
-                  ? 'border border-white/30 bg-white/10 text-white backdrop-blur-sm hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
+                  ? 'border border-white/25 bg-white/10 text-white shadow-[0_4px_18px_-6px_rgba(0,0,0,0.45)] backdrop-blur-md hover:border-[#C4A449]/70 hover:bg-white/[0.18] hover:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.55)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
                   : 'lp-glass hover:shadow-xl'
               }`}
             >
-              <DirectionArrow aria-hidden="true" className="absolute right-2 top-2 size-3.5 opacity-80" />
-              <div className="flex items-start justify-between gap-3">
-                {Icon && (
-                  <span className={`flex shrink-0 items-center justify-center ${
+              {/* gold accent bar that grows on hover */}
+              <span
+                aria-hidden="true"
+                className="absolute inset-y-0 left-0 w-1 origin-center scale-y-0 bg-[#C4A449] transition-transform duration-300 group-hover:scale-y-100 group-focus-visible:scale-y-100"
+              />
+              {Icon && (
+                <span
+                  className={`flex size-9 shrink-0 items-center justify-center rounded-lg transition-colors duration-300 sm:size-11 ${
                     onDark
-                      ? 'text-white/85'
+                      ? 'bg-white/15 text-[#F0D580] ring-1 ring-white/25 group-hover:bg-[#C4A449] group-hover:text-[#081642] group-hover:ring-[#C4A449]'
                       : 'bg-secondary/10 text-secondary ring-1 ring-secondary/20 group-hover:bg-secondary group-hover:text-secondary-foreground'
-                  }`}>
-                    <Icon className="size-5" aria-hidden="true" />
-                  </span>
-                )}
-              </div>
+                  }`}
+                >
+                  <Icon className="size-[18px] sm:size-5" aria-hidden="true" />
+                </span>
+              )}
               <div className="min-w-0">
-                <h2 className={`text-base font-semibold leading-snug ${onDark ? 'text-white' : 'text-primary'}`}>
+                <h2 className={`text-sm font-semibold leading-snug sm:text-base ${onDark ? 'text-white' : 'text-primary'}`}>
                   {item.title}
                 </h2>
                 {isBoardResult && profile?.eiin && (
-                  <p className={`mt-1 text-xs ${onDark ? 'text-white/75' : 'text-muted-foreground'}`}>
+                  <p className={`mt-0.5 text-xs ${onDark ? 'text-white/75' : 'text-muted-foreground'}`}>
                     প্রতিষ্ঠানভিত্তিক ফল · EIIN {profile.eiin}
                   </p>
                 )}
               </div>
+              <DirectionArrow
+                aria-hidden="true"
+                className={`absolute right-3 top-1/2 size-4 -translate-y-1/2 transition-all duration-300 group-hover:translate-x-0.5 sm:right-4 ${
+                  onDark ? 'text-white/70 group-hover:text-[#F0D580]' : 'text-secondary/70 group-hover:text-secondary'
+                }`}
+              />
             </Link>
           </motion.div>
         );
@@ -831,98 +849,85 @@ export function HomePage() {
 
         {/* UNIFIED WHY STUDY, YOUTUBE SHOWCASE & DIGITAL ATTENDANCE */}
         <WhyStudyShowcaseSection
-          motto={profile?.motto}
+          description={profile?.description}
           videoUrl={showcaseVideo.url}
           videoTitle={showcaseVideo.title}
         />
 
-        {/* CAMPUS INFRASTRUCTURE & SCHOOL STATISTICS */}
-        <Reveal as="div" className="overflow-hidden rounded-3xl border border-border bg-surface">
-          <section id="structural-info" aria-labelledby="structural-info-title" className="grid scroll-mt-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
-            <div className="relative aspect-[16/9] overflow-hidden bg-surface-muted lg:aspect-auto lg:min-h-80">
-              <img
-                src={CAMPUS_PHOTOS['campus-heritage'].src}
-                alt={CAMPUS_PHOTOS['campus-heritage'].altBn}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 size-full object-cover object-center"
-              />
-            </div>
+        {/* SCHOOL AT A GLANCE: ANIMATED STATS + CAMPUS INFRASTRUCTURE */}
+        <Reveal as="section" id="structural-info" ariaLabelledby="structural-info-title" className="scroll-mt-24 space-y-5 sm:space-y-6">
+          <div id="school-calculation" className="scroll-mt-24" />
+          <SectionHeading
+            id="structural-info-title"
+            title="বিদ্যালয় এক নজরে"
+            description={academicYear ? 'শিক্ষাবর্ষ ' + toBanglaDigits(academicYear) + ' অনুযায়ী বিদ্যালয়ের বর্তমান চিত্র।' : 'বিদ্যালয়ের বর্তমান চিত্র।'}
+          />
 
-            <div className="flex min-w-0 flex-col justify-center gap-5 p-5 sm:p-7 lg:p-9">
-              <h2 id="structural-info-title" className="text-2xl font-bold leading-snug tracking-tight text-primary sm:text-3xl">
-                ক্যাম্পাস অবকাঠামো
-              </h2>
-
-              {homeLoading || homeError ? (
-                <HomeSectionState loading={homeLoading} error={homeError} label="ক্যাম্পাস অবকাঠামো"
-                  empty="" retry={refetchHome}
-                  skeleton={<div className="h-20 rounded-xl bg-surface-muted" />} />
-              ) : (
-                <dl className="divide-y divide-border">
-                  {campusMetrics.map(({ label, value, icon: Icon, detail }) => (
-                    <div key={label} className="flex items-center justify-between gap-3 py-2.5">
-                      <dt className="flex min-w-0 items-center gap-2.5 text-base font-medium leading-snug text-foreground">
-                        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint-blue text-primary">
-                          <Icon className="size-4" aria-hidden="true" />
-                        </span>
-                        <span>{label}</span>
-                      </dt>
-                      <dd className="shrink-0 text-right text-lg font-bold tabular-nums text-primary">
-                        {value == null ? (
-                          <><span aria-hidden="true" className="text-base text-muted-foreground">—</span><span className="sr-only">তথ্য পাওয়া যায়নি</span></>
-                        ) : (
-                          <>
-                            {toBanglaDigits(value)}
-                            {detail && <span className="ml-1 text-base font-medium text-muted-foreground">{detail}</span>}
-                          </>
-                        )}
-                      </dd>
+          <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_18px_42px_-32px_rgba(16,42,120,0.42)]">
+            {homeLoading || homeError || !stats ? (
+              <div className="p-5 sm:p-7">
+                <HomeSectionState loading={homeLoading} error={homeError} label="বিদ্যালয়ের পরিসংখ্যান"
+                  empty="একাডেমিক পরিসংখ্যান এখনো প্রকাশিত হয়নি।" retry={refetchHome}
+                  skeleton={<div className="h-28 rounded-xl bg-surface-muted" />} />
+              </div>
+            ) : (
+              <>
+                <div className="overflow-hidden">
+                <dl className="-mb-px -mr-px grid [grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
+                  {schoolMetrics.map(({ label, value, text, suffix, hint, icon: Icon }) => (
+                    <div key={label} className="group relative flex flex-col gap-3 border-b border-r border-border bg-surface p-4 transition-colors hover:bg-tint-blue/60 sm:p-5">
+                      <span className="grid size-10 place-items-center rounded-xl bg-tint-blue text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                        <Icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <div>
+                        <dd className="text-3xl font-extrabold leading-none tabular-nums text-primary sm:text-4xl">
+                          {value != null ? (
+                            <><CountUp value={value} format={toBanglaDigits} />{suffix}</>
+                          ) : text}
+                        </dd>
+                        <dt className="mt-2 text-base font-semibold leading-snug text-foreground">{label}</dt>
+                        {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
+                      </div>
                     </div>
                   ))}
                 </dl>
-              )}
+                </div>
 
-              <Link href="/about/facilities" className={sectionActionClass + ' self-start !text-base'}>
-                <span>সব সুবিধা দেখুন</span>
+                {campusMetrics.length > 0 && (
+                  <div className="border-t border-border bg-tint-blue/40 p-4 sm:p-5">
+                    <p className="mb-3 text-sm font-bold uppercase tracking-wide text-secondary">ক্যাম্পাস অবকাঠামো</p>
+                    <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+                      {campusMetrics.map(({ label, value, icon: Icon, detail }) => (
+                        <li key={label} className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-3">
+                          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                            <Icon className="size-[18px]" aria-hidden="true" />
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-xl font-extrabold leading-none tabular-nums text-primary">
+                              <CountUp value={value} format={toBanglaDigits} />
+                              {detail && <span className="ml-1 text-sm font-medium text-muted-foreground">{detail}</span>}
+                            </span>
+                            <span className="mt-1 block text-sm leading-snug text-muted-foreground">{label}</span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-0 border-t border-border bg-surface-muted/50 px-4 py-0.5 sm:px-5">
+              <Link href="/about/facilities" className={sectionActionClass}>
+                <span>অবকাঠামো ও সুবিধা</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
-            </div>
-          </section>
-
-          <section id="school-calculation" aria-labelledby="school-calculation-title" className="scroll-mt-24 space-y-4 border-t border-border bg-tint-blue/40 p-5 sm:p-7 lg:px-9 lg:py-7">
-            <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-2">
-              <div>
-                <h2 id="school-calculation-title" className="text-xl font-bold leading-snug text-primary sm:text-2xl">
-                  বিদ্যালয় এক নজরে
-                </h2>
-                {academicYear && <p className="mt-1 text-base text-muted-foreground">শিক্ষাবর্ষ {toBanglaDigits(academicYear)}</p>}
-              </div>
-              <Link href="/about/students" className={sectionActionClass + ' !text-base'}>
+              <Link href="/about/students" className={sectionActionClass}>
                 <span>শ্রেণিভিত্তিক শিক্ষার্থী তথ্য</span>
                 <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
             </div>
-
-            {homeLoading || homeError || !stats ? (
-              <HomeSectionState loading={homeLoading} error={homeError} label="একাডেমিক পরিসংখ্যান"
-                empty="একাডেমিক পরিসংখ্যান এখনো প্রকাশিত হয়নি।" retry={refetchHome}
-                skeleton={<div className="h-16 rounded-xl bg-surface-muted" />} />
-            ) : (
-              <dl className="grid grid-cols-2 gap-x-3 gap-y-4 border-t border-border pt-4 md:flex md:gap-0 md:divide-x md:divide-border">
-                {schoolMetrics.map(({ label, value }) => (
-                  <div key={label} className="flex min-w-0 flex-1 flex-col-reverse justify-end gap-1 md:px-5 md:first:pl-0 md:last:pr-0">
-                    <dt className="text-base leading-snug text-muted-foreground">{label}</dt>
-                    <dd className="text-2xl font-extrabold leading-tight tabular-nums text-primary sm:text-3xl">
-                      {value == null ? (
-                        <><span aria-hidden="true" className="text-base text-muted-foreground">—</span><span className="sr-only">তথ্য পাওয়া যায়নি</span></>
-                      ) : toBanglaDigits(value)}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </section>
+          </div>
         </Reveal>
 
         {/* OUR STARS / NOTABLE ALUMNI SLIDER */}
