@@ -37,7 +37,6 @@ import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { ExamType, WeekDay } from '@/src/types/enums';
 
 const SCHOOL_DAYS_ORDER: WeekDay[] = [
-  WeekDay.SATURDAY,
   WeekDay.SUNDAY,
   WeekDay.MONDAY,
   WeekDay.TUESDAY,

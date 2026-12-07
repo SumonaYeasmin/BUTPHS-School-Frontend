@@ -12,13 +12,16 @@ import {
   XCircle,
 } from 'lucide-react';
 import { useLiveSchoolProfile } from '@/src/features/institution/hooks/useSchoolProfile';
+import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetAcademicYearsQuery,
+  useGetClassTeachersQuery,
   useGetCurrentAcademicYearQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
   useGetSectionsQuery,
 } from '@/src/services/academic';
+import { useAppSelector } from '@/src/store/hooks';
 import {
   useGetExamsQuery,
   useGetTabulationSheetQuery,
@@ -45,12 +48,16 @@ import { ExamStatus, ExamType, ResultStatus } from '@/src/types/enums';
 
 export function TeacherResultsPage() {
   const schoolProfile = useLiveSchoolProfile();
+  const auth = useAppSelector((s) => s.auth);
+  const { data: meData } = useGetAuthProfileQuery();
   const {
     data: myAssignments = [],
     isLoading: loadingAssignments,
     isError: errorAssignments,
   } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
+  const { data: allSections = [] } = useGetSectionsQuery();
+  const { data: classTeachers = [] } = useGetClassTeachersQuery();
   const { data: academicYears = [], isLoading: loadingYears } = useGetAcademicYearsQuery();
   const { data: currentAcademicYear } = useGetCurrentAcademicYearQuery();
   const {
@@ -62,8 +69,8 @@ export function TeacherResultsPage() {
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
   const effectiveYearId = selectedYearId ?? currentAcademicYear?.id ?? 'ALL';
 
-  const [selectedExamId, setSelectedExamId] = useState<string>('');
-  const [selectedSectionId, setSelectedSectionId] = useState<string>('ALL');
+  const [selectedExamName, setSelectedExamName] = useState<string>('');
+  const [selectedClassSectionKey, setSelectedClassSectionKey] = useState<string>('');
   const [selectedResultStatus, setSelectedResultStatus] = useState<string>('ALL');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [previewRow, setPreviewRow] = useState<TabulationRow | null>(null);
@@ -74,10 +81,21 @@ export function TeacherResultsPage() {
     [myAssignments]
   );
 
-  const myClassIds = useMemo(
-    () => Array.from(new Set(activeAssignments.map((a) => a.classId).filter(Boolean))),
-    [activeAssignments]
+  const staffId = meData?.staff?.id || auth.user?.staffId || activeAssignments[0]?.staffId || '';
+
+  const myClassTeacherLinks = useMemo(
+    () => (staffId ? classTeachers.filter((ct) => ct.staffId === staffId) : []),
+    [classTeachers, staffId]
   );
+
+  const myClassIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const a of activeAssignments) if (a.classId) ids.add(a.classId);
+    for (const ct of myClassTeacherLinks) {
+      if (ct.section?.classId) ids.add(ct.section.classId);
+    }
+    return Array.from(ids);
+  }, [activeAssignments, myClassTeacherLinks]);
 
   const classMap = useMemo(() => {
     const map = new Map<string, (typeof allClasses)[number]>();
@@ -110,21 +128,121 @@ export function TeacherResultsPage() {
     return myExams.filter((e) => e.academicYearId === effectiveYearId);
   }, [myExams, effectiveYearId]);
 
-  const activeExam: Exam | null = useMemo(() => {
-    if (filteredExams.length === 0) return null;
-    if (selectedExamId) {
-      const found = filteredExams.find((e) => e.id === selectedExamId);
+  const examNames = useMemo(
+    () => Array.from(new Set(filteredExams.map((e) => e.name))),
+    [filteredExams]
+  );
+
+  const resolvedExamName =
+    selectedExamName && examNames.includes(selectedExamName)
+      ? selectedExamName
+      : examNames[0] ?? '';
+
+  const classSectionOptions = useMemo(() => {
+    if (!resolvedExamName) return [];
+    const examsWithName = filteredExams
+      .filter((e) => e.name === resolvedExamName)
+      .sort(
+        (a, b) =>
+          (classMap.get(a.classId)?.numericValue ?? 99) -
+          (classMap.get(b.classId)?.numericValue ?? 99)
+      );
+
+    const options: Array<{
+      key: string;
+      examId: string;
+      classId: string;
+      sectionId: string;
+      label: string;
+    }> = [];
+
+    for (const examObj of examsWithName) {
+      const clsMeta = classMap.get(examObj.classId);
+      const clsName = clsMeta?.nameBn || clsMeta?.name || 'শ্রেণি';
+
+      const secMap = new Map<string, string>();
+      for (const a of activeAssignments) {
+        if (
+          a.classId === examObj.classId &&
+          a.academicYearId === examObj.academicYearId &&
+          a.sectionId
+        ) {
+          secMap.set(a.sectionId, a.section?.name || '—');
+        }
+      }
+      for (const ct of myClassTeacherLinks) {
+        if (
+          ct.section?.classId === examObj.classId &&
+          ct.academicYearId === examObj.academicYearId
+        ) {
+          const secId = ct.section?.id ?? ct.sectionId;
+          if (secId) secMap.set(secId, ct.section?.name || '—');
+        }
+      }
+      if (secMap.size === 0) {
+        for (const s of allSections) {
+          if (s.classId === examObj.classId && s.isActive !== false) {
+            secMap.set(s.id, s.name);
+          }
+        }
+      }
+
+      const sortedSections = Array.from(secMap.entries()).sort((a, b) =>
+        a[1].localeCompare(b[1])
+      );
+
+      if (sortedSections.length > 1) {
+        options.push({
+          key: `${examObj.id}::ALL`,
+          examId: examObj.id,
+          classId: examObj.classId,
+          sectionId: 'ALL',
+          label: `${clsName} — সকল শাখা`,
+        });
+      }
+
+      for (const [secId, secName] of sortedSections) {
+        options.push({
+          key: `${examObj.id}::${secId}`,
+          examId: examObj.id,
+          classId: examObj.classId,
+          sectionId: secId,
+          label: `${clsName} — ${secName} শাখা`,
+        });
+      }
+    }
+
+    return options;
+  }, [
+    resolvedExamName,
+    filteredExams,
+    classMap,
+    activeAssignments,
+    myClassTeacherLinks,
+    allSections,
+  ]);
+
+  const activeClassSectionOption = useMemo(() => {
+    if (classSectionOptions.length === 0) return null;
+    if (selectedClassSectionKey) {
+      const found = classSectionOptions.find((o) => o.key === selectedClassSectionKey);
       if (found) return found;
     }
-    return filteredExams[0] ?? null;
-  }, [filteredExams, selectedExamId]);
+    return classSectionOptions[0] ?? null;
+  }, [classSectionOptions, selectedClassSectionKey]);
+
+  const activeExam: Exam | null = useMemo(() => {
+    if (!activeClassSectionOption) {
+      return filteredExams.find((e) => e.name === resolvedExamName) ?? null;
+    }
+    return filteredExams.find((e) => e.id === activeClassSectionOption.examId) ?? null;
+  }, [activeClassSectionOption, filteredExams, resolvedExamName]);
 
   const activeExamId = activeExam?.id ?? '';
-
-  const { data: classSections = [] } = useGetSectionsQuery(
-    { classId: activeExam?.classId },
-    { skip: !activeExam?.classId }
-  );
+  const activeSectionId =
+    activeClassSectionOption && activeClassSectionOption.sectionId !== 'ALL'
+      ? activeClassSectionOption.sectionId
+      : undefined;
 
   const {
     data: tabulationData,
@@ -134,7 +252,7 @@ export function TeacherResultsPage() {
   } = useGetTabulationSheetQuery(
     {
       examId: activeExamId,
-      sectionId: selectedSectionId !== 'ALL' ? selectedSectionId : undefined,
+      sectionId: activeSectionId,
       resultStatus: selectedResultStatus !== 'ALL' ? selectedResultStatus : undefined,
       search: searchQuery.trim() || undefined,
     },
@@ -299,8 +417,8 @@ export function TeacherResultsPage() {
               value={effectiveYearId}
               onChange={(e) => {
                 setSelectedYearId(e.target.value);
-                setSelectedExamId('');
-                setSelectedSectionId('ALL');
+                setSelectedExamName('');
+                setSelectedClassSectionKey('');
               }}
             >
               <option value="ALL">{'সকল শিক্ষাবর্ষ'}</option>
@@ -315,42 +433,40 @@ export function TeacherResultsPage() {
 
           <FormField label={'পরীক্ষা নির্বাচন করুন'}>
             <Select
-              value={activeExam?.id ?? ''}
+              value={resolvedExamName}
               onChange={(e) => {
-                setSelectedExamId(e.target.value);
-                setSelectedSectionId('ALL');
+                setSelectedExamName(e.target.value);
+                setSelectedClassSectionKey('');
               }}
-              disabled={filteredExams.length === 0}
+              disabled={examNames.length === 0}
             >
-              {filteredExams.length === 0 ? (
+              {examNames.length === 0 ? (
                 <option value="">{'কোনো পরীক্ষা নেই'}</option>
               ) : (
-                filteredExams.map((e) => {
-                  const cls = classMap.get(e.classId);
-                  const clsName = cls?.nameBn || cls?.name || '';
-                  return (
-                    <option key={e.id} value={e.id}>
-                      {e.name}
-                      {clsName ? ` (${clsName})` : ''}
-                    </option>
-                  );
-                })
+                examNames.map((name) => (
+                  <option key={name} value={name}>
+                    {name}
+                  </option>
+                ))
               )}
             </Select>
           </FormField>
 
-          <FormField label={'শাখা'}>
+          <FormField label={'শ্রেণি ও শাখা'}>
             <Select
-              value={selectedSectionId}
-              onChange={(e) => setSelectedSectionId(e.target.value)}
-              disabled={!activeExam}
+              value={activeClassSectionOption?.key ?? ''}
+              onChange={(e) => setSelectedClassSectionKey(e.target.value)}
+              disabled={classSectionOptions.length === 0}
             >
-              <option value="ALL">{'সকল শাখা'}</option>
-              {classSections.map((sec) => (
-                <option key={sec.id} value={sec.id}>
-                  {sec.name}
-                </option>
-              ))}
+              {classSectionOptions.length === 0 ? (
+                <option value="">{'কোনো শ্রেণি বা শাখা নেই'}</option>
+              ) : (
+                classSectionOptions.map((opt) => (
+                  <option key={opt.key} value={opt.key}>
+                    {opt.label}
+                  </option>
+                ))
+              )}
             </Select>
           </FormField>
 

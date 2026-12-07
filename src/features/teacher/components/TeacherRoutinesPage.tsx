@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Calendar, Clock, DoorOpen, Layers, Printer } from 'lucide-react';
+import { Clock, DoorOpen, Layers, Printer } from 'lucide-react';
 import { useLiveSchoolProfile } from '@/src/features/institution/hooks/useSchoolProfile';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
@@ -25,11 +25,6 @@ import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { WeekDay } from '@/src/types/enums';
-
-const TEACHER_WEEK_DAYS: readonly WeekDay[] = [
-  WeekDay.SATURDAY,
-  ...SCHOOL_DAYS,
-];
 
 type PeriodColumnMeta = {
   period: number;
@@ -81,12 +76,12 @@ export function TeacherRoutinesPage() {
     const extraDays = rawSchedule
       .filter(
         (d) =>
-          !TEACHER_WEEK_DAYS.includes(d.day as WeekDay) &&
+          !SCHOOL_DAYS.includes(d.day as (typeof SCHOOL_DAYS)[number]) &&
           d.classes &&
           d.classes.length > 0
       )
       .map((d) => d.day);
-    const ordered = [...TEACHER_WEEK_DAYS, ...extraDays];
+    const ordered = [...SCHOOL_DAYS, ...extraDays];
 
     return ordered.map((day) => {
       const found = rawSchedule.find((d) => d.day === day);
@@ -159,8 +154,7 @@ export function TeacherRoutinesPage() {
     const totalWeekly = scheduleByDay.reduce((s, d) => s + d.classes.length, 0);
     const todayCount =
       scheduleByDay.find((d) => d.day === todayDay)?.classes.length ?? 0;
-    const activeDays = scheduleByDay.filter((d) => d.classes.length > 0).length;
-    return { totalWeekly, todayCount, activeDays };
+    return { totalWeekly, todayCount };
   }, [scheduleByDay, todayDay]);
 
   const resolveClassLabel = (item: TeacherWeeklyRoutineClass) => {
@@ -301,8 +295,8 @@ export function TeacherRoutinesPage() {
         }
       />
 
-      {/* 3-Column KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 2-Column KPI Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-sm lg:text-base font-semibold text-muted-foreground">
@@ -330,21 +324,6 @@ export function TeacherRoutinesPage() {
           </div>
           <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
             <Clock className="w-5 h-5" />
-          </div>
-        </Card>
-
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm lg:text-base font-semibold text-muted-foreground">
-              {'কার্যকর কর্মদিবস'}
-            </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(stats.activeDays, 'bn')}{' '}
-              <span className="text-sm lg:text-base font-semibold text-muted-foreground">{'দিন'}</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
-            <Calendar className="w-5 h-5" />
           </div>
         </Card>
       </div>
