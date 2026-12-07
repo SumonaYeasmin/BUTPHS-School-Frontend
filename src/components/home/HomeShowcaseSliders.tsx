@@ -5,14 +5,17 @@ import Link from 'next/link';
 import {
   ArrowRight,
   Award,
+  Bell,
   BookOpen,
   Briefcase,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
   Compass,
+  CreditCard,
+  FlaskConical,
   GraduationCap,
-  Landmark,
+  MonitorSmartphone,
   Play,
   ScanLine,
   Smartphone,
@@ -29,23 +32,17 @@ import {
 import { resolveMediaUrl } from '@/src/lib/media-url';
 import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
 
-const WHY_STUDY_LINKS = [
-  { label: 'ঐতিহ্য ও ইতিহাস', href: '/about/history', icon: Landmark },
-  { label: 'শিক্ষক ও পাঠদান', href: '/about/teachers', icon: GraduationCap },
-  { label: 'সহশিক্ষা ও ক্লাব', href: '/co-curricular', icon: Compass },
-  { label: 'ডিজিটাল শিক্ষা', href: '/digital-learning', icon: BookOpen },
-];
-
-const ATTENDANCE_PREVIEW = [
-  { label: 'কার্ড স্ক্যান', icon: ScanLine },
-  { label: 'হাজিরা রেকর্ড', icon: ClipboardCheck },
-  { label: 'অভিভাবকের SMS', icon: Smartphone },
+const WHY_STUDY_HIGHLIGHTS = [
+  { title: 'জাতীয় শিক্ষাক্রম ও নিয়মিত মূল্যায়ন', detail: 'ষষ্ঠ থেকে দশম শ্রেণি, ধারাবাহিক পরীক্ষা ও ফলাফল', icon: BookOpen },
+  { title: 'বিজ্ঞান ও আইসিটি চর্চা', detail: 'ব্যবহারিক ক্লাস, কম্পিউটার ও বিজ্ঞানাগার', icon: FlaskConical },
+  { title: 'সহশিক্ষা ও ক্লাব', detail: 'ক্রীড়া, বিতর্ক, সাংস্কৃতিক ও বিজ্ঞান মেলা', icon: Compass },
+  { title: 'অনলাইন সেবা', detail: 'ফলাফল, রুটিন, ভর্তি ও নোটিশ এক জায়গায়', icon: MonitorSmartphone },
 ];
 
 export interface WhyStudyShowcaseSectionProps {
-  motto?: string | null;
   videoUrl?: string | null;
   videoTitle?: string | null;
+  description?: string | null;
 }
 
 function CampusVideo({ url, title }: { url: string; title: string }) {
@@ -89,14 +86,26 @@ function CampusVideo({ url, title }: { url: string; title: string }) {
   return (
     <div ref={stage} className="relative aspect-video w-full overflow-hidden rounded-2xl bg-navy">
       {embed ? (
-        <iframe
-          src={embed}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allowFullScreen
-          className="size-full border-0"
-        />
+        <>
+          <img
+            src={'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg'}
+            alt=""
+            aria-hidden="true"
+            onError={(event) => {
+              const image = event.currentTarget;
+              if (image.getAttribute('src') !== poster) image.src = poster;
+            }}
+            className="absolute inset-0 size-full animate-pulse object-cover"
+          />
+          <iframe
+            src={embed}
+            title={title}
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allowFullScreen
+            className="relative size-full border-0"
+          />
+        </>
       ) : directVideo ? (
         <video
           src={resolveMediaUrl(url)}
@@ -139,76 +148,112 @@ function CampusVideo({ url, title }: { url: string; title: string }) {
   );
 }
 
-export function WhyStudyShowcaseSection({ motto, videoUrl, videoTitle }: WhyStudyShowcaseSectionProps) {
+function AttendanceFlow() {
+  const stepBox = 'relative grid size-[4.25rem] place-items-center rounded-2xl border-2 border-white/25 bg-navy text-[#F0D580] sm:size-[4.75rem]';
+  return (
+    <ol aria-label="ডিজিটাল হাজিরার ধাপ" className="att-flow grid grid-cols-3">
+      {/* 1. RFID scan */}
+      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+        <span className={stepBox + ' att-step'}>
+          <span className="att-ring absolute inset-0 rounded-2xl border-2 border-[#F0D580]" aria-hidden="true" />
+          <ScanLine className="size-7 sm:size-8" aria-hidden="true" />
+          <span className="att-card absolute -left-3 -top-3 grid size-8 place-items-center rounded-lg bg-[#F0D580] text-navy shadow-lg" aria-hidden="true">
+            <CreditCard className="size-4" />
+          </span>
+        </span>
+        <span className="text-sm font-bold text-white sm:text-base">কার্ড স্ক্যান</span>
+        <span className="text-xs leading-snug text-white/80 sm:text-sm">RFID কার্ড ছোঁয়ালেই হাজিরা</span>
+        <span className="absolute left-[calc(50%+2.5rem)] right-[calc(-50%+2.5rem)] top-[2.125rem] h-px bg-white/25 sm:top-[2.375rem] sm:left-[calc(50%+2.75rem)] sm:right-[calc(-50%+2.75rem)]" aria-hidden="true">
+          <span className="att-dot-a absolute -top-[2.5px] size-1.5 rounded-full bg-[#F0D580]" />
+        </span>
+      </li>
+
+      {/* 2. Record */}
+      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+        <span className={stepBox + ' att-step att-step-2'}>
+          <ClipboardCheck className="size-7 sm:size-8" aria-hidden="true" />
+          <span className="att-pop absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-school-green-light text-white shadow-md" aria-hidden="true">
+            <svg viewBox="0 0 24 24" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+          </span>
+        </span>
+        <span className="text-sm font-bold text-white sm:text-base">হাজিরা রেকর্ড</span>
+        <span className="text-xs leading-snug text-white/80 sm:text-sm">স্বয়ংক্রিয়ভাবে সংরক্ষিত</span>
+        <span className="absolute left-[calc(50%+2.5rem)] right-[calc(-50%+2.5rem)] top-[2.125rem] h-px bg-white/25 sm:top-[2.375rem] sm:left-[calc(50%+2.75rem)] sm:right-[calc(-50%+2.75rem)]" aria-hidden="true">
+          <span className="att-dot-b absolute -top-[2.5px] size-1.5 rounded-full bg-[#F0D580]" />
+        </span>
+      </li>
+
+      {/* 3. Guardian SMS */}
+      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+        <span className={stepBox + ' att-step att-step-3'}>
+          <Smartphone className="size-7 sm:size-8" aria-hidden="true" />
+          <span className="att-badge absolute -right-2.5 -top-2.5 grid size-7 place-items-center rounded-full bg-[#D62828] text-white shadow-md" aria-hidden="true">
+            <Bell className="att-bell size-3.5" />
+          </span>
+        </span>
+        <span className="text-sm font-bold text-white sm:text-base">অভিভাবকের SMS</span>
+        <span className="text-xs leading-snug text-white/80 sm:text-sm">অনুপস্থিত বা দেরিতে এলে তাৎক্ষণিক বার্তা</span>
+      </li>
+    </ol>
+  );
+}
+
+export function WhyStudyShowcaseSection({ videoUrl, videoTitle, description }: WhyStudyShowcaseSectionProps) {
   const url = videoUrl?.trim() || SCHOOL_INFO.homeVideoUrl;
   const title = videoTitle?.trim() || SCHOOL_INFO.homeVideoTitle;
+  const summary = description?.trim();
 
   return (
     <Reveal as="section" id="why-study-butphs" ariaLabelledby="why-study-title" className="scroll-mt-24 space-y-5 sm:space-y-6">
       <SectionHeading
         id="why-study-title"
         title="কেন বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়ে পড়বেন?"
-        description="৬ষ্ঠ থেকে ১০ম শ্রেণি পর্যন্ত জাতীয় শিক্ষাক্রম, নিয়মিত মূল্যায়ন ও সহশিক্ষার সুযোগ।"
-        action={
-          <Link href="/academics" className="group inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-auto sm:px-5">
-            <span>একাডেমিক প্রোগ্রাম দেখুন</span>
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-        }
+        description="ঐতিহ্য, মানসম্মত পাঠদান ও আধুনিক ডিজিটাল সেবা — এক নজরে।"
       />
 
       <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-[0_18px_42px_-32px_rgba(16,42,120,0.42)]">
-        <div className="grid gap-3 p-3 sm:gap-5 sm:p-5 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <figure className="flex min-w-0 flex-col">
+        <div className="grid gap-4 p-3 sm:gap-6 sm:p-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+          <div className="min-w-0 self-start">
             <CampusVideo key={url} url={url} title={title} />
-            <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 pt-2 text-sm">
-              <span className="font-semibold text-secondary">{motto?.trim() || SCHOOL_INFO.mottoBn}</span>
-              <Link href="/about/mission-vision" className="inline-flex min-h-10 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
-                লক্ষ্য ও উদ্দেশ্য <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-              </Link>
-            </figcaption>
-          </figure>
+          </div>
 
-          <article className="flex min-w-0 flex-col justify-center gap-5 rounded-2xl bg-linear-to-br from-navy to-[#081642] p-5 text-white sm:gap-7 sm:p-7 xl:p-9">
-            <div className="space-y-2.5">
-              <h3 className="text-2xl font-bold leading-snug sm:text-[1.75rem]">ডিজিটাল হাজিরা</h3>
-              <p className="max-w-sm text-base leading-relaxed text-white/90">
-                RFID কার্ডে হাজিরা নথিভুক্ত হয়, আর অভিভাবক পোর্টালে উপস্থিতি দেখতে পারেন।
-              </p>
-            </div>
-            <ol aria-label="হাজিরার সংক্ষিপ্ত ধাপ" className="relative grid grid-cols-3 gap-2 before:absolute before:inset-x-[16.67%] before:top-5 before:h-px before:bg-white/30 before:content-['']">
-              {ATTENDANCE_PREVIEW.map(({ label, icon: Icon }, index) => (
-                <li key={label} className="relative flex min-w-0 flex-col items-center gap-2 text-center text-xs font-semibold leading-relaxed text-white/90 sm:text-sm">
-                  <span className="grid size-10 place-items-center rounded-xl border border-white/25 bg-navy text-[#F0D580]">
-                    <Icon className="size-4" aria-hidden="true" />
+          <div className="flex min-w-0 flex-col justify-between gap-4">
+            {summary && (
+              <p className="line-clamp-5 text-base leading-relaxed text-foreground/85 sm:line-clamp-4 lg:line-clamp-5">{summary}</p>
+            )}
+            <ul className="grid flex-1 grid-cols-2 gap-2 sm:gap-2.5">
+              {WHY_STUDY_HIGHLIGHTS.map(({ title: itemTitle, detail, icon: Icon }) => (
+                <li key={itemTitle} className="flex flex-col items-start gap-2 rounded-2xl border border-border bg-surface-muted/60 p-3 transition-colors sm:flex-row sm:gap-3 hover:border-primary/30 hover:bg-tint-blue/50">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tint-blue text-primary">
+                    <Icon className="size-[18px]" aria-hidden="true" />
                   </span>
-                  {label}
-                  {index < ATTENDANCE_PREVIEW.length - 1 && (
-                    <ArrowRight className="absolute -right-2 top-3.5 size-3.5 text-white/70" aria-hidden="true" />
-                  )}
+                  <span className="min-w-0">
+                    <span className="block text-[15px] font-bold leading-snug text-primary">{itemTitle}</span>
+                    <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{detail}</span>
+                  </span>
                 </li>
               ))}
-            </ol>
-            <Link href="/about/digital-attendance" className="group inline-flex min-h-11 items-center gap-2 self-start rounded-full border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
-              <span>হাজিরার ডেমো দেখুন</span>
-              <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
-            </Link>
-          </article>
+            </ul>
+          </div>
         </div>
 
-        <ul aria-label="বিদ্যালয় সম্পর্কে আরও জানুন" className="grid grid-cols-2 gap-px border-t border-border bg-border lg:grid-cols-4">
-          {WHY_STUDY_LINKS.map(({ label, href, icon: Icon }) => (
-            <li key={href}>
-              <Link href={href} className="group flex h-full min-h-14 items-center gap-2.5 bg-surface px-3 py-2.5 text-base font-semibold text-primary transition-colors hover:bg-tint-blue focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring sm:px-5">
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-muted text-primary">
-                  <Icon className="size-4" aria-hidden="true" />
-                </span>
-                <span>{label}</span>
-                <ArrowRight className="ml-auto hidden size-3.5 shrink-0 sm:block" aria-hidden="true" />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <div className="border-t border-border p-3 sm:p-5">
+          <div className="relative overflow-hidden rounded-2xl bg-linear-to-br from-navy to-[#081642] p-5 text-white sm:p-7">
+            <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)] lg:gap-10">
+              <div className="space-y-3">
+                <h3 className="text-2xl font-bold leading-snug sm:text-[1.75rem]">ডিজিটাল হাজিরা</h3>
+                <p className="max-w-md text-base leading-relaxed text-white/90">
+                  RFID কার্ডে হাজিরা নথিভুক্ত হয়, আর অভিভাবক পোর্টাল ও SMS-এ উপস্থিতির তথ্য পান।
+                </p>
+                <Link href="/about/digital-attendance" className="group inline-flex min-h-11 items-center gap-2 rounded-full border border-white/30 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                  <span>হাজিরার ডেমো দেখুন</span>
+                  <ArrowRight className="size-4 transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+                </Link>
+              </div>
+              <AttendanceFlow />
+            </div>
+          </div>
+        </div>
       </div>
     </Reveal>
   );
@@ -240,31 +285,31 @@ export function FacultyStaffPreviewSection({
       <SectionHeading
         id="faculty-staff-title"
         title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ"
-        action={
-          <Link href={group.href} className={sectionActionClass}>
-            {group.linkLabel}
-            <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
-        }
       />
 
-      <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
-        {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={groupId === id}
-            onClick={() => setGroupId(id)}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
-              groupId === id
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-primary'
-            }`}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 self-start rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
+          {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={groupId === id}
+              onClick={() => setGroupId(id)}
+              className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+                groupId === id
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-primary'
+              }`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+        <Link href={group.href} className={`${sectionActionClass} self-end sm:self-auto`}>
+          {group.linkLabel}
+          <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
       </div>
 
       {members.length === 0 ? (

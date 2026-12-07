@@ -174,18 +174,18 @@ export function PublicHeader({
           href="/"
           className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 focus-visible:outline-2 focus-visible:outline-ring rounded-lg"
         >
-          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white border border-[#C4A449]/60 p-1 flex items-center justify-center shrink-0 shadow-xs">
+          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white border-2 border-[#C4A449] p-px overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
             <img
-              src={identity.logo}
+              src="/logo-mark.png"
               alt=""
-              className="w-full h-full object-contain"
+              className="w-full h-full object-cover rounded-full"
             />
           </span>
           <div className="min-w-0">
-            <span className="block text-sm sm:text-base font-bold text-primary leading-tight truncate font-bn">
+            <span className="block text-[15px] sm:text-lg lg:text-[15px] xl:text-lg font-extrabold text-[#0B1F5C] leading-tight line-clamp-2 lg:line-clamp-1 font-bn">
               {identity.nameBn}
             </span>
-            <span className="hidden sm:block text-xs text-muted-foreground leading-tight mt-0.5 truncate tabular-nums">
+            <span className="hidden sm:block text-[13px] font-semibold text-slate-800 leading-tight mt-0.5 truncate tabular-nums">
               {[
                 identity.eiin ? `EIIN: ${identity.eiin}` : null,
                 `স্থাপিত ${identity.establishedBn}`,
@@ -216,7 +216,7 @@ export function PublicHeader({
                   aria-expanded={isOpen}
                   aria-haspopup="menu"
                   onClick={() => setOpenDropdown(isOpen ? null : group.id)}
-                  className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer font-bn ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 xl:px-3.5 py-2 rounded-full text-sm font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer font-bn ${
                     isActiveGroup || isOpen
                       ? 'bg-[#102A78]/10 text-[#102A78] font-semibold'
                       : 'text-foreground/85 hover:bg-primary/[0.06] hover:text-primary'
@@ -333,11 +333,10 @@ export function PublicHeader({
           ) : (
             <Link
               href="/login"
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-full transition-colors whitespace-nowrap shrink-0 font-bn shadow-[0_8px_20px_-10px_rgba(16,42,120,0.8)] h-9 sm:h-10"
+              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-full transition-colors whitespace-nowrap shrink-0 font-bn shadow-[0_8px_20px_-10px_rgba(16,42,120,0.8)] h-10"
             >
               <LogIn className="w-4 h-4" aria-hidden="true" />
-              <span className="sm:hidden">লগইন</span>
-              <span className="hidden sm:inline">পোর্টাল লগইন</span>
+              <span>পোর্টাল লগইন</span>
             </Link>
           )}
 

@@ -1,7 +1,7 @@
 'use client';
 
-import { useId, type ReactNode } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { animate, motion, useInView, useReducedMotion } from 'motion/react';
 import { cn } from '@/src/lib/utils/cn';
 
 const EASE_OUT = [0.22, 1, 0.36, 1] as const;
@@ -73,6 +73,40 @@ export function SectionHeading({
       {action && <div className="flex shrink-0 flex-wrap items-center gap-3">{action}</div>}
     </div>
   );
+}
+
+/**
+ * Counts up to `value` once when scrolled into view. Renders the final value
+ * immediately for reduced-motion users and before hydration/in-view.
+ */
+export function CountUp({
+  value,
+  format = (n: number) => String(n),
+  duration = 1.4,
+}: {
+  value: number;
+  format?: (n: number) => string;
+  duration?: number;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.6 });
+  const reduced = useReducedMotion();
+  const [display, setDisplay] = useState(value);
+
+  useEffect(() => {
+    if (!inView || reduced) {
+      setDisplay(value);
+      return;
+    }
+    const controls = animate(0, value, {
+      duration,
+      ease: EASE_OUT,
+      onUpdate: (latest) => setDisplay(Math.round(latest)),
+    });
+    return () => controls.stop();
+  }, [inView, reduced, value, duration]);
+
+  return <span ref={ref}>{format(display)}</span>;
 }
 
 /** Secondary action link styling used by section headers. */

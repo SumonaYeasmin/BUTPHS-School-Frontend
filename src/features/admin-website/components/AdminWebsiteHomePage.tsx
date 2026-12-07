@@ -119,6 +119,18 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
   'অভিভাবকের সচল বাংলাদেশি মোবাইল নম্বর (SMS নোটিফিকেশনের জন্য)',
 ];
 
+/** হিরো সেকশনের কুইক লিংক কার্ডের নির্দিষ্ট সংখ্যা (backend এর সাথে একই)। */
+const HERO_QUICK_LINK_COUNT = 4;
+
+function getApiErrorMessage(err: unknown, fallback: string) {
+  if (err && typeof err === 'object') {
+    const data = (err as { data?: { message?: unknown } }).data;
+    if (data && typeof data.message === 'string') return data.message;
+    if (data && Array.isArray(data.message) && typeof data.message[0] === 'string') return data.message[0];
+  }
+  return fallback;
+}
+
 /* ============================================================================
  * 1. WEBSITE CMS — HOME & BRANDING (`/admin/website/home`)
  * Tabs: branding | banners | quick-links | contact
@@ -226,6 +238,12 @@ export function AdminWebsiteHomePage({
 
   const sortedBanners = [...db.banners].sort((a, b) => a.sortOrder - b.sortOrder);
   const sortedLinks = [...db.quickLinks].sort((a, b) => a.sortOrder - b.sortOrder);
+  // হিরো সেকশনে ঠিক ${HERO_QUICK_LINK_COUNT}টি সক্রিয় কুইক লিংক কার্ড থাকতে হবে।
+  const activeLinkCount = sortedLinks.filter((l) => l.isActive).length;
+  const canAddLink = activeLinkCount < HERO_QUICK_LINK_COUNT;
+  const canRemoveLink = (ql: QuickLink) => !ql.isActive || activeLinkCount > HERO_QUICK_LINK_COUNT;
+  const canToggleLink = (ql: QuickLink) =>
+    ql.isActive ? activeLinkCount > HERO_QUICK_LINK_COUNT : activeLinkCount < HERO_QUICK_LINK_COUNT;
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -342,19 +360,51 @@ export function AdminWebsiteHomePage({
       toast.error('লিংকের শিরোনাম ও URL লিখুন।');
       return;
     }
-    await upsertCms({
-      collection: 'quickLinks',
-      item: {
-        ...(linkForm.id ? { id: linkForm.id } : {}),
-        title: linkForm.title.trim(),
-        url: linkForm.url.trim(),
-        icon: linkForm.icon || null,
-        isButton: linkForm.isButton,
-        isActive: linkForm.isActive,
-      },
-    }).unwrap();
-    toast.success('দ্রুত লিংক সংরক্ষিত হয়েছে।');
-    setLinkModalOpen(false);
+    if (!linkForm.id && !canAddLink) {
+      toast.error(`হিরো সেকশনে ঠিক ${HERO_QUICK_LINK_COUNT}টি কার্ড থাকতে হবে। নতুন যোগ করতে আগে একটি মুছুন।`);
+      return;
+    }
+    try {
+      await upsertCms({
+        collection: 'quickLinks',
+        item: {
+          ...(linkForm.id ? { id: linkForm.id } : {}),
+          title: linkForm.title.trim(),
+          url: linkForm.url.trim(),
+          icon: linkForm.icon || null,
+          isButton: linkForm.isButton,
+        },
+      }).unwrap();
+      toast.success('দ্রুত লিংক সংরক্ষিত হয়েছে।');
+      setLinkModalOpen(false);
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'দ্রুত লিংক সংরক্ষণ করা যায়নি।'));
+    }
+  };
+
+  const handleToggleLink = async (ql: QuickLink) => {
+    if (!canToggleLink(ql)) {
+      toast.error(`হিরো সেকশনে ঠিক ${HERO_QUICK_LINK_COUNT}টি সক্রিয় কার্ড থাকতে হবে।`);
+      return;
+    }
+    try {
+      await toggleCms({ collection: 'quickLinks', id: ql.id, field: 'isActive' }).unwrap();
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'অবস্থা পরিবর্তন করা যায়নি।'));
+    }
+  };
+
+  const handleDeleteLink = async (ql: QuickLink) => {
+    if (!canRemoveLink(ql)) {
+      toast.error(`হিরো সেকশনে ঠিক ${HERO_QUICK_LINK_COUNT}টি কার্ড থাকতে হবে। মুছতে না চাইলে এটি সম্পাদনা করুন।`);
+      return;
+    }
+    try {
+      await deleteCms({ collection: 'quickLinks', id: ql.id }).unwrap();
+      toast.success('লিংক মুছে ফেলা হয়েছে।');
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'লিংক মুছে ফেলা যায়নি।'));
+    }
   };
 
   const moveLink = async (fromIdx: number, toIdx: number) => {
@@ -652,10 +702,24 @@ export function AdminWebsiteHomePage({
       {tab === 'quick-links' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-muted-foreground">
-              {'হোমপেজ ও ফুটারের গুরুত্বপূর্ণ দ্রুত লিংকগুলোর ক্রম ও অবস্থা এখান থেকে নিয়ন্ত্রণ করুন।'}
-            </p>
-            <Button variant="primary" size="sm" onClick={() => openLinkEditor()} className="whitespace-nowrap">
+            <div className="space-y-1">
+              <p className="text-sm text-muted-foreground">
+                {`হিরো সেকশনে ঠিক ${HERO_QUICK_LINK_COUNT}টি কার্ড থাকতে হবে — কমও নয়, বেশিও নয়। ক্রম এখান থেকে নিয়ন্ত্রণ করুন।`}
+              </p>
+              <p className={`text-sm font-semibold ${activeLinkCount === HERO_QUICK_LINK_COUNT ? 'text-success' : 'text-destructive'}`}>
+                {`সক্রিয় কার্ড: ${activeLinkCount}/${HERO_QUICK_LINK_COUNT}`}
+                {activeLinkCount > HERO_QUICK_LINK_COUNT && ' — অতিরিক্ত কার্ড মুছুন বা বন্ধ করুন।'}
+                {activeLinkCount < HERO_QUICK_LINK_COUNT && ' — আরও কার্ড যুক্ত করুন।'}
+              </p>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!canAddLink}
+              title={canAddLink ? undefined : `সর্বোচ্চ ${HERO_QUICK_LINK_COUNT}টি কার্ড অনুমোদিত`}
+              onClick={() => openLinkEditor()}
+              className="whitespace-nowrap"
+            >
               <Plus className="w-4 h-4" />
               {'নতুন লিংক যুক্ত করুন'}
             </Button>
@@ -702,7 +766,8 @@ export function AdminWebsiteHomePage({
                   </button>
                   <Switch
                     checked={ql.isActive}
-                    onChange={() => toggleCms({ collection: 'quickLinks', id: ql.id, field: 'isActive' })}
+                    onChange={() => handleToggleLink(ql)}
+                    disabled={!canToggleLink(ql)}
                     label={ql.isActive ? 'সক্রিয়' : 'বন্ধ'}
                   />
                   <Button variant="outline" size="sm" onClick={() => openLinkEditor(ql)}>
@@ -711,10 +776,9 @@ export function AdminWebsiteHomePage({
                   <Button
                     variant="ghost"
                     size="sm"
-                    onClick={async () => {
-                      await deleteCms({ collection: 'quickLinks', id: ql.id }).unwrap();
-                      toast.success('লিংক মুছে ফেলা হয়েছে।');
-                    }}
+                    disabled={!canRemoveLink(ql)}
+                    title={canRemoveLink(ql) ? undefined : `ঠিক ${HERO_QUICK_LINK_COUNT}টি কার্ড বজায় রাখতে হবে`}
+                    onClick={() => handleDeleteLink(ql)}
                   >
                     <Trash2 className="w-3.5 h-3.5 text-destructive" />
                   </Button>
@@ -906,12 +970,7 @@ export function AdminWebsiteHomePage({
               ))}
             </Select>
           </FormField>
-          <div className="flex items-center justify-between pt-2">
-            <Switch
-              checked={linkForm.isActive}
-              onChange={(v) => setLinkForm({ ...linkForm, isActive: v })}
-              label={'সক্রিয়'}
-            />
+          <div className="flex items-center justify-end pt-2">
             <Button type="submit" variant="primary" disabled={savingItem}>
               <Save className="w-4 h-4" />
               {'সংরক্ষণ করুন'}

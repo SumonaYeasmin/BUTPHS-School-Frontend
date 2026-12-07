@@ -322,6 +322,10 @@ export function AdminInstitutionPage({
                       checked={ql.isActive}
                       onChange={() =>
                         toggleCms({ collection: 'quickLinks', id: ql.id, field: 'isActive' })
+                          .unwrap()
+                          .catch((err: { data?: { message?: unknown } }) =>
+                            toast.error(typeof err?.data?.message === 'string' ? err.data.message : 'অবস্থা পরিবর্তন করা যায়নি।'),
+                          )
                       }
                       label={ql.isActive ? 'সক্রিয়' : 'বন্ধ'}
                     />
