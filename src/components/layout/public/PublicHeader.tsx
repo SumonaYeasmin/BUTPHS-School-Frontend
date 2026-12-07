@@ -183,7 +183,7 @@ export function PublicHeader({
             <span className="block text-[15px] sm:text-lg lg:text-[15px] xl:text-lg font-extrabold text-[#0B1F5C] leading-tight line-clamp-2 lg:line-clamp-1 font-bn">
               {identity.nameBn}
             </span>
-            <span className="hidden sm:block text-[13px] font-semibold text-slate-800 leading-tight mt-0.5 truncate tabular-nums">
+            <span className="block text-[11px] sm:text-[13px] font-semibold text-slate-800 leading-tight mt-0.5 tabular-nums">
               {[
                 identity.eiin ? `EIIN: ${identity.eiin}` : null,
                 `স্থাপিত ${identity.establishedBn}`,

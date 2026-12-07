@@ -312,11 +312,11 @@ export function HomeNewsSection({
                                 {categoryLabel}
                               </span>
                             )}
-                            <h4 className="text-sm font-semibold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-base">
+                            <h4 className="text-base font-bold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary">
                               {item.title}
                             </h4>
                             {item.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-1">
+                              <p className="text-base leading-relaxed text-muted-foreground line-clamp-2">
                                 {item.description}
                               </p>
                             )}
@@ -361,14 +361,16 @@ export function HomeNewsSection({
                         className="group -mx-2 flex items-start justify-between gap-3 rounded-2xl p-2 transition-colors hover:bg-primary/[0.05] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <div className="min-w-0 space-y-0.5">
-                          <h4 className="text-sm font-semibold leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary sm:text-base">
+                          <h4 className="text-base font-normal leading-snug text-foreground transition-colors line-clamp-2 group-hover:text-primary">
                             {item.title}
                           </h4>
-                          {(item.achievedAt || item.description) && (
-                            <p className="text-xs text-muted-foreground line-clamp-1">
-                              {item.achievedAt
-                                ? formatDateLong(item.achievedAt, 'bn')
-                                : item.description}
+                          {item.achievedAt ? (
+                            <p className="text-xs font-semibold text-secondary tabular-nums">
+                              {formatDateLong(item.achievedAt, 'bn')}
+                            </p>
+                          ) : item.description && (
+                            <p className="text-base leading-relaxed text-muted-foreground line-clamp-2">
+                              {item.description}
                             </p>
                           )}
                         </div>

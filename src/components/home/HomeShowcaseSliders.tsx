@@ -150,10 +150,11 @@ function CampusVideo({ url, title }: { url: string; title: string }) {
 
 function AttendanceFlow() {
   const stepBox = 'relative grid size-[4.25rem] place-items-center rounded-2xl border-2 border-white/25 bg-navy text-[#F0D580] sm:size-[4.75rem]';
+  const stepClass = 'relative grid min-w-0 row-span-3 grid-rows-subgrid items-start justify-items-center gap-2.5 px-1 text-center sm:flex sm:flex-col sm:items-center';
   return (
     <ol aria-label="ডিজিটাল হাজিরার ধাপ" className="att-flow grid grid-cols-3">
       {/* 1. RFID scan */}
-      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+      <li className={stepClass}>
         <span className={stepBox + ' att-step'}>
           <span className="att-ring absolute inset-0 rounded-2xl border-2 border-[#F0D580]" aria-hidden="true" />
           <ScanLine className="size-7 sm:size-8" aria-hidden="true" />
@@ -169,7 +170,7 @@ function AttendanceFlow() {
       </li>
 
       {/* 2. Record */}
-      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+      <li className={stepClass}>
         <span className={stepBox + ' att-step att-step-2'}>
           <ClipboardCheck className="size-7 sm:size-8" aria-hidden="true" />
           <span className="att-pop absolute -right-2 -top-2 grid size-6 place-items-center rounded-full bg-school-green-light text-white shadow-md" aria-hidden="true">
@@ -184,7 +185,7 @@ function AttendanceFlow() {
       </li>
 
       {/* 3. Guardian SMS */}
-      <li className="relative flex min-w-0 flex-col items-center gap-2.5 px-1 text-center">
+      <li className={stepClass}>
         <span className={stepBox + ' att-step att-step-3'}>
           <Smartphone className="size-7 sm:size-8" aria-hidden="true" />
           <span className="att-badge absolute -right-2.5 -top-2.5 grid size-7 place-items-center rounded-full bg-[#D62828] text-white shadow-md" aria-hidden="true">
