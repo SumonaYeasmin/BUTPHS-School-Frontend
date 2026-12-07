@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { AlertTriangle, Eye, KeyRound, Pencil, Plus, Search, ShieldCheck, ShieldOff, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
@@ -9,7 +10,6 @@ import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitiv
 import { StaffStatus, StaffType } from '@/src/types/enums';
 import type { Staff } from '@/src/types/entities';
 import { StaffFormModal } from './StaffFormModal';
-import { StaffViewModal } from './StaffViewModal';
 import {
   useCreateStaffPortalAccountMutation,
   useDeleteStaffMutation,
@@ -37,7 +37,6 @@ export function StaffDirectory({
 }) {
   const [formOpen, setFormOpen] = useState(createOpen);
   const [editingMember, setEditingMember] = useState<Staff | null>(null);
-  const [viewingMember, setViewingMember] = useState<Staff | null>(null);
   const [deletingMember, setDeletingMember] = useState<Staff | null>(null);
   const [filter, setFilter] = useState<StaffDirectoryKind>(kind);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
@@ -164,6 +163,18 @@ export function StaffDirectory({
         ? StaffType.EMPLOYEE
         : StaffType.TEACHER;
 
+  const createButtonLabelMap: Record<StaffDirectoryKind, string> = {
+    all: 'নতুন স্টাফ',
+    teachers: 'নতুন শিক্ষক',
+    officers: 'নতুন কর্মকর্তা',
+    employees: 'নতুন কর্মচারী',
+    'former-teachers': 'প্রাক্তন শিক্ষক',
+  };
+  const createButtonLabel = createButtonLabelMap[filter];
+  const lockCreateType = filter !== 'all';
+  const defaultCreateStatus =
+    filter === 'former-teachers' ? StaffStatus.RETIRED : StaffStatus.ACTIVE;
+
   const openCreate = () => {
     setEditingMember(null);
     setFormOpen(true);
@@ -241,7 +252,7 @@ export function StaffDirectory({
 
         <Button variant="primary" size="sm" onClick={openCreate}>
           <Plus className="w-4 h-4" />
-          <span>{'নতুন স্টাফ'}</span>
+          <span>{createButtonLabel}</span>
         </Button>
       </div>
 
@@ -250,6 +261,9 @@ export function StaffDirectory({
         <div className="relative flex-1 sm:max-w-md">
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
           <Input
+            type="search"
+            autoComplete="off"
+            disabled={formOpen || Boolean(deletingMember)}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             placeholder={'নাম, আইডি, পদবি বা মোবাইল দিয়ে খুঁজুন...'}
@@ -268,6 +282,7 @@ export function StaffDirectory({
 
         {filter === 'all' && (
           <Select
+            disabled={formOpen || Boolean(deletingMember)}
             value={statusFilter}
             onChange={(event) => {
               setStatusFilter(event.target.value);
@@ -322,7 +337,7 @@ export function StaffDirectory({
                       <p className="text-sm">
                         {debouncedSearch
                           ? 'অনুসন্ধানের শব্দ পরিবর্তন করে আবার চেষ্টা করুন।'
-                          : 'নতুন স্টাফ যুক্ত করতে "নতুন স্টাফ" বাটনে ক্লিক করুন।'}
+                          : `তথ্য যুক্ত করতে "${createButtonLabel}" বাটনে ক্লিক করুন।`}
                       </p>
                     </div>
                   </td>
@@ -334,10 +349,9 @@ export function StaffDirectory({
                       {member.employeeId || '—'}
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
-                      <button
-                        type="button"
-                        onClick={() => setViewingMember(member)}
-                        className="group text-left cursor-pointer"
+                      <Link
+                        href={`/admin/staff/${member.id}`}
+                        className="group block text-left"
                       >
                         <span className="text-base font-semibold text-primary group-hover:underline block">
                           {member.nameBn || member.name}
@@ -345,7 +359,7 @@ export function StaffDirectory({
                         <span className="block text-sm font-normal text-muted-foreground">
                           {member.designation}
                         </span>
-                      </button>
+                      </Link>
                     </td>
                     <td className="p-3.5 text-base text-muted-foreground whitespace-nowrap">
                       <span className="tabular-nums">{member.phone || '—'}</span>
@@ -423,15 +437,14 @@ export function StaffDirectory({
                             </Button>
                           )
                         )}
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          onClick={() => setViewingMember(member)}
+                        <Link
+                          href={`/admin/staff/${member.id}`}
                           title={'বিস্তারিত দেখুন'}
+                          aria-label={'বিস্তারিত দেখুন'}
+                          className="inline-flex items-center justify-center rounded-2xl transition-all duration-150 whitespace-nowrap shrink-0 h-9 px-3.5 text-sm gap-1.5 font-medium bg-surface text-foreground border border-border hover:bg-surface-muted/60 shadow-xs"
                         >
-                          <Eye className="w-4 h-4" />
-                        </Button>
+                          <Eye className="w-4 h-4" aria-hidden="true" />
+                        </Link>
                         <Button
                           type="button"
                           size="sm"
@@ -491,14 +504,6 @@ export function StaffDirectory({
         )}
       </Card>
 
-      {/* View Staff Details Modal */}
-      <StaffViewModal
-        open={Boolean(viewingMember)}
-        onClose={() => setViewingMember(null)}
-        member={viewingMember}
-        onEdit={(m) => openEdit(m)}
-      />
-
       {/* Create / Edit Staff Modal */}
       <StaffFormModal
         open={formOpen}
@@ -508,6 +513,9 @@ export function StaffDirectory({
         }}
         member={editingMember}
         defaultType={defaultCreateType}
+        lockStaffType={lockCreateType}
+        defaultStatus={defaultCreateStatus}
+        isFormerContext={filter === 'former-teachers'}
       />
 
       {/* Centered Delete Confirmation Modal */}

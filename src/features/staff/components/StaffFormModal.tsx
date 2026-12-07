@@ -1,14 +1,29 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { Camera, Trash2, Upload } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Controller, useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Briefcase, Camera, Phone, Trash2, Upload, User } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   resolveStaffPhotoUrl,
   useCreateStaffMutation,
+  useGetStaffWorkspaceQuery,
   useUpdateStaffMutation,
 } from '../api/staff.api';
-import { Button, FormField, Input, Modal, Select, Textarea } from '@/src/components/ui/primitives';
+import {
+  staffCreateSchema,
+  staffEditSchema,
+  type StaffFormValues,
+} from '../schemas';
+import {
+  Button,
+  FormField,
+  Input,
+  Modal,
+  Select,
+  Textarea,
+} from '@/src/components/ui/primitives';
 import {
   BloodGroup,
   EmploymentType,
@@ -24,33 +39,97 @@ function errorMessage(err: unknown, fallback: string) {
   return e?.data?.message || e?.message || fallback;
 }
 
-export function StaffFormModal({
-  open,
-  onClose,
-  member,
-  defaultType,
-}: {
-  open: boolean;
-  onClose: () => void;
-  member: Staff | null;
-  defaultType: StaffType;
-}) {
-  const [createStaff, { isLoading: creating }] = useCreateStaffMutation();
-  const [updateStaff, { isLoading: updating }] = useUpdateStaffMutation();
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+const fieldInputClass =
+  'rounded-xl text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
+const fieldSelectClass =
+  'rounded-xl text-sm border-border/90 hover:border-primary/40';
+const fieldTextareaClass =
+  'rounded-xl min-h-[78px] text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
 
-  const blank = {
+const STAFF_TYPE_LABELS: Record<StaffType, string> = {
+  [StaffType.TEACHER]: 'শিক্ষক',
+  [StaffType.OFFICER]: 'কর্মকর্তা',
+  [StaffType.EMPLOYEE]: 'কর্মচারী',
+};
+
+const DEFAULT_DESIGNATIONS_BY_TYPE: Record<StaffType, string[]> = {
+  [StaffType.TEACHER]: [
+    'প্রধান শিক্ষক',
+    'সহকারী প্রধান শিক্ষক',
+    'সিনিয়র শিক্ষক',
+    'সহকারী শিক্ষক',
+  ],
+  [StaffType.OFFICER]: [
+    'হিসাবরক্ষক',
+    'প্রশাসনিক কর্মকর্তা',
+    'আইটি অফিসার',
+  ],
+  [StaffType.EMPLOYEE]: [
+    'অফিস সহকারী কাম হিসাব সহকারী',
+    'অফিস সহকারী কাম কম্পিউটার অপারেটর',
+    'ল্যাব সহকারী',
+    'অফিস সহায়ক',
+    'নিরাপত্তা প্রহরী',
+    'নৈশপ্রহরী',
+    'আয়া',
+    'পরিচ্ছন্নতাকর্মী',
+  ],
+};
+
+function StaffField(props: React.ComponentProps<typeof FormField>) {
+  return (
+    <FormField
+      labelClassName="text-[15px] font-semibold"
+      hintClassName="text-xs"
+      errorClassName="text-xs"
+      {...props}
+    />
+  );
+}
+
+function buildDefaultValues(
+  member: Staff | null,
+  defaultType: StaffType,
+  defaultStatus: StaffStatus = StaffStatus.ACTIVE
+): StaffFormValues {
+  if (member) {
+    return {
+      employeeId: member.employeeId ?? '',
+      name: member.name,
+      designation: member.designation,
+      qualification: member.qualification ?? '',
+      staffType: member.staffType,
+      employmentType: member.employmentType,
+      phone: member.phone ?? '',
+      email: member.email ?? '',
+      nid: member.nid ?? '',
+      joiningDate: member.joiningDate?.slice(0, 10) ?? '',
+      status: member.status,
+      leavingDate: member.leavingDate?.slice(0, 10) ?? '',
+      gender: member.gender ?? '',
+      dateOfBirth: member.dateOfBirth?.slice(0, 10) ?? '',
+      bloodGroup: member.bloodGroup ?? '',
+      religion: member.religion ?? '',
+      fatherName: member.fatherName ?? '',
+      motherName: member.motherName ?? '',
+      emergencyContact: member.emergencyContact ?? '',
+      presentAddress: member.presentAddress ?? '',
+      permanentAddress: member.permanentAddress ?? '',
+    };
+  }
+
+  return {
     employeeId: '',
     name: '',
     designation: '',
     qualification: '',
-    staffType: defaultType as string,
-    employmentType: EmploymentType.PERMANENT as string,
+    staffType: defaultType,
+    employmentType: EmploymentType.PERMANENT,
     phone: '',
     email: '',
     nid: '',
     joiningDate: '',
-    status: StaffStatus.ACTIVE as string,
+    status: defaultStatus,
     leavingDate: '',
     gender: '',
     dateOfBirth: '',
@@ -62,57 +141,112 @@ export function StaffFormModal({
     presentAddress: '',
     permanentAddress: '',
   };
+}
 
-  const [form, setForm] = useState(blank);
-  const [createAccount, setCreateAccount] = useState(defaultType !== StaffType.EMPLOYEE);
+export function StaffFormModal({
+  open,
+  onClose,
+  member,
+  defaultType,
+  lockStaffType = false,
+  defaultStatus = StaffStatus.ACTIVE,
+  isFormerContext = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  member: Staff | null;
+  defaultType: StaffType;
+  lockStaffType?: boolean;
+  defaultStatus?: StaffStatus;
+  isFormerContext?: boolean;
+}) {
+  const [createStaff, { isLoading: creating }] = useCreateStaffMutation();
+  const [updateStaff, { isLoading: updating }] = useUpdateStaffMutation();
+  const { data: workspace } = useGetStaffWorkspaceQuery(undefined, {
+    skip: !open,
+  });
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const isEdit = Boolean(member);
+  const schema = useMemo(
+    () => (isEdit ? staffEditSchema : staffCreateSchema),
+    [isEdit]
+  );
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors },
+  } = useForm<StaffFormValues>({
+    resolver: zodResolver(schema) as never,
+    defaultValues: buildDefaultValues(member, defaultType, defaultStatus),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+  });
+
+  const [createAccount, setCreateAccount] = useState(
+    !isFormerContext && defaultType !== StaffType.EMPLOYEE
+  );
   const [portalRole, setPortalRole] = useState<'TEACHER' | 'ACCOUNTANT'>(
     defaultType === StaffType.OFFICER ? 'ACCOUNTANT' : 'TEACHER'
   );
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
-  const [loaded, setLoaded] = useState<string | null>(null);
 
-  const key = open ? member?.id ?? `new-${defaultType}` : '';
+  const watchedStatus = watch('status');
+  const watchedName = watch('name');
+  const watchedStaffType = watch('staffType');
 
-  if (key && key !== loaded) {
-    setLoaded(key);
+  const designationOptions = useMemo(() => {
+    const typeKey =
+      (watchedStaffType as StaffType) in DEFAULT_DESIGNATIONS_BY_TYPE
+        ? (watchedStaffType as StaffType)
+        : StaffType.TEACHER;
+
+    const merged = new Set<string>();
+
+    // Prefer active approved designations configured in DB StaffStructure first
+    for (const st of workspace?.staffStructures ?? []) {
+      if (st.isActive && st.staffType === typeKey && st.designation?.trim()) {
+        merged.add(st.designation.trim());
+      }
+    }
+
+    // Standard High School designations for the selected type
+    for (const d of DEFAULT_DESIGNATIONS_BY_TYPE[typeKey]) {
+      merged.add(d);
+    }
+
+    // Preserve existing legacy DB designation when editing an existing record
+    if (
+      member &&
+      member.staffType === typeKey &&
+      member.designation?.trim()
+    ) {
+      merged.add(member.designation.trim());
+    }
+
+    return Array.from(merged);
+  }, [watchedStaffType, workspace?.staffStructures, member]);
+
+  useEffect(() => {
+    if (!open) return;
+    reset(buildDefaultValues(member, defaultType, defaultStatus));
     setPhotoFile(null);
-    setLocalPreview(null);
+    setLocalPreview((prev) => {
+      if (prev) URL.revokeObjectURL(prev);
+      return null;
+    });
     setRemovePhoto(false);
-    setCreateAccount(defaultType !== StaffType.EMPLOYEE);
+    setCreateAccount(!isFormerContext && defaultType !== StaffType.EMPLOYEE);
     setPortalRole(defaultType === StaffType.OFFICER ? 'ACCOUNTANT' : 'TEACHER');
-    setForm(
-      member
-        ? {
-            employeeId: member.employeeId ?? '',
-            name: member.name,
-            designation: member.designation,
-            qualification: member.qualification ?? '',
-            staffType: member.staffType,
-            employmentType: member.employmentType,
-            phone: member.phone ?? '',
-            email: member.email ?? '',
-            nid: member.nid ?? '',
-            joiningDate: member.joiningDate?.slice(0, 10) ?? '',
-            status: member.status,
-            leavingDate: member.leavingDate?.slice(0, 10) ?? '',
-            gender: member.gender ?? '',
-            dateOfBirth: member.dateOfBirth?.slice(0, 10) ?? '',
-            bloodGroup: member.bloodGroup ?? '',
-            religion: member.religion ?? '',
-            fatherName: member.fatherName ?? '',
-            motherName: member.motherName ?? '',
-            emergencyContact: member.emergencyContact ?? '',
-            presentAddress: member.presentAddress ?? '',
-            permanentAddress: member.permanentAddress ?? '',
-          }
-        : blank
-    );
-  }
-  if (!open && loaded) {
-    setLoaded(null);
-  }
+  }, [open, member, defaultType, defaultStatus, isFormerContext, reset]);
 
   useEffect(() => {
     return () => {
@@ -120,12 +254,41 @@ export function StaffFormModal({
     };
   }, [localPreview]);
 
+  const handleStaffTypeChange = (nextType: StaffType) => {
+    setValue('staffType', nextType, { shouldValidate: true });
+    const currentDesignation = getValues('designation');
+
+    const validForNext = new Set<string>([
+      ...(DEFAULT_DESIGNATIONS_BY_TYPE[nextType] ?? []),
+      ...(workspace?.staffStructures
+        ?.filter((s) => s.isActive && s.staffType === nextType)
+        .map((s) => s.designation.trim()) ?? []),
+      ...(member && member.staffType === nextType && member.designation
+        ? [member.designation.trim()]
+        : []),
+    ]);
+
+    if (currentDesignation && !validForNext.has(currentDesignation)) {
+      setValue('designation', '', { shouldValidate: false });
+    }
+
+    if (!member) {
+      setCreateAccount(nextType !== StaffType.EMPLOYEE);
+      if (nextType === StaffType.OFFICER) setPortalRole('ACCOUNTANT');
+      else if (nextType === StaffType.TEACHER) setPortalRole('TEACHER');
+    }
+  };
+
   const handlePhotoFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
 
-    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(file.type)) {
+    if (
+      !['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(
+        file.type
+      )
+    ) {
       toast.error('শুধুমাত্র JPG, PNG অথবা WebP ছবি আপলোড করুন।');
       return;
     }
@@ -150,33 +313,32 @@ export function StaffFormModal({
   const photoPreviewUrl =
     localPreview ?? (removePhoto ? null : resolveStaffPhotoUrl(member?.photo));
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    const isFormer = form.status !== StaffStatus.ACTIVE;
+  const onSubmit = async (values: StaffFormValues) => {
+    const isFormer = values.status !== StaffStatus.ACTIVE;
 
     const body = new FormData();
-    body.append('name', form.name.trim());
-    body.append('designation', form.designation.trim());
-    body.append('staffType', form.staffType);
-    body.append('employmentType', form.employmentType);
-    body.append('status', form.status);
+    body.append('name', values.name.trim());
+    body.append('designation', values.designation.trim());
+    body.append('staffType', values.staffType);
+    body.append('employmentType', values.employmentType);
+    body.append('status', values.status);
 
     const optionalFields: Array<[string, string]> = [
-      ['employeeId', form.employeeId.trim()],
-      ['qualification', form.qualification.trim()],
-      ['phone', form.phone.trim()],
-      ['email', form.email.trim()],
-      ['nid', form.nid.trim()],
-      ['joiningDate', form.joiningDate],
-      ['dateOfBirth', form.dateOfBirth],
-      ['gender', form.gender],
-      ['bloodGroup', form.bloodGroup],
-      ['religion', form.religion],
-      ['fatherName', form.fatherName.trim()],
-      ['motherName', form.motherName.trim()],
-      ['emergencyContact', form.emergencyContact.trim()],
-      ['presentAddress', form.presentAddress.trim()],
-      ['permanentAddress', form.permanentAddress.trim()],
+      ['employeeId', values.employeeId.trim()],
+      ['qualification', values.qualification.trim()],
+      ['phone', values.phone.trim()],
+      ['email', values.email.trim()],
+      ['nid', values.nid.trim()],
+      ['joiningDate', values.joiningDate],
+      ['dateOfBirth', values.dateOfBirth],
+      ['gender', values.gender],
+      ['bloodGroup', values.bloodGroup],
+      ['religion', values.religion],
+      ['fatherName', values.fatherName.trim()],
+      ['motherName', values.motherName.trim()],
+      ['emergencyContact', values.emergencyContact.trim()],
+      ['presentAddress', values.presentAddress.trim()],
+      ['permanentAddress', values.permanentAddress.trim()],
     ];
 
     for (const [field, val] of optionalFields) {
@@ -189,7 +351,7 @@ export function StaffFormModal({
     }
 
     if (member) {
-      body.append('leavingDate', isFormer ? form.leavingDate : '');
+      body.append('leavingDate', isFormer ? values.leavingDate : '');
       if (removePhoto && !photoFile) {
         body.append('removePhoto', 'true');
       }
@@ -219,302 +381,505 @@ export function StaffFormModal({
       toast.error(
         errorMessage(
           err,
-          member
-            ? 'হালনাগাদ করা যায়নি।'
-            : 'সংরক্ষণ করা যায়নি।'
+          member ? 'হালনাগাদ করা যায়নি।' : 'সংরক্ষণ করা যায়নি।'
         )
       );
     }
   };
 
+  const reqMark = !isEdit;
+  const isTypeLocked = !isEdit && lockStaffType;
+
+  const modalTitle = member
+    ? 'স্টাফ প্রোফাইল সম্পাদনা'
+    : isFormerContext
+      ? 'প্রাক্তন শিক্ষক যুক্ত করুন'
+      : lockStaffType
+        ? `নতুন ${STAFF_TYPE_LABELS[defaultType]} যুক্ত করুন`
+        : 'নতুন স্টাফ যুক্ত করুন';
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={member ? 'স্টাফ প্রোফাইল সম্পাদনা' : 'নতুন স্টাফ যুক্ত করুন'}
+      title={modalTitle}
       description={'প্রাতিষ্ঠানিক ও ব্যক্তিগত প্রয়োজনীয় তথ্য পূরণ করুন।'}
       maxWidth="max-w-3xl"
     >
-      <form onSubmit={submit} className="space-y-5">
-        {/* Section 1: Institutional Details */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5">
-            {'১. প্রাতিষ্ঠানিক তথ্য'}
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label={'পূর্ণ নাম'} required>
-              <Input
-                required
-                value={form.name}
-                placeholder={'যেমন: মো. রফিকুল ইসলাম'}
-                onChange={(event) => setForm({ ...form, name: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'স্টাফ আইডি'}>
-              <Input
-                value={form.employeeId}
-                placeholder={'খালি রাখলে স্বয়ংক্রিয়ভাবে তৈরি হবে (যেমন: T-101)'}
-                onChange={(event) => setForm({ ...form, employeeId: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'পদবি'} required>
-              <Input
-                required
-                value={form.designation}
-                placeholder={'যেমন: সহকারী শিক্ষক (গণিত)'}
-                onChange={(event) => setForm({ ...form, designation: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'ধরন'} required>
-              <Select
-                value={form.staffType}
-                onChange={(event) => setForm({ ...form, staffType: event.target.value })}
-              >
-                <option value={StaffType.TEACHER}>{'শিক্ষক'}</option>
-                <option value={StaffType.OFFICER}>{'কর্মকর্তা'}</option>
-                <option value={StaffType.EMPLOYEE}>{'কর্মচারী'}</option>
-              </Select>
-            </FormField>
-
-            <FormField label={'নিয়োগের ধরন'}>
-              <Select
-                value={form.employmentType}
-                onChange={(event) => setForm({ ...form, employmentType: event.target.value })}
-              >
-                <option value={EmploymentType.PERMANENT}>{'স্থায়ী'}</option>
-                <option value={EmploymentType.PROBATIONARY}>{'প্রবেশন'}</option>
-                <option value={EmploymentType.CONTRACTUAL}>{'চুক্তিভিত্তিক'}</option>
-                <option value={EmploymentType.PART_TIME}>{'খণ্ডকালীন'}</option>
-              </Select>
-            </FormField>
-
-            <FormField label={'শিক্ষাগত যোগ্যতা'}>
-              <Input
-                value={form.qualification}
-                placeholder={'যেমন: M.Sc in Mathematics, B.Ed'}
-                onChange={(event) => setForm({ ...form, qualification: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'যোগদানের তারিখ'}>
-              <Input
-                type="date"
-                value={form.joiningDate}
-                onChange={(event) => setForm({ ...form, joiningDate: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'অবস্থা (Status)'}>
-              <Select
-                value={form.status}
-                onChange={(event) => setForm({ ...form, status: event.target.value })}
-              >
-                <option value={StaffStatus.ACTIVE}>{'কর্মরত (Active)'}</option>
-                <option value={StaffStatus.RETIRED}>{'অবসরপ্রাপ্ত (Retired)'}</option>
-                <option value={StaffStatus.RESIGNED}>{'পদত্যাগকৃত (Resigned)'}</option>
-                <option value={StaffStatus.TRANSFERRED}>{'বদলিজনিত (Transferred)'}</option>
-                <option value={StaffStatus.TERMINATED}>{'অব্যাহতিপ্রাপ্ত (Terminated)'}</option>
-              </Select>
-            </FormField>
-
-            {form.status !== StaffStatus.ACTIVE && (
-              <FormField
-                label={'বিদায় / অবসরের তারিখ'}
-                hint={'খালি রাখলে আজকের তারিখ স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।'}
-              >
-                <Input
-                  type="date"
-                  value={form.leavingDate}
-                  onChange={(event) => setForm({ ...form, leavingDate: event.target.value })}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+        {/* Top Profile Photo Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-surface-muted/30 p-3.5 sm:p-4">
+          <div className="flex items-center gap-3.5">
+            <div className="w-16 h-20 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+              {photoPreviewUrl ? (
+                <img
+                  src={photoPreviewUrl}
+                  alt={watchedName || 'Staff photo'}
+                  className="w-full h-full object-cover object-top"
                 />
-              </FormField>
+              ) : (
+                <Camera className="w-6 h-6 text-muted-foreground" />
+              )}
+            </div>
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-foreground">
+                {'প্রোফাইল ছবি (ঐচ্ছিক)'}
+              </p>
+              <p className="text-xs sm:text-sm text-muted-foreground">
+                {'JPG, PNG বা WebP ফরম্যাটে সর্বোচ্চ ৫ মেগাবাইট'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              className="hidden"
+              onChange={handlePhotoFileChange}
+            />
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              className="rounded-xl"
+            >
+              <Upload className="w-4 h-4" />
+              <span>
+                {photoPreviewUrl ? 'ছবি পরিবর্তন করুন' : 'ছবি আপলোড করুন'}
+              </span>
+            </Button>
+
+            {photoPreviewUrl && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onClick={handleRemovePhoto}
+                className="rounded-xl text-destructive hover:text-destructive"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>{'মুছুন'}</span>
+              </Button>
             )}
           </div>
         </div>
 
-        {/* Section 2: Personal & Contact Information */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-bold text-primary border-b border-border pb-1.5">
-            {'২. ব্যক্তিগত ও যোগাযোগের তথ্য'}
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <FormField label={'মোবাইল নম্বর'}>
+        {/* Section 1: Institutional Details */}
+        <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
+          <div className="flex items-center gap-2 text-base font-bold text-primary border-b border-border/70 pb-2">
+            <Briefcase className="w-4 h-4" aria-hidden="true" />
+            <h3>{'১. প্রাতিষ্ঠানিক ও চাকরি সংক্রান্ত তথ্য'}</h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <StaffField
+              label={'পূর্ণ নাম'}
+              required
+              error={errors.name?.message}
+            >
               <Input
-                value={form.phone}
-                placeholder={'যেমন: 017XXXXXXXX'}
-                onChange={(event) => setForm({ ...form, phone: event.target.value })}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.name)}
+                {...register('name')}
               />
-            </FormField>
+            </StaffField>
 
-            <FormField label={'ইমেইল'}>
+            <StaffField
+              label={'স্টাফ আইডি (ঐচ্ছিক)'}
+              error={errors.employeeId?.message}
+            >
               <Input
-                type="email"
-                value={form.email}
-                placeholder={'যেমন: teacher@school.edu.bd'}
-                onChange={(event) => setForm({ ...form, email: event.target.value })}
+                placeholder={'স্বয়ংক্রিয় (যেমন: T-101)'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.employeeId)}
+                {...register('employeeId')}
               />
-            </FormField>
+            </StaffField>
 
-            <FormField label={'জরুরি যোগাযোগ নম্বর'}>
+            <StaffField
+              label={'ধরন'}
+              required={!isTypeLocked}
+              error={errors.staffType?.message}
+            >
+              {isTypeLocked ? (
+                <div className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface-muted/50 text-sm font-semibold text-foreground flex items-center select-none">
+                  {STAFF_TYPE_LABELS[defaultType]}
+                </div>
+              ) : (
+                <Controller
+                  name="staffType"
+                  control={control}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value}
+                      onChange={(event) =>
+                        handleStaffTypeChange(event.target.value as StaffType)
+                      }
+                      triggerClassName={fieldSelectClass}
+                    >
+                      <option value={StaffType.TEACHER}>{'শিক্ষক'}</option>
+                      <option value={StaffType.OFFICER}>{'কর্মকর্তা'}</option>
+                      <option value={StaffType.EMPLOYEE}>{'কর্মচারী'}</option>
+                    </Select>
+                  )}
+                />
+              )}
+            </StaffField>
+
+            <StaffField
+              label={'পদবি'}
+              required
+              error={errors.designation?.message}
+            >
+              <Controller
+                name="designation"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    <option value="">{'পদবি নির্বাচন করুন'}</option>
+                    {designationOptions.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'নিয়োগের ধরন'}
+              required={reqMark}
+              error={errors.employmentType?.message}
+            >
+              <Controller
+                name="employmentType"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    <option value={EmploymentType.PERMANENT}>{'স্থায়ী'}</option>
+                    <option value={EmploymentType.PROBATIONARY}>
+                      {'প্রবেশন'}
+                    </option>
+                    <option value={EmploymentType.CONTRACTUAL}>
+                      {'চুক্তিভিত্তিক'}
+                    </option>
+                    <option value={EmploymentType.PART_TIME}>
+                      {'খণ্ডকালীন'}
+                    </option>
+                  </Select>
+                )}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'শিক্ষাগত যোগ্যতা'}
+              required={reqMark}
+              error={errors.qualification?.message}
+            >
               <Input
-                value={form.emergencyContact}
-                placeholder={'যেমন: 018XXXXXXXX'}
-                onChange={(event) => setForm({ ...form, emergencyContact: event.target.value })}
+                placeholder={'M.Sc, B.Ed'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.qualification)}
+                {...register('qualification')}
               />
-            </FormField>
+            </StaffField>
 
-            <FormField label={'জাতীয় পরিচয়পত্র (NID)'}>
-              <Input
-                value={form.nid}
-                placeholder={'১০ বা ১৭ সংখ্যার এনআইডি নম্বর'}
-                onChange={(event) => setForm({ ...form, nid: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'লিঙ্গ'}>
-              <Select
-                value={form.gender}
-                onChange={(event) => setForm({ ...form, gender: event.target.value })}
-              >
-                <option value="">{'নির্বাচন করুন'}</option>
-                <option value={Gender.MALE}>{'পুরুষ'}</option>
-                <option value={Gender.FEMALE}>{'নারী'}</option>
-                <option value={Gender.OTHER}>{'অন্যান্য'}</option>
-              </Select>
-            </FormField>
-
-            <FormField label={'ধর্ম'}>
-              <Select
-                value={form.religion}
-                onChange={(event) => setForm({ ...form, religion: event.target.value })}
-              >
-                <option value="">{'নির্বাচন করুন'}</option>
-                <option value={Religion.ISLAM}>{'ইসলাম'}</option>
-                <option value={Religion.HINDUISM}>{'হিন্দু'}</option>
-                <option value={Religion.CHRISTIANITY}>{'খ্রিস্টান'}</option>
-                <option value={Religion.BUDDHISM}>{'বৌদ্ধ'}</option>
-                <option value={Religion.OTHER}>{'অন্যান্য'}</option>
-              </Select>
-            </FormField>
-
-            <FormField label={'রক্তের গ্রুপ'}>
-              <Select
-                value={form.bloodGroup}
-                onChange={(event) => setForm({ ...form, bloodGroup: event.target.value })}
-              >
-                <option value="">{'নির্বাচন করুন'}</option>
-                {Object.values(BloodGroup).map((value) => (
-                  <option key={value} value={value}>
-                    {value.replace('_POSITIVE', '+').replace('_NEGATIVE', '−')}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-
-            <FormField label={'জন্ম তারিখ'}>
+            <StaffField
+              label={'যোগদানের তারিখ'}
+              required={reqMark}
+              error={errors.joiningDate?.message}
+            >
               <Input
                 type="date"
-                value={form.dateOfBirth}
-                onChange={(event) => setForm({ ...form, dateOfBirth: event.target.value })}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.joiningDate)}
+                {...register('joiningDate')}
               />
-            </FormField>
+            </StaffField>
 
-            <div className="sm:col-span-2">
-              <FormField
-                label={'প্রোফাইল ছবি'}
-                hint={'JPG, PNG বা WebP ফরম্যাটে সর্বোচ্চ ৫ মেগাবাইট ছবি আপলোড করুন।'}
-              >
-                <div className="flex flex-wrap items-center gap-4 p-3 rounded-2xl border border-border bg-surface-muted/40">
-                  <div className="w-16 h-16 rounded-2xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0">
-                    {photoPreviewUrl ? (
-                      <img
-                        src={photoPreviewUrl}
-                        alt={form.name || 'Staff photo'}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <Camera className="w-6 h-6 text-muted-foreground" />
+            <StaffField
+              label={'অবস্থা (Status)'}
+              required={reqMark}
+              error={errors.status?.message}
+            >
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    {(!isFormerContext || isEdit) && (
+                      <option value={StaffStatus.ACTIVE}>
+                        {'কর্মরত (Active)'}
+                      </option>
                     )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="hidden"
-                      onChange={handlePhotoFileChange}
-                    />
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <Upload className="w-4 h-4" />
-                      <span>
-                        {photoPreviewUrl
-                          ? 'ছবি পরিবর্তন করুন'
-                          : 'ছবি আপলোড করুন'}
-                      </span>
-                    </Button>
-
-                    {photoPreviewUrl && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={handleRemovePhoto}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                        <span>{'মুছুন'}</span>
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              </FormField>
-            </div>
-
-            <FormField label={'পিতার নাম'}>
-              <Input
-                value={form.fatherName}
-                placeholder={'যেমন: মো. আব্দুল করিম'}
-                onChange={(event) => setForm({ ...form, fatherName: event.target.value })}
+                    <option value={StaffStatus.RETIRED}>
+                      {'অবসরপ্রাপ্ত (Retired)'}
+                    </option>
+                    <option value={StaffStatus.RESIGNED}>
+                      {'পদত্যাগকৃত (Resigned)'}
+                    </option>
+                    <option value={StaffStatus.TRANSFERRED}>
+                      {'বদলিজনিত (Transferred)'}
+                    </option>
+                    <option value={StaffStatus.TERMINATED}>
+                      {'অব্যাহতিপ্রাপ্ত (Terminated)'}
+                    </option>
+                  </Select>
+                )}
               />
-            </FormField>
+            </StaffField>
 
-            <FormField label={'মাতার নাম'}>
-              <Input
-                value={form.motherName}
-                placeholder={'যেমন: মোসা. রহিমা বেগম'}
-                onChange={(event) => setForm({ ...form, motherName: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'বর্তমান ঠিকানা'}>
-              <Textarea
-                value={form.presentAddress}
-                placeholder={'গ্রাম/বাড়ি নং, ডাকঘর, উপজেলা, জেলা লিখুন...'}
-                onChange={(event) => setForm({ ...form, presentAddress: event.target.value })}
-              />
-            </FormField>
-
-            <FormField label={'স্থায়ী ঠিকানা'}>
-              <Textarea
-                value={form.permanentAddress}
-                placeholder={'স্থায়ী ঠিকানা (গ্রাম/বাড়ি নং, ডাকঘর, উপজেলা, জেলা)...'}
-                onChange={(event) => setForm({ ...form, permanentAddress: event.target.value })}
-              />
-            </FormField>
+            {watchedStatus !== StaffStatus.ACTIVE && (
+              <div className="sm:col-span-2">
+                <StaffField
+                  label={'বিদায় / অবসরের তারিখ (ঐচ্ছিক)'}
+                  hint={'খালি রাখলে আজকের তারিখ স্বয়ংক্রিয়ভাবে সংরক্ষিত হবে।'}
+                  error={errors.leavingDate?.message}
+                >
+                  <Input
+                    type="date"
+                    className={fieldInputClass}
+                    aria-invalid={Boolean(errors.leavingDate)}
+                    {...register('leavingDate')}
+                  />
+                </StaffField>
+              </div>
+            )}
           </div>
-        </div>
+        </section>
+
+        {/* Section 2: Personal & Identity Information */}
+        <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
+          <div className="flex items-center gap-2 text-base font-bold text-primary border-b border-border/70 pb-2">
+            <User className="w-4 h-4" aria-hidden="true" />
+            <h3>{'২. ব্যক্তিগত ও পরিচয় সংক্রান্ত তথ্য'}</h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <StaffField
+              label={'জাতীয় পরিচয়পত্র (NID)'}
+              required={reqMark}
+              error={errors.nid?.message}
+            >
+              <Input
+                placeholder={'১০ বা ১৭ সংখ্যার এনআইডি'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.nid)}
+                {...register('nid')}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'জন্ম তারিখ'}
+              required={reqMark}
+              error={errors.dateOfBirth?.message}
+            >
+              <Input
+                type="date"
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.dateOfBirth)}
+                {...register('dateOfBirth')}
+              />
+            </StaffField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <StaffField
+              label={'লিঙ্গ'}
+              required={reqMark}
+              error={errors.gender?.message}
+            >
+              <Controller
+                name="gender"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    <option value="">{'নির্বাচন করুন'}</option>
+                    <option value={Gender.MALE}>{'পুরুষ'}</option>
+                    <option value={Gender.FEMALE}>{'নারী'}</option>
+                    <option value={Gender.OTHER}>{'অন্যান্য'}</option>
+                  </Select>
+                )}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'ধর্ম'}
+              required={reqMark}
+              error={errors.religion?.message}
+            >
+              <Controller
+                name="religion"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    <option value="">{'নির্বাচন করুন'}</option>
+                    <option value={Religion.ISLAM}>{'ইসলাম'}</option>
+                    <option value={Religion.HINDUISM}>{'হিন্দু'}</option>
+                    <option value={Religion.CHRISTIANITY}>{'খ্রিস্টান'}</option>
+                    <option value={Religion.BUDDHISM}>{'বৌদ্ধ'}</option>
+                    <option value={Religion.OTHER}>{'অন্যান্য'}</option>
+                  </Select>
+                )}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'রক্তের গ্রুপ (ঐচ্ছিক)'}
+              error={errors.bloodGroup?.message}
+            >
+              <Controller
+                name="bloodGroup"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    <option value="">{'নির্বাচন করুন'}</option>
+                    {Object.values(BloodGroup).map((value) => (
+                      <option key={value} value={value}>
+                        {value
+                          .replace('_POSITIVE', '+')
+                          .replace('_NEGATIVE', '−')}
+                      </option>
+                    ))}
+                  </Select>
+                )}
+              />
+            </StaffField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <StaffField
+              label={'পিতার নাম'}
+              required={reqMark}
+              error={errors.fatherName?.message}
+            >
+              <Input
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.fatherName)}
+                {...register('fatherName')}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'মাতার নাম'}
+              required={reqMark}
+              error={errors.motherName?.message}
+            >
+              <Input
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.motherName)}
+                {...register('motherName')}
+              />
+            </StaffField>
+          </div>
+        </section>
+
+        {/* Section 3: Contact & Address */}
+        <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
+          <div className="flex items-center gap-2 text-base font-bold text-primary border-b border-border/70 pb-2">
+            <Phone className="w-4 h-4" aria-hidden="true" />
+            <h3>{'৩. যোগাযোগ ও ঠিকানা'}</h3>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <StaffField
+              label={'মোবাইল নম্বর'}
+              required={reqMark}
+              error={errors.phone?.message}
+            >
+              <Input
+                placeholder={'017XXXXXXXX'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.phone)}
+                {...register('phone')}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'ইমেইল (ঐচ্ছিক)'}
+              error={errors.email?.message}
+            >
+              <Input
+                type="email"
+                placeholder={'example@school.edu.bd'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.email)}
+                {...register('email')}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'জরুরি যোগাযোগ নম্বর (ঐচ্ছিক)'}
+              error={errors.emergencyContact?.message}
+            >
+              <Input
+                placeholder={'018XXXXXXXX'}
+                className={fieldInputClass}
+                aria-invalid={Boolean(errors.emergencyContact)}
+                {...register('emergencyContact')}
+              />
+            </StaffField>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <StaffField
+              label={'বর্তমান ঠিকানা'}
+              required={reqMark}
+              error={errors.presentAddress?.message}
+            >
+              <Textarea
+                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
+                className={fieldTextareaClass}
+                aria-invalid={Boolean(errors.presentAddress)}
+                {...register('presentAddress')}
+              />
+            </StaffField>
+
+            <StaffField
+              label={'স্থায়ী ঠিকানা'}
+              required={reqMark}
+              error={errors.permanentAddress?.message}
+            >
+              <Textarea
+                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
+                className={fieldTextareaClass}
+                aria-invalid={Boolean(errors.permanentAddress)}
+                {...register('permanentAddress')}
+              />
+            </StaffField>
+          </div>
+        </section>
 
         {!member && (
-          <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
+          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-3">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
                 type="checkbox"
@@ -534,25 +899,42 @@ export function StaffFormModal({
 
             {createAccount && (
               <div className="pl-7 max-w-xs">
-                <FormField label={'পোর্টাল রোল'}>
+                <StaffField label={'পোর্টাল রোল'}>
                   <Select
                     value={portalRole}
-                    onChange={(e) => setPortalRole(e.target.value as 'TEACHER' | 'ACCOUNTANT')}
+                    onChange={(e) =>
+                      setPortalRole(e.target.value as 'TEACHER' | 'ACCOUNTANT')
+                    }
+                    triggerClassName={fieldSelectClass}
                   >
-                    <option value="TEACHER">{'শিক্ষক (Teacher Portal)'}</option>
-                    <option value="ACCOUNTANT">{'হিসাবরক্ষক (Accountant Portal)'}</option>
+                    <option value="TEACHER">
+                      {'শিক্ষক (Teacher Portal)'}
+                    </option>
+                    <option value="ACCOUNTANT">
+                      {'হিসাবরক্ষক (Accountant Portal)'}
+                    </option>
                   </Select>
-                </FormField>
+                </StaffField>
               </div>
             )}
           </div>
         )}
 
         <div className="flex justify-end gap-2 pt-3 border-t border-border">
-          <Button type="button" variant="outline" onClick={onClose}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="rounded-xl"
+          >
             {'বাতিল'}
           </Button>
-          <Button type="submit" variant="primary" disabled={creating || updating}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={creating || updating}
+            className="rounded-xl"
+          >
             {creating || updating
               ? 'সংরক্ষণ হচ্ছে...'
               : member

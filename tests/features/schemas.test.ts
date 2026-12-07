@@ -3,7 +3,8 @@ import test from 'node:test';
 import { loginSchema } from '@/src/features/auth/schemas';
 import { admissionApplicationSchema } from '@/src/features/admission/schemas';
 import { examCreateSchema } from '@/src/features/examinations/schemas';
-import { ExamType, Gender, Religion } from '@/src/types/enums';
+import { staffCreateSchema, staffEditSchema } from '@/src/features/staff/schemas';
+import { EmploymentType, ExamType, Gender, Religion, StaffStatus, StaffType } from '@/src/types/enums';
 
 test('Feature runtime validation schemas', async (t) => {
   await t.test('loginSchema validates email/phone and password constraints', () => {
@@ -86,5 +87,102 @@ test('Feature runtime validation schemas', async (t) => {
       allowCombinedPass: true,
     });
     assert.equal(valid.success, true);
+  });
+
+  await t.test('staffCreateSchema enforces all non-optional fields while allowing (ঐচ্ছিক) blanks', () => {
+    const emptySubmit = staffCreateSchema.safeParse({
+      employeeId: '',
+      name: '',
+      designation: '',
+      qualification: '',
+      staffType: StaffType.TEACHER,
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '',
+      email: '',
+      emergencyContact: '',
+      nid: '',
+      gender: '',
+      religion: '',
+      bloodGroup: '',
+      dateOfBirth: '',
+      fatherName: '',
+      motherName: '',
+      presentAddress: '',
+      permanentAddress: '',
+    });
+    assert.equal(emptySubmit.success, false);
+    if (!emptySubmit.success) {
+      const invalidFields = new Set(emptySubmit.error.issues.map((i) => String(i.path[0])));
+      for (const field of [
+        'name',
+        'designation',
+        'qualification',
+        'joiningDate',
+        'phone',
+        'nid',
+        'gender',
+        'religion',
+        'dateOfBirth',
+        'fatherName',
+        'motherName',
+        'presentAddress',
+        'permanentAddress',
+      ]) {
+        assert.equal(invalidFields.has(field), true, `Expected required error on ${field}`);
+      }
+    }
+
+    const completeValid = staffCreateSchema.safeParse({
+      employeeId: '',
+      name: 'মো. রফিকুল ইসলাম',
+      designation: 'সহকারী শিক্ষক (গণিত)',
+      qualification: 'M.Sc, B.Ed',
+      staffType: StaffType.TEACHER,
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '2024-01-01',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '01711111101',
+      email: '',
+      emergencyContact: '',
+      nid: '19881234567890123',
+      gender: Gender.MALE,
+      religion: Religion.ISLAM,
+      bloodGroup: '',
+      dateOfBirth: '1988-06-15',
+      fatherName: 'মো. আব্দুল করিম',
+      motherName: 'মোসা. রহিমা বেগম',
+      presentAddress: 'উপসী, নড়িয়া, শরীয়তপুর',
+      permanentAddress: 'উপসী, নড়িয়া, শরীয়তপুর',
+    });
+    assert.equal(completeValid.success, true);
+
+    const legacyEdit = staffEditSchema.safeParse({
+      employeeId: '',
+      name: 'Sujan Das',
+      designation: 'Assistant Teacher',
+      qualification: '',
+      staffType: StaffType.TEACHER,
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '',
+      email: '',
+      emergencyContact: '',
+      nid: '',
+      gender: '',
+      religion: '',
+      bloodGroup: '',
+      dateOfBirth: '',
+      fatherName: '',
+      motherName: '',
+      presentAddress: '',
+      permanentAddress: '',
+    });
+    assert.equal(legacyEdit.success, true);
   });
 });
