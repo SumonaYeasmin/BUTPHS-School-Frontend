@@ -240,6 +240,15 @@ export const ENUM_LABELS: Record<string, Record<string, EnumMeta>> = {
     STUDY_CHARACTER: { bn: 'অধ্যয়ন ও চারিত্রিক', en: 'Study & Character', tone: 'neutral' },
     SSC_GRADUATE: { bn: 'এসএসসি প্রশংসাপত্র', en: 'SSC Testimonial', tone: 'primary' },
   },
+  RoomType: {
+    CLASSROOM: { bn: 'শ্রেণিকক্ষ', en: 'Classroom', tone: 'primary' },
+    LAB: { bn: 'বিজ্ঞান ল্যাব', en: 'Science Lab', tone: 'info' },
+    COMPUTER_LAB: { bn: 'আইসিটি / কম্পিউটার ল্যাব', en: 'Computer Lab', tone: 'info' },
+    LIBRARY: { bn: 'গ্রন্থাগার', en: 'Library', tone: 'success' },
+    AUDITORIUM: { bn: 'মিলনায়তন', en: 'Auditorium', tone: 'warning' },
+    COMMON_ROOM: { bn: 'কমন রুম', en: 'Common Room', tone: 'neutral' },
+    OTHER: { bn: 'অন্যান্য', en: 'Other', tone: 'neutral' },
+  },
 };
 
 export function getEnumMeta(enumName: string, value: string): EnumMeta {

@@ -631,9 +631,10 @@ export function TeacherMarksEntryPage() {
                           </td>
                           {wMax > 0 && (
                             <td className="px-3 py-2.5 text-right">
-                              <input placeholder="তথ্য লিখুন"
+                              <input
                                 type="text"
                                 inputMode="decimal"
+                                aria-label="লিখিত নম্বর"
                                 disabled={!rowEditable || row.isAbsent}
                                 value={row.isAbsent ? '' : row.written}
                                 onChange={(e) => {
@@ -655,9 +656,10 @@ export function TeacherMarksEntryPage() {
                           )}
                           {mMax > 0 && (
                             <td className="px-3 py-2.5 text-right">
-                              <input placeholder="তথ্য লিখুন"
+                              <input
                                 type="text"
                                 inputMode="decimal"
+                                aria-label="MCQ নম্বর"
                                 disabled={!rowEditable || row.isAbsent}
                                 value={row.isAbsent ? '' : row.mcq}
                                 onChange={(e) => {
@@ -679,9 +681,10 @@ export function TeacherMarksEntryPage() {
                           )}
                           {pMax > 0 && (
                             <td className="px-3 py-2.5 text-right">
-                              <input placeholder="তথ্য লিখুন"
+                              <input
                                 type="text"
                                 inputMode="decimal"
+                                aria-label="ব্যবহারিক নম্বর"
                                 disabled={!rowEditable || row.isAbsent}
                                 value={row.isAbsent ? '' : row.practical}
                                 onChange={(e) => {
@@ -703,9 +706,10 @@ export function TeacherMarksEntryPage() {
                           )}
                           {caMax > 0 && (
                             <td className="px-3 py-2.5 text-right">
-                              <input placeholder="তথ্য লিখুন"
+                              <input
                                 type="text"
                                 inputMode="decimal"
+                                aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
                                 disabled={!rowEditable || row.isAbsent}
                                 value={row.isAbsent ? '' : row.ca}
                                 onChange={(e) => {

@@ -31,6 +31,7 @@ import {
   useDeleteClassRoutineMutation,
   useGetTeacherAssignmentsQuery,
   useGetAcademicGroupsQuery,
+  useGetRoomsQuery,
   useGetSubjectsQuery,
   useGetClassTeachersQuery,
   type ClassRoutineSlot,
@@ -40,13 +41,24 @@ const isUuid = (id?: string) =>
   Boolean(id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
 import { useGetStaffQuery } from '@/src/features/staff/api/staff.api';
 import { formatNumber } from '@/src/lib/formatters';
-import { getTodayWeekDay, PERIOD_META, periodClock, SCHOOL_DAYS } from '@/src/lib/classRoutine';
+import {
+  filterAndRankTeachersForSubject,
+  findRoutineDraftErrors,
+  getTodayWeekDay,
+  groupTeachersByDepartmentForSubject,
+  normalizeRoomKey,
+  PERIOD_META,
+  periodClock,
+  SCHOOL_DAYS,
+  type RoutineDraftEntry,
+} from '@/src/lib/classRoutine';
+import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
-import { LoadingSkeleton, SchoolEmblem } from '@/src/components/shared/Feedback';
+import { ConfirmDialog, LoadingSkeleton, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { Button, Card, FormField, Input, Modal, Select } from '@/src/components/ui/primitives';
+import { Button, Card, FormField, Modal, Select } from '@/src/components/ui/primitives';
 import type { AcademicGroup, AcademicYear, SchoolClass, Section } from '@/src/types/entities';
-import { StaffStatus, StaffType, WeekDay } from '@/src/types/enums';
+import { RoomType, StaffStatus, StaffType, WeekDay } from '@/src/types/enums';
 
 const DAY_LABEL = {
   [WeekDay.SUNDAY]: ['রবিবার', 'Sunday'],
@@ -65,12 +77,13 @@ export function AcademicRoutine({
 }) {
   // API Mutations
   const [createRoutine, { isLoading: adding }] = useCreateClassRoutineMutation();
-  const [updateRoutine] = useUpdateClassRoutineMutation();
+  const [updateRoutine, { isLoading: updating }] = useUpdateClassRoutineMutation();
   const [deleteRoutine] = useDeleteClassRoutineMutation();
 
   const [viewMode, setViewMode] = useState<RoutineViewMode>('section');
   const [classId, setClassId] = useState('');
   const [sectionId, setSectionId] = useState('');
+  const [selectedGroupFilter, setSelectedGroupFilter] = useState<'ALL' | string>('ALL');
   const [selectedTeacherId, setSelectedTeacherId] = useState('');
 
   // 1. Fetch real Classes
@@ -90,10 +103,13 @@ export function AcademicRoutine({
   const schoolClass = classList.find((item) => item.id === classId) ?? classList[0];
   const usesGroup = Boolean(schoolClass && schoolClass.numericValue >= 9);
 
-  // 2. Fetch Groups (Science, Humanities, Business Studies) & Subjects
+  // 2. Fetch Groups (Science, Humanities, Business Studies), Subjects & Rooms
   const { data: realGroups } = useGetAcademicGroupsQuery();
   const groupList: AcademicGroup[] = realGroups ?? [];
   const { data: subjectsList = [] } = useGetSubjectsQuery();
+  const { data: allRooms = [] } = useGetRoomsQuery();
+  const activeRooms = useMemo(() => allRooms.filter((r) => r.isActive), [allRooms]);
+  const roomById = useMemo(() => new Map(allRooms.map((r) => [r.id, r])), [allRooms]);
 
   // 3. Fetch real Sections for selected class
   const { data: realSections } = useGetSectionsQuery(
@@ -139,19 +155,25 @@ export function AcademicRoutine({
 
   // 5. Fetch real Class Subjects for selected class
   const { data: realClassSubjects } = useGetClassSubjectsQuery(
-    schoolClass?.id && isUuid(year?.id) ? { academicYearId: year.id, classId: schoolClass.id } : undefined,
+    schoolClass?.id && isUuid(year?.id)
+      ? { academicYearId: year.id, classId: schoolClass.id, isActive: true, limit: 200 }
+      : undefined,
     { skip: !schoolClass?.id || !isUuid(year?.id) }
   );
   const classSubjects = realClassSubjects ?? [];
 
-  // 6. Fetch real Teacher Assignments
-  const { data: realAssignments } = useGetTeacherAssignmentsQuery(
-    effectiveSectionId && isUuid(year?.id)
-      ? { academicYearId: year.id, sectionId: effectiveSectionId }
+  // 6. Fetch active Teacher Assignments for the academic year (section + school-wide subject matches)
+  const { data: realYearAssignments } = useGetTeacherAssignmentsQuery(
+    isUuid(year?.id)
+      ? { academicYearId: year.id, isActive: true, limit: 500 }
       : undefined,
-    { skip: !effectiveSectionId || !isUuid(year?.id) }
+    { skip: !isUuid(year?.id) }
   );
-  const assignments = realAssignments ?? [];
+  const yearAssignments = realYearAssignments ?? [];
+  const assignments = useMemo(
+    () => yearAssignments.filter((a) => a.sectionId === effectiveSectionId),
+    [yearAssignments, effectiveSectionId]
+  );
 
   // 7. Fetch real Class Routines for academic year
   const { data: realRoutines, isLoading: routinesLoading } = useGetClassRoutinesQuery(
@@ -202,6 +224,11 @@ export function AcademicRoutine({
   const [dragRoutineId, setDragRoutineId] = useState<string | null>(null);
   const [editingRoutineId, setEditingRoutineId] = useState<string | null>(null);
   const [editingSlot, setEditingSlot] = useState<any | null>(null);
+  const [editingGroupIds, setEditingGroupIds] = useState<{
+    science?: string;
+    humanities?: string;
+    business?: string;
+  } | null>(null);
   const [routineType, setRoutineType] = useState<'single' | 'group'>('single');
   const [form, setForm] = useState({
     groupId: '',
@@ -210,7 +237,8 @@ export function AcademicRoutine({
     teacherAssignmentId: '',
     day: WeekDay.SUNDAY,
     periodNumber: 1,
-    room: 'রুম ২০১',
+    roomId: '',
+    room: '',
     isBreak: false,
   });
 
@@ -218,21 +246,54 @@ export function AcademicRoutine({
     science: {
       classSubjectId: '',
       staffId: '',
-      room: 'রুম ২০৫ (ল্যাব)',
+      roomId: '',
     },
     humanities: {
       classSubjectId: '',
       staffId: '',
-      room: 'রুম ২০৮',
+      roomId: '',
     },
     business: {
       classSubjectId: '',
       staffId: '',
-      room: 'রুম ২০৯',
+      roomId: '',
     },
   });
 
   const [composerOpen, setComposerOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    ids: string[];
+    dayLabel: string;
+    periodLabel: string;
+    subjectTitle: string;
+    isGroupBatch?: boolean;
+  } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const isEditingGroup = Boolean(
+    editingGroupIds && Object.values(editingGroupIds).some(Boolean)
+  );
+  const isEditingModal = Boolean(editingRoutineId || isEditingGroup);
+
+  const firstOpenSlot = useMemo(() => {
+    if (!effectiveSectionId || routinesLoading) return null;
+    for (const d of SCHOOL_DAYS) {
+      for (const p of PERIOD_META) {
+        const cell = slots.filter((s) => s.day === d && s.periodNumber === p.period);
+        if (cell.length === 0) {
+          return { day: d, period: p.period };
+        }
+        if (usesGroup) {
+          const hasBreakOrCommon = cell.some((s) => s.isBreak || !s.group);
+          const filledGroups = new Set(cell.map((s) => s.group?.id).filter(Boolean)).size;
+          if (!hasBreakOrCommon && filledGroups < Math.max(1, groupList.length)) {
+            return { day: d, period: p.period };
+          }
+        }
+      }
+    }
+    return null;
+  }, [effectiveSectionId, routinesLoading, slots, usesGroup, groupList.length]);
 
   const schoolName = 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
 
@@ -310,56 +371,161 @@ export function AcademicRoutine({
   }, [classSubjects, usesGroup, editingRoutineId, form.groupId, form.classSubjectId, commonSubjects, editingSlot]);
 
   // Smart subject-wise teacher matcher & sorter
-  const getTeachersForSubject = (classSubjectId: string) => {
-    if (!classSubjectId) return teachers;
+  const getAssignedStaffForSubject = (classSubjectId: string) => {
+    if (!classSubjectId) return undefined;
+    return assignments.find(
+      (a) => a.classSubjectId === classSubjectId && a.isActive !== false
+    );
+  };
+
+  const getSubjectTeacherMatch = (classSubjectId: string) => {
     const targetCs = classSubjects.find((cs) => cs.id === classSubjectId);
-    const subName =
-      targetCs?.subject?.name ||
-      subjectsList.find((s) => s.id === targetCs?.subjectId)?.name ||
-      '';
+    const subjectMeta = targetCs
+      ? subjectsList.find((s) => s.id === targetCs.subjectId)
+      : undefined;
+    const subName = targetCs?.subject?.name || subjectMeta?.name || '';
+    const subNameBn = subjectMeta?.nameBn ?? null;
 
-    const assigned = assignments.find((a) => a.classSubjectId === classSubjectId);
-    const assignedStaffId = assigned?.staffId;
+    return filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId,
+      sectionId: effectiveSectionId,
+      subjectName: subName,
+      subjectNameBn: subNameBn,
+      sectionAssignments: assignments,
+      schoolAssignments: yearAssignments,
+    });
+  };
 
-    const subLower = subName.toLowerCase();
-    const keywords: string[] = [];
-    if (subLower.includes('বাংলা') || subLower.includes('bangla')) keywords.push('bangla', 'বাংলা', 'bengali');
-    if (subLower.includes('english') || subLower.includes('ইংরেজি')) keywords.push('english', 'ইংরেজি');
-    if (subLower.includes('গণিত') || subLower.includes('math')) keywords.push('math', 'গণিত');
-    if (subLower.includes('পদার্থ') || subLower.includes('physics')) keywords.push('physic', 'পদার্থ', 'science');
-    if (subLower.includes('রসায়ন') || subLower.includes('chemistry')) keywords.push('chem', 'রসায়ন', 'science');
-    if (subLower.includes('জীব') || subLower.includes('biology')) keywords.push('bio', 'জীব', 'science');
-    if (subLower.includes('ইতিহাস') || subLower.includes('history')) keywords.push('history', 'ইতিহাস', 'social');
-    if (subLower.includes('ভূগোল') || subLower.includes('geography')) keywords.push('geog', 'ভূগোল', 'social');
-    if (subLower.includes('পৌরনীতি') || subLower.includes('civics')) keywords.push('civic', 'পৌরনীতি');
-    if (subLower.includes('অর্থনীতি') || subLower.includes('economics')) keywords.push('econ', 'অর্থনীতি');
-    if (subLower.includes('হিসাব') || subLower.includes('accounting')) keywords.push('account', 'হিসাব', 'commerce', 'business');
-    if (subLower.includes('ব্যবসায়') || subLower.includes('business')) keywords.push('business', 'ব্যবসায়', 'commerce');
-    if (subLower.includes('ফিন্যান্স') || subLower.includes('finance')) keywords.push('finance', 'ফিন্যান্স', 'commerce');
-    if (subLower.includes('তথ্য') || subLower.includes('ict')) keywords.push('ict', 'computer', 'তথ্য');
-    if (subLower.includes('ধর্ম') || subLower.includes('ইসলাম') || subLower.includes('religion')) keywords.push('islam', 'religion', 'ধর্ম');
+  const getTeachersForSubject = (classSubjectId: string) =>
+    getSubjectTeacherMatch(classSubjectId).teachers;
 
-    const scoreTeacher = (t: any) => {
-      if (assignedStaffId && t.id === assignedStaffId) return 3;
-      const des = (t.designation || '').toLowerCase();
-      const qual = (t.qualification || '').toLowerCase();
-      const n = (t.name || '').toLowerCase();
-      if (keywords.some((kw) => des.includes(kw) || qual.includes(kw) || n.includes(kw))) {
-        return 2;
-      }
-      return 1;
+  const renderTeacherSelectOptions = (targetClassSubjectId: string, selectedStaffId?: string) => {
+    const targetCs = classSubjects.find((cs) => cs.id === targetClassSubjectId);
+    const subjectMeta = targetCs
+      ? subjectsList.find((s) => s.id === targetCs.subjectId)
+      : undefined;
+    const subName = targetCs?.subject?.name || subjectMeta?.name || '';
+    const subNameBn = subjectMeta?.nameBn ?? null;
+
+    const { assignedStaffId, groups } = groupTeachersByDepartmentForSubject({
+      teachers,
+      classSubjectId: targetClassSubjectId,
+      sectionId: effectiveSectionId,
+      subjectName: subName,
+      subjectNameBn: subNameBn,
+      sectionAssignments: assignments,
+      schoolAssignments: yearAssignments,
+    });
+
+    const missingSelected =
+      selectedStaffId &&
+      !groups.some((g) => g.teachers.some((t) => t.id === selectedStaffId));
+
+    const extraOption = missingSelected
+      ? (() => {
+          const fallbackTeacher =
+            teachers.find((t) => t.id === selectedStaffId) ||
+            ({
+              id: selectedStaffId,
+              name: editingSlot?.teacher?.name || 'নির্ধারিত শিক্ষক',
+            } as any);
+          return (
+            <option key={fallbackTeacher.id} value={fallbackTeacher.id}>
+              {fallbackTeacher.name}
+            </option>
+          );
+        })()
+      : null;
+
+    const renderOpt = (t: any) => {
+      const isAssigned = Boolean(assignedStaffId && t.id === assignedStaffId);
+      const deptLabel = t.department?.name ? ` (${t.department.name})` : '';
+      return (
+        <option key={t.id} value={t.id}>
+          {t.name}
+          {deptLabel}
+          {isAssigned ? ' ★ (নির্ধারিত শিক্ষক)' : ''}
+        </option>
+      );
     };
 
-    return [...teachers].sort((a, b) => scoreTeacher(b) - scoreTeacher(a));
+    return (
+      <>
+        {extraOption}
+        {groups.map((grp, idx) =>
+          grp.label ? (
+            <optgroup key={`${grp.label}-${idx}`} label={grp.label}>
+              {grp.teachers.map(renderOpt)}
+            </optgroup>
+          ) : (
+            grp.teachers.map(renderOpt)
+          )
+        )}
+      </>
+    );
+  };
+
+  const resolveRoomDisplay = (roomIdValue?: string, fallbackRoomText?: string | null) => {
+    if (roomIdValue) {
+      const meta = roomById.get(roomIdValue);
+      if (meta) return meta.roomNumber;
+    }
+    return fallbackRoomText?.trim() || '';
+  };
+
+  const renderRoomSelectOptions = (selectedRoomId?: string) => {
+    const busyAtSlot = yearRoutines.filter(
+      (s) =>
+        s.isActive !== false &&
+        s.id !== editingRoutineId &&
+        s.day === form.day &&
+        s.periodNumber === form.periodNumber
+    );
+
+    const list =
+      selectedRoomId && !activeRooms.some((r) => r.id === selectedRoomId)
+        ? [roomById.get(selectedRoomId), ...activeRooms].filter(Boolean)
+        : activeRooms;
+
+    return list.map((r) => {
+      if (!r) return null;
+      const name = r.nameBn || r.name;
+      const label = name === r.roomNumber ? name : `${r.roomNumber} - ${name}`;
+      const typeTag =
+        r.roomType !== RoomType.CLASSROOM
+          ? ` (${ENUM_LABELS.RoomType?.[r.roomType]?.bn ?? r.roomType})`
+          : '';
+      const rKey = normalizeRoomKey(r.nameBn || r.name || r.roomNumber);
+      const clash = busyAtSlot.find(
+        (s) =>
+          (s.roomId && s.roomId === r.id) ||
+          (rKey && normalizeRoomKey(s.room) === rKey)
+      );
+      const clashCls = clash
+        ? classNameById.get(clash.class.id) || clash.class.name
+        : '';
+      const busyNote = clash ? ` — [ব্যস্ত: ${clashCls} (${clash.section.name})]` : '';
+
+      return (
+        <option key={r.id} value={r.id} disabled={!r.isActive}>
+          {label}
+          {typeTag}
+          {busyNote}
+        </option>
+      );
+    });
   };
 
   const chooseClass = (nextClassId: string) => {
     setClassId(nextClassId);
+    setSelectedGroupFilter('ALL');
     setForm((prev) => ({ ...prev, groupId: '', classSubjectId: '', teacherAssignmentId: '' }));
   };
 
   const chooseSection = (nextSectionId: string) => {
     setSectionId(nextSectionId);
+    setSelectedGroupFilter('ALL');
     setForm((prev) => ({ ...prev, teacherAssignmentId: '' }));
   };
 
@@ -374,13 +540,7 @@ export function AcademicRoutine({
     return roomStr.replace(/\s*\([^)]*\)/gi, '').trim();
   };
 
-  const openEditModal = (slot: any) => {
-    if (!slot) return;
-    const routineId = slot.id || slot.routineId || '';
-    setEditingRoutineId(routineId);
-    setEditingSlot(slot);
-    setRoutineType('single');
-
+  const extractSlotDraft = (slot: any) => {
     // 1. Resolve ClassSubject ID:
     let csId =
       slot.classSubjectId ||
@@ -453,7 +613,95 @@ export function AcademicRoutine({
     }
 
     // 4. Resolve Room:
-    const room = cleanRoom(slot.room) || 'রুম ২০১';
+    const roomText = cleanRoom(slot.room);
+    const matchedRoom =
+      (slot.roomId && roomById.get(slot.roomId)) ||
+      (slot.roomDetails?.id && roomById.get(slot.roomDetails.id)) ||
+      allRooms.find((r) => {
+        const key = normalizeRoomKey(roomText);
+        if (!key) return false;
+        return (
+          normalizeRoomKey(r.roomNumber) === key ||
+          normalizeRoomKey(r.nameBn || r.name) === key ||
+          normalizeRoomKey(r.name) === key
+        );
+      });
+    const roomId = matchedRoom?.id || slot.roomId || '';
+    const room = matchedRoom ? matchedRoom.nameBn || matchedRoom.name : roomText;
+
+    return {
+      csId,
+      targetGroupId,
+      staffId,
+      matchedAssignment,
+      roomId,
+      room,
+    };
+  };
+
+  const resolveSlotGroupBucket = (
+    slot: any
+  ): 'science' | 'humanities' | 'business' | null => {
+    const grp = slot.group || (slot.groupId ? groupList.find((g) => g.id === slot.groupId) : null);
+    if (!grp) return null;
+    if ((scienceGroup && grp.id === scienceGroup.id) || grp.name === 'Science') return 'science';
+    if ((humanitiesGroup && grp.id === humanitiesGroup.id) || grp.name === 'Humanities') return 'humanities';
+    if ((businessGroup && grp.id === businessGroup.id) || grp.name === 'Business Studies') return 'business';
+    return null;
+  };
+
+  const openGroupEditModal = (cellSlots: any[]) => {
+    if (!cellSlots || cellSlots.length === 0) return;
+    const firstSlot = cellSlots[0];
+    setEditingRoutineId(null);
+    setEditingSlot(null);
+
+    const nextIds: { science?: string; humanities?: string; business?: string } = {};
+    const nextGroupForm = {
+      science: { classSubjectId: '', staffId: '', roomId: '' },
+      humanities: { classSubjectId: '', staffId: '', roomId: '' },
+      business: { classSubjectId: '', staffId: '', roomId: '' },
+    };
+
+    for (const s of cellSlots) {
+      const bucket = resolveSlotGroupBucket(s);
+      if (!bucket) continue;
+      const draft = extractSlotDraft(s);
+      nextIds[bucket] = s.id || s.routineId || '';
+      nextGroupForm[bucket] = {
+        classSubjectId: draft.csId,
+        staffId: draft.staffId,
+        roomId: draft.roomId,
+      };
+    }
+
+    setEditingGroupIds(nextIds);
+    setGroupForm(nextGroupForm);
+    setForm({
+      groupId: '',
+      classSubjectId: '',
+      staffId: '',
+      teacherAssignmentId: '',
+      day: firstSlot.day || WeekDay.SUNDAY,
+      periodNumber: firstSlot.periodNumber || 1,
+      roomId: '',
+      room: '',
+      isBreak: false,
+    });
+    setRoutineType('group');
+    setComposerOpen(true);
+  };
+
+  const openEditModal = (slot: any) => {
+    if (!slot) return;
+    const routineId = slot.id || slot.routineId || '';
+    setEditingGroupIds(null);
+    setEditingRoutineId(routineId);
+    setEditingSlot(slot);
+    setRoutineType('single');
+
+    const { csId, targetGroupId, staffId, matchedAssignment, roomId, room } =
+      extractSlotDraft(slot);
 
     // 5. Resolve Day, Period, Break:
     const day = slot.day || WeekDay.SUNDAY;
@@ -467,6 +715,7 @@ export function AcademicRoutine({
       teacherAssignmentId: slot.teacherAssignmentId || matchedAssignment?.id || '',
       day,
       periodNumber,
+      roomId,
       room,
       isBreak,
     });
@@ -475,52 +724,38 @@ export function AcademicRoutine({
   };
 
   const openQuickAdd = (day: WeekDay, periodNumber: number, targetGroupId?: string) => {
+    setEditingGroupIds(null);
     setEditingRoutineId(null);
     setEditingSlot(null);
-    const defaultRoom = cleanRoom(slots[0]?.room) || 'রুম ২০১';
-    const initCsId = commonSubjects[0]?.id || classSubjects[0]?.id || '';
-    const assignedStaff = assignments.find((a) => a.classSubjectId === initCsId)?.staffId;
-    const initStaff = assignedStaff || getTeachersForSubject(initCsId)[0]?.id || teachers[0]?.id || '';
 
     setForm({
       groupId: targetGroupId !== undefined ? targetGroupId : '',
-      classSubjectId: initCsId,
-      staffId: initStaff,
+      classSubjectId: '',
+      staffId: '',
       teacherAssignmentId: '',
       day,
       periodNumber,
-      room: defaultRoom,
+      roomId: '',
+      room: '',
       isBreak: false,
     });
 
     if (usesGroup) {
-      const sciCs = scienceSubjects[0]?.id || '';
-      const sciAssigned = assignments.find((a) => a.classSubjectId === sciCs);
-      const sciStaff = sciAssigned?.staffId || getTeachersForSubject(sciCs)[0]?.id || '';
-
-      const humCs = humanitiesSubjects[0]?.id || '';
-      const humAssigned = assignments.find((a) => a.classSubjectId === humCs);
-      const humStaff = humAssigned?.staffId || getTeachersForSubject(humCs)[0]?.id || '';
-
-      const busCs = businessSubjects[0]?.id || '';
-      const busAssigned = assignments.find((a) => a.classSubjectId === busCs);
-      const busStaff = busAssigned?.staffId || getTeachersForSubject(busCs)[0]?.id || '';
-
       setGroupForm({
         science: {
-          classSubjectId: sciCs,
-          staffId: sciStaff,
-          room: 'রুম ২০৫',
+          classSubjectId: '',
+          staffId: '',
+          roomId: '',
         },
         humanities: {
-          classSubjectId: humCs,
-          staffId: humStaff,
-          room: 'রুম ২০৬',
+          classSubjectId: '',
+          staffId: '',
+          roomId: '',
         },
         business: {
-          classSubjectId: busCs,
-          staffId: busStaff,
-          room: 'রুম ২০৭',
+          classSubjectId: '',
+          staffId: '',
+          roomId: '',
         },
       });
 
@@ -578,6 +813,122 @@ export function AcademicRoutine({
     return '—';
   };
 
+  const classNameById = useMemo(
+    () => new Map(classList.map((c) => [c.id, c.nameBn || c.name])),
+    [classList]
+  );
+
+  const groupNameById = useMemo(
+    () => new Map(groupList.map((g) => [g.id, g.nameBn || g.name])),
+    [groupList]
+  );
+
+  const subjectNameByClassSubjectId = useMemo(
+    () =>
+      new Map(
+        classSubjects.map((cs) => [
+          cs.id,
+          cs.subject?.name ||
+            subjectsList.find((s) => s.id === cs.subjectId)?.name ||
+            'বিষয়',
+        ])
+      ),
+    [classSubjects, subjectsList]
+  );
+
+  const teacherNameById = useMemo(
+    () => new Map(teachers.map((t) => [t.id, t.name])),
+    [teachers]
+  );
+
+  const [batchSaving, setBatchSaving] = useState(false);
+  const modalSaving = adding || updating || batchSaving;
+
+  const modalValidationErrors = useMemo(() => {
+    if (!composerOpen || !effectiveSectionId) return [];
+
+    if (usesGroup && routineType === 'group') {
+      const entries: RoutineDraftEntry[] = [
+        { group: scienceGroup, data: groupForm.science, label: 'বিজ্ঞান বিভাগ' },
+        { group: humanitiesGroup, data: groupForm.humanities, label: 'মানবিক বিভাগ' },
+        { group: businessGroup, data: groupForm.business, label: 'ব্যবসায় শিক্ষা বিভাগ' },
+      ]
+        .filter((item) => Boolean(item.group?.id && item.data.classSubjectId))
+        .map((item) => ({
+          sectionId: effectiveSectionId,
+          groupId: item.group?.id ?? null,
+          classSubjectId: item.data.classSubjectId,
+          staffId: item.data.staffId || null,
+          day: form.day,
+          periodNumber: form.periodNumber,
+          roomId: item.data.roomId || null,
+          room: resolveRoomDisplay(item.data.roomId),
+          isBreak: false,
+          labelPrefix: item.label,
+        }));
+
+      if (entries.length === 0) return [];
+      const excludeIds = editingGroupIds
+        ? Object.values(editingGroupIds).filter((id): id is string => Boolean(id))
+        : [];
+      return findRoutineDraftErrors(entries, yearRoutines, {
+        excludeIds,
+        requireSubjectAndRoom: false,
+        classNameById,
+        groupNameById,
+        subjectNameByClassSubjectId,
+        teacherNameById,
+      });
+    }
+
+    const targetSectionId = editingRoutineId
+      ? editingSlot?.section?.id || editingSlot?.sectionId || effectiveSectionId
+      : effectiveSectionId;
+
+    return findRoutineDraftErrors(
+      [
+        {
+          sectionId: targetSectionId,
+          groupId: usesGroup && form.groupId ? form.groupId : null,
+          classSubjectId: form.classSubjectId,
+          staffId: form.staffId || null,
+          day: form.day,
+          periodNumber: form.periodNumber,
+          roomId: form.roomId || null,
+          room: resolveRoomDisplay(form.roomId, form.room),
+          isBreak: form.isBreak,
+        },
+      ],
+      yearRoutines,
+      {
+        excludeId: editingRoutineId,
+        requireSubjectAndRoom: false,
+        classNameById,
+        groupNameById,
+        subjectNameByClassSubjectId,
+        teacherNameById,
+      }
+    );
+  }, [
+    composerOpen,
+    effectiveSectionId,
+    usesGroup,
+    routineType,
+    scienceGroup,
+    humanitiesGroup,
+    businessGroup,
+    groupForm,
+    form,
+    editingRoutineId,
+    editingGroupIds,
+    editingSlot,
+    yearRoutines,
+    classNameById,
+    groupNameById,
+    subjectNameByClassSubjectId,
+    teacherNameById,
+  ]);
+
   const onAdd = async (event: React.FormEvent) => {
     event.preventDefault();
 
@@ -586,60 +937,166 @@ export function AcademicRoutine({
       return;
     }
 
+    if (modalValidationErrors.length > 0) {
+      toast.error(modalValidationErrors[0]);
+      return;
+    }
+
     const clock = periodClock(form.periodNumber);
 
-    // 3-Group Electives submission for Class 9/10
+    // 3-Group Electives batch create / batch update for Class 9/10
     if (usesGroup && routineType === 'group') {
-      const entries = [
-        { group: scienceGroup, data: groupForm.science, label: 'বিজ্ঞান' },
-        { group: humanitiesGroup, data: groupForm.humanities, label: 'মানবিক' },
-        { group: businessGroup, data: groupForm.business, label: 'ব্যবসায় শিক্ষা' },
-      ].filter((item) => Boolean(item.group?.id && item.data.classSubjectId));
+      const bucketDefs = [
+        {
+          key: 'science' as const,
+          group: scienceGroup,
+          data: groupForm.science,
+          label: 'বিজ্ঞান',
+          existingId: editingGroupIds?.science,
+        },
+        {
+          key: 'humanities' as const,
+          group: humanitiesGroup,
+          data: groupForm.humanities,
+          label: 'মানবিক',
+          existingId: editingGroupIds?.humanities,
+        },
+        {
+          key: 'business' as const,
+          group: businessGroup,
+          data: groupForm.business,
+          label: 'ব্যবসায় শিক্ষা',
+          existingId: editingGroupIds?.business,
+        },
+      ];
 
-      if (entries.length === 0) {
-        toast.error('কমপক্ষে একটি বিভাগের বিষয় নির্বাচন করুন।');
+      const filledEntries = bucketDefs.filter((item) =>
+        Boolean(item.group?.id && item.data.classSubjectId)
+      );
+
+      if (filledEntries.length === 0) {
+        toast.error(
+          isEditingGroup
+            ? "কমপক্ষে একটি বিভাগ রাখুন অথবা 'পুরো পিরিয়ড মুছুন' ব্যবহার করুন।"
+            : 'কমপক্ষে একটি বিভাগের বিষয় নির্বাচন করুন।'
+        );
         return;
       }
 
+      const missingRoomEntry = filledEntries.find(
+        (item) => !roomById.get(item.data.roomId)?.isActive
+      );
+      if (missingRoomEntry) {
+        toast.error(`${missingRoomEntry.label} বিভাগের কক্ষ নির্বাচন করুন।`);
+        return;
+      }
+
+      setBatchSaving(true);
       try {
-        await Promise.all(
-          entries.map((item) => {
-            const matchedAssignment = assignments.find(
-              (a) =>
-                a.classSubjectId === item.data.classSubjectId &&
-                (!item.data.staffId || a.staffId === item.data.staffId)
-            );
+        const buildPayload = (item: (typeof bucketDefs)[number]) => {
+          const matchedAssignment = assignments.find(
+            (a) =>
+              a.classSubjectId === item.data.classSubjectId &&
+              (!item.data.staffId || a.staffId === item.data.staffId)
+          );
+          return {
+            academicYearId: year.id,
+            classId: schoolClass.id,
+            sectionId: effectiveSectionId,
+            groupId: item.group?.id,
+            classSubjectId: item.data.classSubjectId,
+            staffId: item.data.staffId || undefined,
+            teacherAssignmentId: matchedAssignment?.id || undefined,
+            day: form.day,
+            periodNumber: form.periodNumber,
+            periodName: clock.labelBn,
+            startTime: clock.startTime,
+            endTime: clock.endTime,
+            roomId: item.data.roomId || undefined,
+            isBreak: false,
+          };
+        };
 
-            return createRoutine({
-              academicYearId: year.id,
-              classId: schoolClass.id,
-              sectionId: effectiveSectionId,
-              groupId: item.group?.id,
-              classSubjectId: item.data.classSubjectId,
-              staffId: item.data.staffId || undefined,
-              teacherAssignmentId: matchedAssignment?.id || undefined,
-              day: form.day,
-              periodNumber: form.periodNumber,
-              periodName: clock.labelBn,
-              startTime: clock.startTime,
-              endTime: clock.endTime,
-              room: item.data.room.trim() || undefined,
-              isBreak: false,
-            }).unwrap();
-          })
-        );
+        if (isEditingGroup) {
+          // 1. Delete cleared slots first
+          const toDelete = bucketDefs.filter(
+            (item) => item.existingId && !item.data.classSubjectId
+          );
+          for (const item of toDelete) {
+            await deleteRoutine(item.existingId!).unwrap();
+          }
 
-        toast.success(
-          'বিভাগভিত্তিক পিরিয়ডগুলো সফলভাবে রুটিনে যুক্ত হয়েছে।'
-        );
-        setComposerOpen(false);
+          // 2. Order updates so swapping teachers/rooms between groups doesn't clash mid-batch
+          const toUpdate = filledEntries.filter((item) => Boolean(item.existingId));
+          const heldState = new Map<string, { staffId?: string | null; roomId?: string | null }>();
+          for (const item of toUpdate) {
+            const orig = slots.find((s) => s.id === item.existingId);
+            if (orig) {
+              heldState.set(item.existingId!, {
+                staffId: orig.teacher?.id ?? null,
+                roomId: orig.roomId ?? null,
+              });
+            }
+          }
+
+          const remaining = [...toUpdate];
+          while (remaining.length > 0) {
+            const readyIdx = remaining.findIndex((item) => {
+              const targetStaff = item.data.staffId || null;
+              const targetRoom = item.data.roomId || null;
+              for (const [otherId, held] of heldState.entries()) {
+                if (otherId === item.existingId) continue;
+                if (targetStaff && held.staffId === targetStaff) return false;
+                if (targetRoom && held.roomId === targetRoom) return false;
+              }
+              return true;
+            });
+
+            if (readyIdx !== -1) {
+              const [item] = remaining.splice(readyIdx, 1);
+              await updateRoutine({
+                id: item.existingId!,
+                ...buildPayload(item),
+              }).unwrap();
+              heldState.delete(item.existingId!);
+            } else {
+              // Cyclic swap (e.g., Science & Humanities exchanged rooms/teachers): soft-delete then recreate
+              for (const item of remaining) {
+                await deleteRoutine(item.existingId!).unwrap();
+              }
+              for (const item of remaining) {
+                await createRoutine(buildPayload(item)).unwrap();
+              }
+              remaining.length = 0;
+            }
+          }
+
+          // 3. Create newly populated groups in this period
+          const toCreate = filledEntries.filter((item) => !item.existingId);
+          for (const item of toCreate) {
+            await createRoutine(buildPayload(item)).unwrap();
+          }
+
+          toast.success('বিভাগভিত্তিক পিরিয়ড সফলভাবে আপডেট করা হয়েছে।');
+          setEditingGroupIds(null);
+          setComposerOpen(false);
+        } else {
+          for (const item of filledEntries) {
+            await createRoutine(buildPayload(item)).unwrap();
+          }
+
+          toast.success('বিভাগভিত্তিক পিরিয়ডগুলো সফলভাবে রুটিনে যুক্ত হয়েছে।');
+          setComposerOpen(false);
+        }
       } catch (err: any) {
         toast.error(
           formatApiError(
             err,
-            'পিরিয়ড বসানো যায়নি। শিক্ষক বা রুম কনফ্লিক্ট হতে পারে।'
+            'পিরিয়ড সংরক্ষণ করা যায়নি। শিক্ষক, কক্ষ বা বিষয়ের সংঘর্ষ হয়েছে।'
           )
         );
+      } finally {
+        setBatchSaving(false);
       }
       return;
     }
@@ -648,6 +1105,10 @@ export function AcademicRoutine({
     if (editingRoutineId) {
       if (!form.isBreak && !form.classSubjectId) {
         toast.error('পাঠদানের বিষয় নির্বাচন করুন।');
+        return;
+      }
+      if (!form.isBreak && !roomById.get(form.roomId)?.isActive) {
+        toast.error('কক্ষ নির্বাচন করুন।');
         return;
       }
 
@@ -676,7 +1137,7 @@ export function AcademicRoutine({
             : clock.labelBn,
           startTime: clock.startTime,
           endTime: clock.endTime,
-          room: form.room.trim() || undefined,
+          roomId: form.isBreak ? undefined : form.roomId || undefined,
           isBreak: form.isBreak,
         }).unwrap();
 
@@ -695,6 +1156,10 @@ export function AcademicRoutine({
     // Single / Common Slot Submission
     if (!form.isBreak && !form.classSubjectId) {
       toast.error('পাঠদানের বিষয় নির্বাচন করুন।');
+      return;
+    }
+    if (!form.isBreak && !roomById.get(form.roomId)?.isActive) {
+      toast.error('কক্ষ নির্বাচন করুন।');
       return;
     }
 
@@ -722,7 +1187,7 @@ export function AcademicRoutine({
           : clock.labelBn,
         startTime: clock.startTime,
         endTime: clock.endTime,
-        room: form.room.trim() || undefined,
+        roomId: form.isBreak ? undefined : form.roomId || undefined,
         isBreak: form.isBreak,
       }).unwrap();
 
@@ -735,17 +1200,103 @@ export function AcademicRoutine({
     }
   };
 
-  const onRemove = async (id: string) => {
+  const openDeleteConfirm = (slot: any) => {
+    if (!slot) return;
+    const routineId = slot.id || slot.routineId || '';
+    if (!routineId) return;
+    const dayKey = (slot.day || WeekDay.SUNDAY) as keyof typeof DAY_LABEL;
+    const dayLabel = DAY_LABEL[dayKey]?.[0] ?? String(slot.day || '');
+    const periodLabel = periodClock(slot.periodNumber || 1).labelBn;
+    const subjectTitle = slot.isBreak
+      ? slot.periodName || 'বিরতি / টিফিন'
+      : resolveSubjectName(slot);
+    setDeleteTarget({
+      ids: [routineId],
+      dayLabel,
+      periodLabel,
+      subjectTitle,
+    });
+  };
+
+  const openGroupDeleteConfirm = () => {
+    if (!editingGroupIds) return;
+    const ids = Object.values(editingGroupIds).filter((id): id is string => Boolean(id));
+    if (ids.length === 0) return;
+    const dayKey = (form.day || WeekDay.SUNDAY) as keyof typeof DAY_LABEL;
+    const dayLabel = DAY_LABEL[dayKey]?.[0] ?? String(form.day || '');
+    const periodLabel = periodClock(form.periodNumber || 1).labelBn;
+    setDeleteTarget({
+      ids,
+      dayLabel,
+      periodLabel,
+      subjectTitle: `সকল বিভাগীয় ক্লাস (${formatNumber(ids.length, 'bn')}টি)`,
+      isGroupBatch: true,
+    });
+  };
+
+  const confirmDeleteSlot = async () => {
+    if (!deleteTarget || deleteTarget.ids.length === 0) return;
+    setDeleting(true);
     try {
-      await deleteRoutine(id).unwrap();
-      toast.success('পিরিয়ড মুছে ফেলা হয়েছে।');
+      for (const id of deleteTarget.ids) {
+        await deleteRoutine(id).unwrap();
+      }
+      toast.success(
+        deleteTarget.isGroupBatch
+          ? 'বিভাগভিত্তিক পুরো পিরিয়ড মুছে ফেলা হয়েছে।'
+          : 'পিরিয়ড মুছে ফেলা হয়েছে।'
+      );
+      if (
+        (editingRoutineId && deleteTarget.ids.includes(editingRoutineId)) ||
+        deleteTarget.isGroupBatch
+      ) {
+        setComposerOpen(false);
+        setEditingRoutineId(null);
+        setEditingGroupIds(null);
+        setEditingSlot(null);
+      }
+      setDeleteTarget(null);
     } catch (err: any) {
       toast.error(formatApiError(err, 'পিরিয়ড মোছা যায়নি।'));
+    } finally {
+      setDeleting(false);
     }
   };
 
   const onDrop = async (day: WeekDay, periodNumber: number) => {
     if (!dragRoutineId) return;
+    const dragged = yearRoutines.find((r) => r.id === dragRoutineId);
+    if (dragged) {
+      const dropErrors = findRoutineDraftErrors(
+        [
+          {
+            sectionId: dragged.section.id,
+            groupId: dragged.group?.id ?? null,
+            classSubjectId: dragged.subject?.classSubjectId || '',
+            staffId: dragged.teacher?.id ?? null,
+            day,
+            periodNumber,
+            roomId: dragged.roomId,
+            room: dragged.room,
+            isBreak: dragged.isBreak,
+          },
+        ],
+        yearRoutines,
+        {
+          excludeId: dragged.id,
+          classNameById,
+          groupNameById,
+          subjectNameByClassSubjectId,
+          teacherNameById,
+        }
+      );
+      if (dropErrors.length > 0) {
+        toast.error(dropErrors[0]);
+        setDragRoutineId(null);
+        return;
+      }
+    }
+
     const clock = periodClock(periodNumber);
     try {
       await updateRoutine({
@@ -765,46 +1316,56 @@ export function AcademicRoutine({
     }
   };
 
-  // Helper for group short tag
-  const getGroupShortTag = (slot: any) => {
+  const getGroupVisualMeta = (slot: any) => {
     const grp = slot.group || (slot.groupId ? groupList.find((g) => g.id === slot.groupId) : null);
     if (!grp) return null;
 
     const gName = grp.name || '';
     if (gName === 'Science') {
-      return (
-        <span className="font-bold text-sm text-sky-600 shrink-0" title="বিজ্ঞান বিভাগ">
-          [বি]
-        </span>
-      );
+      return {
+        label: 'বিজ্ঞান',
+        badgeClass: 'bg-sky-500/15 text-sky-700 border-sky-500/30',
+        borderClass: 'border-l-sky-500',
+        hoverClass: 'hover:bg-sky-500/[0.06]',
+        order: 1,
+      };
     }
     if (gName === 'Humanities') {
-      return (
-        <span className="font-bold text-sm text-purple-600 shrink-0" title="মানবিক বিভাগ">
-          [মা]
-        </span>
-      );
+      return {
+        label: 'মানবিক',
+        badgeClass: 'bg-amber-500/15 text-amber-700 border-amber-500/30',
+        borderClass: 'border-l-amber-500',
+        hoverClass: 'hover:bg-amber-500/[0.06]',
+        order: 2,
+      };
     }
     if (gName === 'Business Studies') {
-      return (
-        <span className="font-bold text-sm text-amber-600 shrink-0" title="ব্যবসায় শিক্ষা বিভাগ">
-          [বা]
-        </span>
-      );
+      return {
+        label: 'ব্যবসায়',
+        badgeClass: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/30',
+        borderClass: 'border-l-emerald-500',
+        hoverClass: 'hover:bg-emerald-500/[0.06]',
+        order: 3,
+      };
     }
 
-    const initial = (grp.nameBn || grp.name || '').charAt(0);
-    return (
-      <span className="font-bold text-sm text-muted-foreground shrink-0">
-        [{initial}]
-      </span>
-    );
+    return {
+      label: grp.nameBn || grp.name || 'বিভাগ',
+      badgeClass: 'bg-surface-muted text-foreground border-border',
+      borderClass: 'border-l-primary/50',
+      hoverClass: 'hover:bg-primary/5',
+      order: 4,
+    };
   };
 
   const renderSectionCell = (day: WeekDay, period: number) => {
     const cellSlots = slots.filter((item) => item.day === day && item.periodNumber === period);
+    const isGroupFiltered = usesGroup && selectedGroupFilter !== 'ALL';
+    const visibleSlots = isGroupFiltered
+      ? cellSlots.filter((item) => !item.group || item.group.id === selectedGroupFilter)
+      : cellSlots;
 
-    if (cellSlots.length === 0) {
+    if (visibleSlots.length === 0) {
       return (
         <td
           key={period}
@@ -817,8 +1378,10 @@ export function AcademicRoutine({
         >
           <button
             type="button"
-            onClick={() => openQuickAdd(day, period)}
-            className="w-full min-h-[72px] rounded-[var(--radius)] border border-dashed border-transparent group-hover:border-primary/40 hover:bg-primary/5 flex items-center justify-center text-sm text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer no-print"
+            onClick={() =>
+              openQuickAdd(day, period, isGroupFiltered ? selectedGroupFilter : undefined)
+            }
+            className="w-full min-h-[76px] rounded-[var(--radius)] border border-dashed border-transparent group-hover:border-primary/40 hover:bg-primary/5 flex items-center justify-center text-sm text-muted-foreground/50 hover:text-primary transition-colors cursor-pointer no-print"
             title={'এই পিরিয়ডে ক্লাস যুক্ত করুন'}
           >
             <Plus className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -830,8 +1393,8 @@ export function AcademicRoutine({
     }
 
     // Break slot
-    if (cellSlots.length === 1 && cellSlots[0].isBreak) {
-      const slot = cellSlots[0];
+    if (visibleSlots.length === 1 && visibleSlots[0].isBreak) {
+      const slot = visibleSlots[0];
       return (
         <td
           key={period}
@@ -885,10 +1448,14 @@ export function AcademicRoutine({
       );
     }
 
-    // MULTI-GROUP PARALLEL SLOTS OR SINGLE GROUP SLOT
-    const hasGroup = cellSlots.some((s) => Boolean(s.group));
+    // MULTI-GROUP PARALLEL SLOTS (All-group overview for Class 9/10)
+    const hasGroup = visibleSlots.some((s) => Boolean(s.group));
 
-    if (hasGroup || cellSlots.length > 1) {
+    if (!isGroupFiltered && (hasGroup || visibleSlots.length > 1)) {
+      const sortedGroupSlots = [...visibleSlots].sort(
+        (a, b) => (getGroupVisualMeta(a)?.order ?? 9) - (getGroupVisualMeta(b)?.order ?? 9)
+      );
+
       return (
         <td
           key={period}
@@ -900,12 +1467,32 @@ export function AcademicRoutine({
           className="p-2 align-top border-r border-border/50 last:border-r-0"
         >
           <div
-            onClick={() => openEditModal(cellSlots[0])}
-            className="rounded-[var(--radius)] border border-border/70 bg-background p-1.5 transition-colors shadow-xs cursor-pointer hover:border-primary/50"
-            title={'পিরিয়ড সম্পাদনা করতে ক্লিক করুন'}
+            onClick={() => openGroupEditModal(cellSlots)}
+            className="rounded-xl border border-border/80 bg-card shadow-xs overflow-hidden cursor-pointer hover:border-primary/50 transition-all"
+            title={'একসাথে সব বিভাগ সম্পাদনা করতে ক্লিক করুন'}
           >
-            <div className="divide-y divide-border/40">
-              {cellSlots.map((slot) => {
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5 bg-surface-muted/60 border-b border-border/60">
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
+                <Layers className="w-3 h-3 text-primary" />
+                {'বিভাগভিত্তিক'}
+              </span>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openGroupEditModal(cellSlots);
+                }}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer no-print"
+                title={'সবগুলো বিভাগ একসাথে আপডেট করুন'}
+              >
+                <Pencil className="w-3 h-3" />
+                <span>{'সম্পাদনা'}</span>
+              </button>
+            </div>
+
+            <div className="divide-y divide-border/50">
+              {sortedGroupSlots.map((slot) => {
+                const meta = getGroupVisualMeta(slot);
                 const subjectName = resolveSubjectName(slot);
                 const teacherName = resolveTeacherName(slot);
                 const roomDisplay = cleanRoom(slot.room);
@@ -915,54 +1502,65 @@ export function AcademicRoutine({
                     key={slot.id}
                     onClick={(e) => {
                       e.stopPropagation();
-                      openEditModal(slot);
+                      openGroupEditModal(cellSlots);
                     }}
-                    className="group/item flex items-center justify-between gap-1 py-1 px-1 rounded-sm cursor-pointer hover:bg-primary/10 transition-colors"
-                    title={`${subjectName} — শিক্ষক: ${teacherName}${roomDisplay ? ` (${roomDisplay})` : ''} [ক্লিক করে সম্পাদনা করুন]`}
+                    className={cn(
+                      'border-l-4 px-2.5 py-2 transition-colors',
+                      meta?.borderClass ?? 'border-l-primary/40',
+                      meta?.hoverClass ?? 'hover:bg-primary/5'
+                    )}
+                    title={`${meta?.label ?? ''}: ${subjectName} — শিক্ষক: ${teacherName}${roomDisplay ? ` (${roomDisplay})` : ''}`}
                   >
-                    {/* Left: Group Tag + Subject Name + (Teacher Name) beside it */}
-                    <div className="flex items-center gap-1 min-w-0">
-                      {getGroupShortTag(slot)}
-                      <span
-                        className="font-semibold text-foreground text-sm leading-none truncate group-hover/item:text-primary transition-colors"
-                        title={subjectName}
-                      >
-                        {subjectName}
-                      </span>
-                      {teacherName && teacherName !== '—' && (
+                    <div className="flex items-center justify-between gap-1.5">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {meta && (
+                          <span
+                            className={cn(
+                              'px-1.5 py-0.5 rounded text-[11px] font-bold border shrink-0 leading-none',
+                              meta.badgeClass
+                            )}
+                          >
+                            {meta.label}
+                          </span>
+                        )}
                         <span
-                          className="text-sm text-muted-foreground leading-none truncate shrink-0 max-w-[100px]"
-                          title={teacherName}
+                          className="font-semibold text-foreground text-sm leading-snug truncate"
+                          title={subjectName}
                         >
-                          ({teacherName})
+                          {subjectName}
+                        </span>
+                      </div>
+                      {roomDisplay && (
+                        <span className="px-1.5 py-0.5 rounded bg-surface-muted text-xs font-semibold text-primary shrink-0 tabular-nums">
+                          {roomDisplay}
                         </span>
                       )}
                     </div>
-
-                    {/* Right: Clean Short Room Number */}
-                    {roomDisplay && (
-                      <span className="text-sm font-medium text-muted-foreground shrink-0 tabular-nums">
-                        {roomDisplay}
-                      </span>
+                    {teacherName && teacherName !== '—' && (
+                      <p
+                        className="text-xs text-muted-foreground mt-0.5 truncate"
+                        title={teacherName}
+                      >
+                        {teacherName}
+                      </p>
                     )}
                   </div>
                 );
               })}
             </div>
 
-            {/* Quick action to add missing department to this period */}
-            {usesGroup && cellSlots.length < 3 && (
+            {usesGroup && sortedGroupSlots.length < 3 && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  openQuickAdd(day, period);
+                  openGroupEditModal(cellSlots);
                 }}
-                className="mt-1 w-full py-0.5 text-sm text-muted-foreground hover:text-primary transition-colors flex items-center justify-center gap-1 border-t border-dashed border-border/40 cursor-pointer no-print"
-                title={'অন্য বিভাগ যুক্ত করুন'}
+                className="w-full py-1.5 text-xs font-semibold text-primary hover:bg-primary/5 transition-colors flex items-center justify-center gap-1 border-t border-dashed border-border/60 cursor-pointer no-print"
+                title={'বাকি বিভাগ যুক্ত বা সম্পাদনা করুন'}
               >
-                <Plus className="w-2.5 h-2.5" />
-                <span>{'বিভাগ যোগ'}</span>
+                <Plus className="w-3 h-3" />
+                <span>{'বাকি বিভাগ যুক্ত/সম্পাদনা'}</span>
               </button>
             )}
           </div>
@@ -970,8 +1568,8 @@ export function AcademicRoutine({
       );
     }
 
-    // SINGLE COMMON CLASS SLOT (No groups involved)
-    const slot = cellSlots[0];
+    // SINGLE CARD SLOT (Class 6-8, Class 9-10 Common period, or single filtered Group period)
+    const slot = visibleSlots[0];
     const subjectName = resolveSubjectName(slot);
     const teacherName = resolveTeacherName(slot);
 
@@ -1042,7 +1640,13 @@ export function AcademicRoutine({
     }
 
     const subName = resolveSubjectName(slot);
-    const clsName = slot.class?.name || (schoolClass?.nameBn || schoolClass?.name) || '';
+    const slotClassMeta = classList.find((c) => c.id === slot.class?.id);
+    const clsName =
+      slotClassMeta?.nameBn ||
+      slot.class?.name ||
+      schoolClass?.nameBn ||
+      schoolClass?.name ||
+      '';
     const secName = slot.section?.name || section?.name || '';
     const grp = slot.group ? groupList.find((g) => g.id === slot.group?.id) ?? slot.group : null;
     const grpLabel = grp
@@ -1115,9 +1719,19 @@ export function AcademicRoutine({
 
           <div className="flex flex-wrap items-center gap-2">
             {viewMode === 'section' && (
-              <Button variant="primary" size="sm" onClick={() => openQuickAdd(WeekDay.SUNDAY, 1)}>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!firstOpenSlot}
+                title={
+                  firstOpenSlot
+                    ? 'রুটিনে নতুন ক্লাস যুক্ত করুন'
+                    : 'এই শাখার সব পিরিয়ড ইতিমধ্যে পূর্ণ হয়ে গেছে'
+                }
+                onClick={() => firstOpenSlot && openQuickAdd(firstOpenSlot.day, firstOpenSlot.period)}
+              >
                 <Plus className="w-4 h-4" />
-                {'পিরিয়ড যুক্ত করুন'}
+                {'রুটিনে যুক্ত করুন'}
               </Button>
             )}
             <Button variant="outline" size="sm" onClick={triggerPrint}>
@@ -1129,7 +1743,7 @@ export function AcademicRoutine({
 
         <div className="pt-3 border-t border-border flex flex-wrap items-center justify-between gap-3">
           {viewMode === 'section' ? (
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-end gap-3">
               <FormField label={'শ্রেণি'}>
                 <Select
                   value={schoolClass?.id ?? ''}
@@ -1157,6 +1771,45 @@ export function AcademicRoutine({
                   ))}
                 </Select>
               </FormField>
+
+              {usesGroup && groupList.length > 0 && (
+                <div className="space-y-1">
+                  <span className="block text-xs font-medium text-muted-foreground">
+                    {'বিভাগ প্রিভিউ'}
+                  </span>
+                  <div className="inline-flex flex-wrap rounded-[var(--radius)] border border-border bg-background p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setSelectedGroupFilter('ALL')}
+                      className={cn(
+                        'px-2.5 py-1 rounded-[calc(var(--radius)-2px)] text-xs font-semibold transition-colors cursor-pointer',
+                        selectedGroupFilter === 'ALL'
+                          ? 'bg-primary text-primary-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      )}
+                    >
+                      {'সকল বিভাগ'}
+                    </button>
+                    {[scienceGroup, humanitiesGroup, businessGroup]
+                      .filter((g): g is AcademicGroup => Boolean(g))
+                      .map((grp) => (
+                        <button
+                          key={grp.id}
+                          type="button"
+                          onClick={() => setSelectedGroupFilter(grp.id)}
+                          className={cn(
+                            'px-2.5 py-1 rounded-[calc(var(--radius)-2px)] text-xs font-semibold transition-colors cursor-pointer',
+                            selectedGroupFilter === grp.id
+                              ? 'bg-primary text-primary-foreground shadow-xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          )}
+                        >
+                          {grp.nameBn || grp.name}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <FormField label={'শিক্ষক নির্বাচন করুন'}>
@@ -1167,7 +1820,7 @@ export function AcademicRoutine({
               >
                 {teachers.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.name} — {t.designation || 'শিক্ষক'}
+                    {t.name}
                   </option>
                 ))}
               </Select>
@@ -1233,48 +1886,43 @@ export function AcademicRoutine({
         onClose={() => {
           setComposerOpen(false);
           setEditingRoutineId(null);
+          setEditingGroupIds(null);
           setEditingSlot(null);
         }}
         title={
-          editingRoutineId
-            ? 'রুটিন পিরিয়ড আপডেট করুন'
-            : 'রুটিনে নতুন পিরিয়ড বসান'
+          isEditingGroup
+            ? 'বিভাগভিত্তিক পিরিয়ড একসাথে আপডেট করুন'
+            : editingRoutineId
+              ? 'রুটিন পিরিয়ড আপডেট করুন'
+              : 'রুটিনে নতুন পিরিয়ড বসান'
         }
         description={
-          editingRoutineId
-            ? 'নির্বাচিত পিরিয়ডের বিষয়, শিক্ষক, কক্ষ বা সময় পরিবর্তন করুন।'
-            : 'সরাসরি নির্বাচিত শ্রেণির রুটিনে নতুন পিরিয়ড যুক্ত করুন।'
+          isEditingGroup
+            ? 'এই পিরিয়ডের বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা বিভাগের বিষয়, শিক্ষক ও কক্ষ একসাথে পরিবর্তন করুন।'
+            : editingRoutineId
+              ? 'নির্বাচিত পিরিয়ডের বিষয়, শিক্ষক, কক্ষ বা সময় পরিবর্তন করুন।'
+              : 'সরাসরি নির্বাচিত শ্রেণির রুটিনে নতুন পিরিয়ড যুক্ত করুন।'
         }
         size="lg"
       >
         <form onSubmit={onAdd} className="space-y-4">
           {/* Selected Section Header Banner */}
-          <div className="flex items-center justify-between p-3 rounded-xl border border-primary/20 bg-primary/5">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-xs uppercase">
-                {section?.name || 'ক'}
-              </div>
-              <div>
-                <p className="text-sm font-bold uppercase tracking-wider text-primary">
-                  {'নির্বাচিত শ্রেণি ও শাখা'}
-                </p>
-                <p className="text-sm font-bold text-foreground">
-                  {schoolClass?.nameBn || schoolClass?.name} · {'শাখা'} {section?.name || 'ক'}
-                </p>
-              </div>
+          <div className="flex items-center gap-3 p-3 rounded-xl border border-primary/20 bg-primary/5">
+            <div className="w-9 h-9 rounded-lg bg-primary text-primary-foreground font-bold flex items-center justify-center text-sm shadow-xs uppercase">
+              {section?.name || 'ক'}
             </div>
-            <div className="text-right">
-              <p className="text-sm uppercase font-bold text-muted-foreground">
-                {'ডিফল্ট কক্ষ'}
+            <div>
+              <p className="text-sm font-bold uppercase tracking-wider text-primary">
+                {'নির্বাচিত শ্রেণি ও শাখা'}
               </p>
-              <p className="text-sm font-semibold text-foreground">
-                {cleanRoom(form.room) || 'রুম ২০১'}
+              <p className="text-sm font-bold text-foreground">
+                {schoolClass?.nameBn || schoolClass?.name} · {'শাখা'} {section?.name || 'ক'}
               </p>
             </div>
           </div>
 
           {/* Mode Tabs for Classes 9 & 10 (Only shown when creating a new routine slot) */}
-          {usesGroup && !editingRoutineId && (
+          {usesGroup && !isEditingModal && (
             <div className="grid grid-cols-2 p-1 rounded-xl bg-surface-muted/80 border border-border">
               <button
                 type="button"
@@ -1356,25 +2004,6 @@ export function AcademicRoutine({
           {/* SINGLE / COMMON SUBJECT VIEW */}
           {(routineType === 'single' || !usesGroup) && (
             <div className="space-y-3">
-              {/* Break Toggle */}
-              <div className="flex items-center justify-between p-3 rounded-lg bg-surface-muted/60 border border-border">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    {'টিফিন বা সাধারণ বিরতি?'}
-                  </p>
-                  <p className="text-sm text-muted-foreground">
-                    {'বিরতি নির্বাচন করলে বিষয় ও শিক্ষক নির্বাচনের প্রয়োজন নেই।'}
-                  </p>
-                </div>
-                <input
-                  type="checkbox"
-                  id="isBreakToggle"
-                  checked={form.isBreak}
-                  onChange={(e) => setForm({ ...form, isBreak: e.target.checked })}
-                  className="h-4 w-4 rounded border-border text-primary focus:ring-primary cursor-pointer"
-                />
-              </div>
-
               {!form.isBreak && (
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {/* Subject */}
@@ -1383,12 +2012,16 @@ export function AcademicRoutine({
                       value={form.classSubjectId}
                       onChange={(event) => {
                         const nextCsId = event.target.value;
-                        const matchAssignment = assignments.find((a) => a.classSubjectId === nextCsId);
+                        if (!nextCsId) {
+                          setForm({ ...form, classSubjectId: '', staffId: '' });
+                          return;
+                        }
+                        const matchAssignment = getAssignedStaffForSubject(nextCsId);
                         const rankedTeachers = getTeachersForSubject(nextCsId);
                         setForm({
                           ...form,
                           classSubjectId: nextCsId,
-                          staffId: matchAssignment?.staffId || rankedTeachers[0]?.id || form.staffId,
+                          staffId: matchAssignment?.staffId || rankedTeachers[0]?.id || '',
                         });
                       }}
                     >
@@ -1397,10 +2030,17 @@ export function AcademicRoutine({
                         const subName = cs.subject?.name || subjectsList.find((s) => s.id === cs.subjectId)?.name || '—';
                         const grp = cs.group || (cs.groupId ? groupList.find((g) => g.id === cs.groupId) : null);
                         const grpTag = grp ? ` [${grp.nameBn || grp.name}]` : '';
+                        const scheduledPeriodOnDay = slots.find(
+                          (s) =>
+                            !s.isBreak &&
+                            s.id !== editingRoutineId &&
+                            s.day === form.day &&
+                            s.subject?.classSubjectId === cs.id
+                        );
 
                         return (
                           <option key={cs.id} value={cs.id}>
-                            {subName}{grpTag} {cs.isOptional ? `(${'ঐচ্ছিক'})` : ''}
+                            {subName}{grpTag} {cs.isOptional ? `(${'ঐচ্ছিক'})` : ''}{scheduledPeriodOnDay ? ` — [এই দিনে ${periodClock(scheduledPeriodOnDay.periodNumber).labelBn}-এ যুক্ত]` : ''}
                           </option>
                         );
                       })}
@@ -1408,43 +2048,60 @@ export function AcademicRoutine({
                   </FormField>
 
                   {/* Teacher */}
-                  <FormField label={'শিক্ষক'}>
-                    <Select
-                      value={form.staffId}
-                      onChange={(event) => setForm({ ...form, staffId: event.target.value })}
-                    >
-                      <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                      {(() => {
-                        const list = getTeachersForSubject(form.classSubjectId);
-                        if (form.staffId && !list.some((t) => t.id === form.staffId)) {
-                          const matchedTeacher = teachers.find((t) => t.id === form.staffId) || {
-                            id: form.staffId,
-                            name: editingSlot?.teacher?.name || 'নির্ধারিত শিক্ষক',
-                            designation: editingSlot?.teacher?.designation || 'শিক্ষক',
-                          };
-                          return [matchedTeacher as any, ...list];
-                        }
-                        return list;
-                      })().map((t) => {
-                        const isAssigned = assignments.some(
-                          (a) => a.classSubjectId === form.classSubjectId && a.staffId === t.id
-                        );
-                        return (
-                          <option key={t.id} value={t.id}>
-                            {t.name} {isAssigned ? '★ [নির্ধারিত শিক্ষক]' : ''} ({t.designation || 'শিক্ষক'})
-                          </option>
-                        );
-                      })}
-                    </Select>
-                  </FormField>
+                  {(() => {
+                    const matchInfo = form.classSubjectId
+                      ? getSubjectTeacherMatch(form.classSubjectId)
+                      : null;
+                    const teacherHint = matchInfo?.isFilteredBySubject
+                      ? `${matchInfo.departmentTitleBn ?? 'সংশ্লিষ্ট বিভাগ'} (${formatNumber(matchInfo.teachers.length, 'bn')} জন) সবার আগে ও নিচে অন্যান্য শিক্ষক`
+                      : matchInfo?.isFallbackAll
+                        ? 'সংশ্লিষ্ট বিভাগ না থাকায় সকল সক্রিয় শিক্ষক দেখানো হচ্ছে'
+                        : undefined;
+                    return (
+                      <FormField label={'শিক্ষক'} hint={teacherHint}>
+                        <Select
+                          value={form.staffId}
+                          onChange={(event) => setForm({ ...form, staffId: event.target.value })}
+                        >
+                          <option value="">{'শিক্ষক বাছাই করুন'}</option>
+                          {renderTeacherSelectOptions(form.classSubjectId, form.staffId)}
+                        </Select>
+                      </FormField>
+                    );
+                  })()}
 
                   {/* Room */}
-                  <FormField label={'কক্ষ নম্বর *'}>
-                    <Input
-                      value={form.room}
-                      onChange={(event) => setForm({ ...form, room: event.target.value })}
-                      placeholder={'রুম ২০১'}
-                    />
+                  <FormField label={'কক্ষ নম্বর *'} required>
+                    <Select
+                      value={form.roomId}
+                      onChange={(event) => {
+                        const nextRoomId = event.target.value;
+                        const meta = nextRoomId ? roomById.get(nextRoomId) : undefined;
+                        setForm({
+                          ...form,
+                          roomId: nextRoomId,
+                          room: meta ? meta.nameBn || meta.name : '',
+                        });
+                      }}
+                    >
+                      <option value="">
+                        {activeRooms.length === 0 ? 'কোনো কক্ষ পাওয়া যায়নি' : 'কক্ষ বাছাই করুন'}
+                      </option>
+                      {!form.roomId && form.room && (
+                        <option value="" disabled>
+                          {form.room}
+                        </option>
+                      )}
+                      {renderRoomSelectOptions(form.roomId)}
+                    </Select>
+                    {activeRooms.length === 0 && (
+                      <Link
+                        href="/admin/academic/rooms"
+                        className="inline-block text-xs font-semibold text-primary hover:underline mt-1"
+                      >
+                        {'+ কক্ষ ব্যবস্থাপনা থেকে কক্ষ যুক্ত করুন'}
+                      </Link>
+                    )}
                   </FormField>
                 </div>
               )}
@@ -1485,7 +2142,7 @@ export function AcademicRoutine({
                           science: {
                             ...groupForm.science,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.science.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
@@ -1513,25 +2170,23 @@ export function AcademicRoutine({
                       }
                     >
                       <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                      {getTeachersForSubject(groupForm.science.classSubjectId).map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.designation || 'শিক্ষক'})
-                        </option>
-                      ))}
+                      {renderTeacherSelectOptions(groupForm.science.classSubjectId, groupForm.science.staffId)}
                     </Select>
                   </FormField>
 
-                  <FormField label={'কক্ষ / ল্যাব *'}>
-                    <Input
-                      value={groupForm.science.room}
+                  <FormField label={'কক্ষ / ল্যাব *'} required>
+                    <Select
+                      value={groupForm.science.roomId}
                       onChange={(e) =>
                         setGroupForm({
                           ...groupForm,
-                          science: { ...groupForm.science, room: e.target.value },
+                          science: { ...groupForm.science, roomId: e.target.value },
                         })
                       }
-                      placeholder={'পদার্থবিজ্ঞান ল্যাব'}
-                    />
+                    >
+                      <option value="">{'কক্ষ বাছাই করুন'}</option>
+                      {renderRoomSelectOptions(groupForm.science.roomId)}
+                    </Select>
                   </FormField>
                 </div>
               </div>
@@ -1559,7 +2214,7 @@ export function AcademicRoutine({
                           humanities: {
                             ...groupForm.humanities,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.humanities.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
@@ -1587,25 +2242,23 @@ export function AcademicRoutine({
                       }
                     >
                       <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                      {getTeachersForSubject(groupForm.humanities.classSubjectId).map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.designation || 'শিক্ষক'})
-                        </option>
-                      ))}
+                      {renderTeacherSelectOptions(groupForm.humanities.classSubjectId, groupForm.humanities.staffId)}
                     </Select>
                   </FormField>
 
-                  <FormField label={'কক্ষ / ল্যাব *'}>
-                    <Input
-                      value={groupForm.humanities.room}
+                  <FormField label={'কক্ষ / ল্যাব *'} required>
+                    <Select
+                      value={groupForm.humanities.roomId}
                       onChange={(e) =>
                         setGroupForm({
                           ...groupForm,
-                          humanities: { ...groupForm.humanities, room: e.target.value },
+                          humanities: { ...groupForm.humanities, roomId: e.target.value },
                         })
                       }
-                      placeholder={'রুম ২০৮'}
-                    />
+                    >
+                      <option value="">{'কক্ষ বাছাই করুন'}</option>
+                      {renderRoomSelectOptions(groupForm.humanities.roomId)}
+                    </Select>
                   </FormField>
                 </div>
               </div>
@@ -1633,7 +2286,7 @@ export function AcademicRoutine({
                           business: {
                             ...groupForm.business,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || groupForm.business.staffId,
+                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
                           },
                         });
                       }}
@@ -1661,45 +2314,70 @@ export function AcademicRoutine({
                       }
                     >
                       <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                      {getTeachersForSubject(groupForm.business.classSubjectId).map((t) => (
-                        <option key={t.id} value={t.id}>
-                          {t.name} ({t.designation || 'শিক্ষক'})
-                        </option>
-                      ))}
+                      {renderTeacherSelectOptions(groupForm.business.classSubjectId, groupForm.business.staffId)}
                     </Select>
                   </FormField>
 
-                  <FormField label={'কক্ষ / ল্যাব *'}>
-                    <Input
-                      value={groupForm.business.room}
+                  <FormField label={'কক্ষ / ল্যাব *'} required>
+                    <Select
+                      value={groupForm.business.roomId}
                       onChange={(e) =>
                         setGroupForm({
                           ...groupForm,
-                          business: { ...groupForm.business, room: e.target.value },
+                          business: { ...groupForm.business, roomId: e.target.value },
                         })
                       }
-                      placeholder={'রুম ২০৯'}
-                    />
+                    >
+                      <option value="">{'কক্ষ বাছাই করুন'}</option>
+                      {renderRoomSelectOptions(groupForm.business.roomId)}
+                    </Select>
                   </FormField>
                 </div>
               </div>
             </div>
           )}
 
+          {/* Validation & Conflict Banner */}
+          {modalValidationErrors.length > 0 && (
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive space-y-1.5"
+            >
+              {modalValidationErrors.map((errMsg, idx) => (
+                <div key={idx} className="flex items-start gap-2 font-medium leading-snug">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{errMsg}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
           {/* Modal Actions */}
           <div className="flex items-center justify-between gap-2.5 pt-3 border-t border-border">
-            {editingRoutineId ? (
+            {isEditingGroup ? (
               <Button
                 type="button"
                 variant="destructive"
-                onClick={() => {
-                  if (confirm('আপনি কি নিশ্চিত যে এই পিরিয়ডটি মুছে ফেলতে চান?')) {
-                    void onRemove(editingRoutineId);
-                    setComposerOpen(false);
-                    setEditingRoutineId(null);
-                    setEditingSlot(null);
-                  }
-                }}
+                onClick={openGroupDeleteConfirm}
+              >
+                <Trash2 className="w-4 h-4 mr-1" />
+                {'পুরো পিরিয়ড মুছুন'}
+              </Button>
+            ) : editingRoutineId ? (
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() =>
+                  openDeleteConfirm(
+                    editingSlot ?? {
+                      id: editingRoutineId,
+                      day: form.day,
+                      periodNumber: form.periodNumber,
+                      classSubjectId: form.classSubjectId,
+                      isBreak: form.isBreak,
+                    }
+                  )
+                }
               >
                 <Trash2 className="w-4 h-4 mr-1" />
                 {'পিরিয়ড মুছুন'}
@@ -1714,18 +2392,21 @@ export function AcademicRoutine({
                 onClick={() => {
                   setComposerOpen(false);
                   setEditingRoutineId(null);
+                  setEditingGroupIds(null);
                   setEditingSlot(null);
                 }}
               >
                 {'বাতিল'}
               </Button>
-              <Button type="submit" variant="primary" disabled={adding}>
+              <Button type="submit" variant="primary" disabled={modalSaving || modalValidationErrors.length > 0}>
                 <Check className="w-4 h-4 mr-1" />
-                {adding
+                {modalSaving
                   ? 'সংরক্ষণ হচ্ছে...'
-                  : editingRoutineId
-                  ? 'আপডেট সংরক্ষণ করুন'
-                  : 'রুটিনে যুক্ত করুন'}
+                  : isEditingGroup
+                    ? 'সব বিভাগ আপডেট করুন'
+                    : editingRoutineId
+                      ? 'আপডেট সংরক্ষণ করুন'
+                      : 'রুটিনে যুক্ত করুন'}
               </Button>
             </div>
           </div>
@@ -1740,7 +2421,7 @@ export function AcademicRoutine({
             <h1 className="text-lg font-bold text-foreground">{schoolName}</h1>
             <p className="text-sm text-muted-foreground">
               {viewMode === 'section'
-                ? `সাপ্তাহিক ক্লাস রুটিন ${year.name} · ${schoolClass?.nameBn ?? schoolClass?.name ?? ''} (শাখা: ${section?.name ?? ''})`
+                ? `সাপ্তাহিক ক্লাস রুটিন ${year.name} · ${schoolClass?.nameBn ?? schoolClass?.name ?? ''} (শাখা: ${section?.name ?? ''}${usesGroup && selectedGroupFilter !== 'ALL' ? ` · ${groupNameById.get(selectedGroupFilter) ?? ''} বিভাগ` : ''})`
                 : `শিক্ষকের সাপ্তাহিক রুটিন ${year.name} · ${selectedTeacher?.name ?? ''}`}
             </p>
           </div>
@@ -1820,6 +2501,24 @@ export function AcademicRoutine({
           </tbody>
         </table>
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        onClose={() => {
+          if (deleting) return;
+          setDeleteTarget(null);
+        }}
+        onConfirm={confirmDeleteSlot}
+        title={deleteTarget?.isGroupBatch ? 'বিভাগভিত্তিক পিরিয়ড মুছুন' : 'রুটিন পিরিয়ড মুছুন'}
+        description={
+          deleteTarget
+            ? `আপনি কি নিশ্চিতভাবে ${deleteTarget.dayLabel} ${deleteTarget.periodLabel}-এর "${deleteTarget.subjectTitle}" রুটিন থেকে মুছে ফেলতে চান?`
+            : ''
+        }
+        confirmLabel={'মুছে ফেলুন'}
+        destructive
+        loading={deleting}
+      />
     </div>
   );
 }

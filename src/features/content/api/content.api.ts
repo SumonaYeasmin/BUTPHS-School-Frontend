@@ -415,8 +415,12 @@ export const contentApi = baseApi.injectEndpoints({
       providesTags: ['Institution', 'Admissions', 'Notices', 'Staff'],
     }),
 
-    getPublicWebsiteTeachers: builder.query<PublicWebsiteTeachersData, void>({
-      query: () => ({ url: '/public/website/teachers', method: 'GET' }),
+    getPublicWebsiteTeachers: builder.query<PublicWebsiteTeachersData, string | void>({
+      query: (staffType) => ({
+        url: '/public/website/teachers',
+        method: 'GET',
+        params: staffType ? { staffType } : undefined,
+      }),
       transformResponse: (res: unknown) => unwrapResponse<PublicWebsiteTeachersData>(res),
       providesTags: ['Staff', 'Institution'],
     }),

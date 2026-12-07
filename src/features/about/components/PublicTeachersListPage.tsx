@@ -39,29 +39,6 @@ import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
 
-const DEMO_SEED_TEACHER_IDS = new Set([
-  'T-101',
-  'T-102',
-  'T-103',
-  'T-104',
-  'T-105',
-  'T-106',
-  'T-107',
-  'T-108',
-  'T-109',
-  'T-110',
-  'ACC-101',
-]);
-
-export function isDemoSeedTeacher(member: {
-  employeeId?: string | null;
-  staffType?: string | null;
-}): boolean {
-  return Boolean(
-    member.employeeId && DEMO_SEED_TEACHER_IDS.has(member.employeeId.trim().toUpperCase())
-  );
-}
-
 export function StaffPortrait({
   photo,
   name,
@@ -105,7 +82,9 @@ export function PublicTeachersListPage({
   mode?: 'teachers' | 'staff';
 } = {}) {
   const isStaffMode = mode === 'staff';
-  const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteTeachersQuery();
+  const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteTeachersQuery(
+    isStaffMode ? 'STAFF' : 'TEACHER'
+  );
   const [searchParams, setSearchParams] = useSearchParams();
   const search = searchParams.get('q') ?? '';
   const deptFilter = searchParams.get('dept') ?? 'ALL';
@@ -129,13 +108,11 @@ export function PublicTeachersListPage({
 
   const modeMembers = useMemo(() => {
     if (!db) return [];
-    return (db.teachers ?? [])
-      .filter((s) => !isDemoSeedTeacher(s))
-      .filter((s) =>
-        isStaffMode
-          ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
-          : s.staffType === StaffType.TEACHER
-      );
+    return (db.teachers ?? []).filter((s) =>
+      isStaffMode
+        ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
+        : s.staffType === StaffType.TEACHER
+    );
   }, [db, isStaffMode]);
 
   const officerCount = useMemo(

@@ -14,7 +14,7 @@ export interface CreateClassRoutinePayload {
   periodName?: string;
   startTime: string;
   endTime: string;
-  room?: string;
+  roomId?: string | null;
   isBreak?: boolean;
 }
 
@@ -61,7 +61,18 @@ export interface ClassRoutineSlot {
     endTime: string;
     displayTime: string;
   };
+  roomId?: string | null;
   room: string | null;
+  roomDetails?: {
+    id: string;
+    roomNumber: string;
+    name: string;
+    nameBn?: string | null;
+    building?: string | null;
+    floor?: string | null;
+    roomType: string;
+    capacity?: number | null;
+  } | null;
   subject: {
     id: string;
     classSubjectId: string;
@@ -265,6 +276,19 @@ export const classRoutineApi = schoolApi.injectEndpoints({
       transformResponse: (response: any) => response?.data ?? response,
       invalidatesTags: ['Academic', 'Bootstrap'],
     }),
+
+    clearSectionRoutine: builder.mutation<
+      { deletedCount: number; sectionId: string; academicYearId: string },
+      { sectionId: string; academicYearId?: string }
+    >({
+      query: ({ sectionId, academicYearId }) => ({
+        url: `/class-routines/section/${sectionId}`,
+        method: 'DELETE',
+        params: academicYearId ? { academicYearId } : undefined,
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ['Academic', 'Bootstrap'],
+    }),
   }),
 });
 
@@ -276,4 +300,5 @@ export const {
   useCreateClassRoutineMutation,
   useUpdateClassRoutineMutation,
   useDeleteClassRoutineMutation,
+  useClearSectionRoutineMutation,
 } = classRoutineApi;

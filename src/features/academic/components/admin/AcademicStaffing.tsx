@@ -20,6 +20,7 @@ import {
 import { ConfirmDialog } from '@/src/components/shared/Feedback';
 import { useGetStaffQuery } from '@/src/features/staff/api/staff.api';
 import { formatNumber } from '@/src/lib/formatters';
+import { groupTeachersByDepartmentForSubject } from '@/src/lib/classRoutine';
 import { Button, Card, FormField, Input, Modal, SegmentedTabs, Select } from '@/src/components/ui/primitives';
 import { Search, Plus, Trash2, BookOpen, CheckCircle2, RotateCcw, Pencil, Save } from 'lucide-react';
 import type { AcademicYear, SchoolClass, Section, Staff } from '@/src/types/entities';
@@ -133,6 +134,12 @@ function ClassTeachers({
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [staffId, setStaffId] = useState(teachers[0]?.id ?? '');
   const [open, setOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{
+    id: string;
+    classTitle: string;
+    sectionName: string;
+    teacherDisplay: string;
+  } | null>(null);
 
   useEffect(() => {
     if (sections.length > 0 && (!sectionId || !sections.some((s) => s.id === sectionId))) {
@@ -175,10 +182,12 @@ function ClassTeachers({
     }
   };
 
-  const handleRemove = async (id: string) => {
+  const confirmRemove = async () => {
+    if (!removeTarget) return;
     try {
-      await removeClassTeacher(id).unwrap();
+      await removeClassTeacher(removeTarget.id).unwrap();
       toast.success('শ্রেণি শিক্ষক সরানো হয়েছে।');
+      setRemoveTarget(null);
     } catch (err) {
       toast.error(errorMessage(err, 'সরানো যায়নি।'));
     }
@@ -263,7 +272,22 @@ function ClassTeachers({
                     <td className="p-3.5 font-medium text-foreground">{assignedName}</td>
                     <td className="p-3.5 text-right">
                       {assignment && (
-                        <Button type="button" variant="outline" size="sm" disabled={removing} onClick={() => handleRemove(assignment.id)}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={removing}
+                          onClick={() =>
+                            setRemoveTarget({
+                              id: assignment.id,
+                              classTitle: classLabel(section.classId) || '—',
+                              sectionName: section.name,
+                              teacherDisplay: assignedName,
+                            })
+                          }
+                          className="text-destructive hover:bg-destructive/10 hover:border-destructive/30"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1" />
                           {'সরান'}
                         </Button>
                       )}
@@ -275,6 +299,23 @@ function ClassTeachers({
           </tbody>
         </table>
       </Card>
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        onClose={() => {
+          if (removing) return;
+          setRemoveTarget(null);
+        }}
+        onConfirm={confirmRemove}
+        title={'শ্রেণি শিক্ষক সরান'}
+        description={
+          removeTarget
+            ? `আপনি কি নিশ্চিতভাবে "${removeTarget.classTitle} (${removeTarget.sectionName} শাখা)" থেকে শ্রেণি শিক্ষক "${removeTarget.teacherDisplay}"-কে সরাতে চান?`
+            : ''
+        }
+        confirmLabel={'সরান'}
+        destructive
+        loading={removing}
+      />
     </div>
   );
 }
@@ -396,6 +437,61 @@ function SubjectTeachers({
     const name = subject?.nameBn || subject?.name;
     const groupName = group ? (group.nameBn || group.name) : '';
     return groupName ? `${name} · ${groupName}` : name ?? '—';
+  };
+
+  const renderDepartmentTeacherOptions = (
+    targetClassSubjectId: string,
+    targetSectionId?: string,
+    includeDesignation = false
+  ) => {
+    const cs = classSubjectsList.find((item) => item.id === targetClassSubjectId);
+    const subjectMeta = cs
+      ? realSubjects.find((item) => item.id === cs.subjectId)
+      : undefined;
+    const subName = cs?.subject?.name || subjectMeta?.name || '';
+    const subNameBn = cs?.subject?.nameBn ?? subjectMeta?.nameBn ?? null;
+
+    const { groups } = groupTeachersByDepartmentForSubject({
+      teachers,
+      classSubjectId: targetClassSubjectId,
+      sectionId: targetSectionId,
+      subjectName: subName,
+      subjectNameBn: subNameBn,
+      sectionAssignments: targetSectionId
+        ? allAssignments.filter((a) => a.sectionId === targetSectionId)
+        : [],
+      schoolAssignments: allAssignments,
+    });
+
+    const renderStaffOpt = (teacher: Staff) => {
+      const baseName = teacher.nameBn || teacher.name;
+      const metaPart =
+        includeDesignation && teacher.designation
+          ? ` (${teacher.designation})`
+          : teacher.department?.name
+            ? ` (${teacher.department.name})`
+            : '';
+      return (
+        <option key={teacher.id} value={teacher.id}>
+          {baseName}
+          {metaPart}
+        </option>
+      );
+    };
+
+    return (
+      <>
+        {groups.map((grp, idx) =>
+          grp.label ? (
+            <optgroup key={`${grp.label}-${idx}`} label={grp.label}>
+              {grp.teachers.map(renderStaffOpt)}
+            </optgroup>
+          ) : (
+            grp.teachers.map(renderStaffOpt)
+          )
+        )}
+      </>
+    );
   };
 
   const allAssignments = useMemo<TeacherAssignmentItem[]>(() => {
@@ -698,7 +794,7 @@ function SubjectTeachers({
       if (sectionFilter !== 'ALL' && row.sectionId !== sectionFilter) continue;
 
       const secName = row.section?.name || sectionNameMap.get(row.sectionId) || '';
-      const clsTitle = row.schoolClass?.name || classLabel(row.classId) || '—';
+      const clsTitle = row.schoolClass?.nameBn || classLabel(row.classId) || row.schoolClass?.name || '—';
       const subTitle = subjectLabel(row.classSubjectId, row);
       const tObj = teachers.find((t) => t.id === row.staffId);
       const tName = tObj?.nameBn || tObj?.name || row.staff?.name || '';
@@ -918,19 +1014,15 @@ function SubjectTeachers({
 
                         return (
                           <td key={sec.id} className="p-3 align-top">
-                            <div className="p-2 rounded-md border border-border bg-surface space-y-1.5">
+                            <div className="space-y-1.5">
                               <Select
                                 value={currentStaffId}
                                 disabled={savingMatrix}
                                 onChange={(e) => setMatrixCell(sec.id, cs.id, { staffId: e.target.value })}
-                                className="h-9 text-sm"
+                                triggerClassName="h-9 text-sm rounded-xl"
                               >
                                 <option value="">{'— শিক্ষক নির্ধারিত নয় —'}</option>
-                                {teachers.map((t) => (
-                                  <option key={t.id} value={t.id}>
-                                    {t.nameBn || t.name}
-                                  </option>
-                                ))}
+                                {renderDepartmentTeacherOptions(cs.id, sec.id)}
                               </Select>
                               {currentStaffId && (
                                 <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground cursor-pointer select-none">
@@ -1023,11 +1115,7 @@ function SubjectTeachers({
                           }
                         >
                           <option value="">{'— শিক্ষক নির্ধারিত নয় —'}</option>
-                          {teachers.map((teacher) => (
-                            <option key={teacher.id} value={teacher.id}>
-                              {teacher.nameBn || teacher.name} ({teacher.designation})
-                            </option>
-                          ))}
+                          {renderDepartmentTeacherOptions(editGroup.classSubjectId, sec.id, true)}
                         </Select>
                       </FormField>
                       {draft.staffId && (
@@ -1144,14 +1232,17 @@ function SubjectTeachers({
                     const teacherDisplay =
                       teacher?.nameBn || teacher?.name || row.staff?.name || teacherName(row.staffId);
                     const teacherDesig = teacher?.designation || row.staff?.designation;
+                    const teacherDept = teacher?.department?.name;
 
                     return (
                       <td key={secName} className="p-3.5 align-top">
                         <p className="font-semibold text-primary text-sm sm:text-base leading-snug">
                           {teacherDisplay}
                         </p>
-                        {teacherDesig && (
-                          <p className="text-sm text-muted-foreground mt-0.5">{teacherDesig}</p>
+                        {(teacherDesig || teacherDept) && (
+                          <p className="text-sm text-muted-foreground mt-0.5">
+                            {[teacherDept, teacherDesig].filter(Boolean).join(' · ')}
+                          </p>
                         )}
                       </td>
                     );
