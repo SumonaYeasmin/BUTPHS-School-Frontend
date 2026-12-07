@@ -174,13 +174,11 @@ export function PublicHeader({
           href="/"
           className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 focus-visible:outline-2 focus-visible:outline-ring rounded-lg"
         >
-          <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-white border-2 border-[#C4A449] p-px overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
-            <img
-              src="/logo-mark.png"
-              alt=""
-              className="w-full h-full object-cover rounded-full"
-            />
-          </span>
+          <img
+            src="/logo-mark-transparent.png"
+            alt=""
+            className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
+          />
           <div className="min-w-0">
             <span className="block text-[15px] sm:text-lg lg:text-[15px] xl:text-lg font-extrabold text-[#0B1F5C] leading-tight line-clamp-2 lg:line-clamp-1 font-bn">
               {identity.nameBn}
