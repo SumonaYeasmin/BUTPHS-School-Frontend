@@ -14,7 +14,7 @@ export interface CreateClassRoutinePayload {
   periodName?: string;
   startTime: string;
   endTime: string;
-  room?: string;
+  roomId?: string | null;
   isBreak?: boolean;
 }
 
@@ -61,7 +61,18 @@ export interface ClassRoutineSlot {
     endTime: string;
     displayTime: string;
   };
+  roomId?: string | null;
   room: string | null;
+  roomDetails?: {
+    id: string;
+    roomNumber: string;
+    name: string;
+    nameBn?: string | null;
+    building?: string | null;
+    floor?: string | null;
+    roomType: string;
+    capacity?: number | null;
+  } | null;
   subject: {
     id: string;
     classSubjectId: string;

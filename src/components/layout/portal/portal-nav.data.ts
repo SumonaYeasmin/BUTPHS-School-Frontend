@@ -109,6 +109,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
         children: [
           { to: '/admin/academic/years', labelBn: 'শিক্ষাবর্ষ', labelEn: 'Academic years' },
           { to: '/admin/academic/classes', labelBn: 'শ্রেণি ও শাখা', labelEn: 'Classes & sections' },
+          { to: '/admin/academic/rooms', labelBn: 'কক্ষ ব্যবস্থাপনা', labelEn: 'Rooms' },
           { to: '/admin/academic/class-subjects', labelBn: 'বিষয় ও পাঠ্যবই', labelEn: 'Subjects & books' },
           { to: '/admin/academic/teacher-assignments', labelBn: 'শিক্ষক বণ্টন', labelEn: 'Teacher allocation' },
           { to: '/admin/academic/class-routines', labelBn: 'ক্লাস রুটিন', labelEn: 'Class timetable' },

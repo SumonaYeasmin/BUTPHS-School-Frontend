@@ -247,28 +247,33 @@ export function TeacherDashboardPage() {
                 const className = clsMeta?.nameBn || r.class.name;
                 return (
                   <div key={r.routineId} className="py-3 flex items-center justify-between gap-4">
-                    <div>
-                      <p className="text-base font-semibold">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-base lg:text-lg font-semibold">
                         {r.subject?.name || 'বিষয়'}
                       </p>
-                      <p className="text-sm text-muted-foreground flex items-center gap-1.5 mt-0.5">
-                        <span>{`${className} (${r.section.name})`}</span>
-                        {r.room && (
-                          <>
-                            <span>·</span>
-                            <span className="inline-flex items-center gap-1">
-                              <DoorOpen className="w-3.5 h-3.5" />
-                              {r.room}
-                            </span>
-                          </>
-                        )}
-                      </p>
+                      <div className="text-sm lg:text-base text-muted-foreground flex flex-wrap items-center justify-between gap-2 mt-1">
+                        <div className="inline-flex items-center gap-2">
+                          <span className="font-medium text-foreground/90">{className}</span>
+                          {r.room && (
+                            <>
+                              <span>·</span>
+                              <span className="inline-flex items-center gap-1">
+                                <DoorOpen className="w-3.5 h-3.5" />
+                                {r.room}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                        <span className="font-medium text-foreground/90 shrink-0">
+                          {`${r.section.name} শাখা`}
+                        </span>
+                      </div>
                     </div>
-                    <div className="text-right tabular-nums">
-                      <p className="text-sm font-semibold text-primary">
+                    <div className="text-right tabular-nums shrink-0">
+                      <p className="text-sm lg:text-base font-semibold text-primary">
                         {r.time?.displayTime || `${r.time?.startTime} – ${r.time?.endTime}`}
                       </p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm lg:text-base text-muted-foreground">
                         {r.periodName || `পিরিয়ড ${formatNumber(r.periodNumber, 'bn')}`}
                       </p>
                     </div>

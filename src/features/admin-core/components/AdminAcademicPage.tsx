@@ -11,6 +11,7 @@ import { AcademicShell } from '@/src/views/admin/AcademicShell';
 import { AcademicCalendar } from '@/src/views/admin/AcademicCalendar';
 import { AcademicCurriculum } from '@/src/views/admin/AcademicCurriculum';
 import { AcademicRoutine } from '@/src/views/admin/AcademicRoutine';
+import { AcademicRooms } from '@/src/views/admin/AcademicRooms';
 import { SyllabusPanel } from '@/src/features/academic/components/admin/SyllabusPanel';
 import { AcademicStaffing } from '@/src/views/admin/AcademicStaffing';
 
@@ -24,6 +25,7 @@ type AcademicTab =
   | 'books'
   | 'class-teachers'
   | 'assignments'
+  | 'rooms'
   | 'routines'
   | 'events'
   | 'documents';
@@ -102,6 +104,13 @@ const PAGE_COPY: Record<
     descEn: 'The weekly timetable, in the same layout as the public page.',
     year: true,
   },
+  rooms: {
+    titleBn: 'কক্ষ ব্যবস্থাপনা',
+    titleEn: 'Classroom & Lab Management',
+    descBn: 'বিদ্যালয়ের শ্রেণিকক্ষ, ল্যাব ও অন্যান্য কক্ষ যোগ, সম্পাদনা ও পরিচালনা করুন। ক্লাস রুটিনে এখান থেকেই কক্ষ নির্বাচন করা হয়।',
+    descEn: 'Manage classrooms, labs, and facilities used across class routines.',
+    year: false,
+  },
   events: {
     titleBn: 'একাডেমিক ক্যালেন্ডার',
     titleEn: 'Academic calendar',
@@ -157,6 +166,8 @@ export function AdminAcademicPage({
       )}
 
       {tab === 'events' && selectedYear && <AcademicCalendar year={selectedYear} />}
+
+      {tab === 'rooms' && <AcademicRooms />}
 
       {tab === 'routines' && selectedYear && <AcademicRoutine year={selectedYear} />}
 

@@ -133,6 +133,12 @@ function ClassTeachers({
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [staffId, setStaffId] = useState(teachers[0]?.id ?? '');
   const [open, setOpen] = useState(false);
+  const [removeTarget, setRemoveTarget] = useState<{
+    id: string;
+    classTitle: string;
+    sectionName: string;
+    teacherDisplay: string;
+  } | null>(null);
 
   useEffect(() => {
     if (sections.length > 0 && (!sectionId || !sections.some((s) => s.id === sectionId))) {
@@ -175,10 +181,12 @@ function ClassTeachers({
     }
   };
 
-  const handleRemove = async (id: string) => {
+  const confirmRemove = async () => {
+    if (!removeTarget) return;
     try {
-      await removeClassTeacher(id).unwrap();
+      await removeClassTeacher(removeTarget.id).unwrap();
       toast.success('শ্রেণি শিক্ষক সরানো হয়েছে।');
+      setRemoveTarget(null);
     } catch (err) {
       toast.error(errorMessage(err, 'সরানো যায়নি।'));
     }
@@ -263,7 +271,22 @@ function ClassTeachers({
                     <td className="p-3.5 font-medium text-foreground">{assignedName}</td>
                     <td className="p-3.5 text-right">
                       {assignment && (
-                        <Button type="button" variant="outline" size="sm" disabled={removing} onClick={() => handleRemove(assignment.id)}>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={removing}
+                          onClick={() =>
+                            setRemoveTarget({
+                              id: assignment.id,
+                              classTitle: classLabel(section.classId) || '—',
+                              sectionName: section.name,
+                              teacherDisplay: assignedName,
+                            })
+                          }
+                          className="text-destructive hover:bg-destructive/10 hover:border-destructive/30"
+                        >
+                          <Trash2 className="w-3.5 h-3.5 mr-1" />
                           {'সরান'}
                         </Button>
                       )}
@@ -275,6 +298,23 @@ function ClassTeachers({
           </tbody>
         </table>
       </Card>
+      <ConfirmDialog
+        open={Boolean(removeTarget)}
+        onClose={() => {
+          if (removing) return;
+          setRemoveTarget(null);
+        }}
+        onConfirm={confirmRemove}
+        title={'শ্রেণি শিক্ষক সরান'}
+        description={
+          removeTarget
+            ? `আপনি কি নিশ্চিতভাবে "${removeTarget.classTitle} (${removeTarget.sectionName} শাখা)" থেকে শ্রেণি শিক্ষক "${removeTarget.teacherDisplay}"-কে সরাতে চান?`
+            : ''
+        }
+        confirmLabel={'সরান'}
+        destructive
+        loading={removing}
+      />
     </div>
   );
 }
@@ -698,7 +738,7 @@ function SubjectTeachers({
       if (sectionFilter !== 'ALL' && row.sectionId !== sectionFilter) continue;
 
       const secName = row.section?.name || sectionNameMap.get(row.sectionId) || '';
-      const clsTitle = row.schoolClass?.name || classLabel(row.classId) || '—';
+      const clsTitle = row.schoolClass?.nameBn || classLabel(row.classId) || row.schoolClass?.name || '—';
       const subTitle = subjectLabel(row.classSubjectId, row);
       const tObj = teachers.find((t) => t.id === row.staffId);
       const tName = tObj?.nameBn || tObj?.name || row.staff?.name || '';
