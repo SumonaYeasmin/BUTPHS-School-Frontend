@@ -19,6 +19,7 @@ export interface Staff {
   qualification?: string | null;
   staffType: StaffType;
   departmentId?: string | null;
+  department?: { id: string; name: string; code?: string | null } | null;
   staffStructureId?: string | null;
   employmentType: EmploymentType;
   fatherName?: string | null;

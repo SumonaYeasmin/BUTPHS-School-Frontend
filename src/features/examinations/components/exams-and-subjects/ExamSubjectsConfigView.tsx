@@ -10,7 +10,6 @@ import {
   Edit3,
   Link2,
   Lock,
-  Plus,
   Save,
   Trash2,
   X,
@@ -56,7 +55,6 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedExamId, setSelectedExamId] = useState(initialExamId ?? '');
   const [selectedGroupId, setSelectedGroupId] = useState('');
-  const [bulkAdding, setBulkAdding] = useState(false);
   const [bulkEditMode, setBulkEditMode] = useState(false);
   const [bulkSaving, setBulkSaving] = useState(false);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
@@ -122,7 +120,11 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     isOptional: false,
   });
 
-  const parseNumInput = (raw: string): number | '' => (raw === '' ? '' : Number(raw));
+  const parseNumInput = (raw: string): number | '' => {
+    const cleaned = raw.replace(/[^0-9]/g, '');
+    if (cleaned === '') return '';
+    return Math.min(200, Number(cleaned));
+  };
 
   const activeExams = useMemo(
     () => (examsData?.items ?? []).filter((e) => !e.isDeleted),
@@ -245,12 +247,6 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   const examSubjects = useMemo(() => {
     return [...examSubjectsRaw].sort((a, b) => a.displayOrder - b.displayOrder);
   }, [examSubjectsRaw]);
-
-  const missingClassSubjects = useMemo(() => {
-    if (classSubjects.length === 0) return [];
-    const usedIds = new Set(examSubjects.map((es) => es.subjectId));
-    return availableSubjects.filter((s) => !usedIds.has(s.id));
-  }, [classSubjects, availableSubjects, examSubjects]);
 
   const activeClass = activeExam
     ? activeExam.schoolClass ?? classesList.find((c) => c.id === activeExam.classId) ?? null
@@ -404,61 +400,6 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
       toast.error(Array.isArray(msg) ? msg.join(', ') : msg || 'মুছা সম্ভব হয়নি।');
     }
     setDeleteTarget(null);
-  };
-
-  const handleBulkAddClassSubjects = async () => {
-    if (!activeExam) return;
-    if (classSubjects.length === 0) {
-      toast.info('এই শ্রেণির জন্য একাডেমিক "শ্রেণি ও বিষয়" অংশে কোনো বিষয় নির্ধারিত নেই।');
-      return;
-    }
-    if (missingClassSubjects.length === 0) {
-      toast.info('এই শ্রেণির সব বিষয় ইতিমধ্যেই পরীক্ষায় যুক্ত করা হয়েছে।');
-      return;
-    }
-    setBulkAdding(true);
-    let addedCount = 0;
-    let failCount = 0;
-
-    for (const sub of missingClassSubjects) {
-      try {
-        await createExamSubject({
-          examId: activeExam.id,
-          body: {
-            subjectId: sub.id,
-            groupId: isClassNineTen && sub.defaultGroupId ? sub.defaultGroupId : undefined,
-            fullMarks: 0,
-            passMarks: 0,
-            hasWritten: false,
-            writtenFullMarks: 0,
-            writtenPassMarks: 0,
-            hasMcq: false,
-            mcqFullMarks: 0,
-            mcqPassMarks: 0,
-            hasPractical: false,
-            practicalFullMarks: 0,
-            practicalPassMarks: 0,
-            hasContinuousAssessment: false,
-            continuousAssessmentFullMarks: 0,
-            continuousAssessmentPassMarks: 0,
-            isOptional: sub.defaultIsOptional,
-          },
-        }).unwrap();
-        addedCount += 1;
-      } catch {
-        failCount += 1;
-      }
-    }
-
-    setBulkAdding(false);
-    if (addedCount > 0) {
-      toast.success(
-        `${formatNumber(addedCount, 'bn')}টি বিষয় খালি অবস্থায় লোড হয়েছে। "নম্বর বণ্টন" ক্লিক করে নম্বর বসিয়ে নিন।`
-      );
-    }
-    if (failCount > 0 && addedCount === 0) {
-      toast.error('বিষয়গুলো যুক্ত করা সম্ভব হয়নি।');
-    }
   };
 
   const startBulkEdit = () => {
@@ -658,20 +599,18 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     if (!d) return null;
     return (
       <div className="flex items-center gap-1 min-w-[96px]">
-        <input placeholder="সংখ্যা লিখুন"
-          type="number"
-          min={0}
-          max={200}
+        <input
+          type="text"
+          inputMode="numeric"
           value={d[fullField]}
           onChange={(e) => updateBulkCell(esId, fullField, e.target.value)}
           className="w-12 px-1.5 py-1 text-sm text-center rounded border border-border bg-background tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
           aria-label="পূর্ণমান"
         />
         <span className="text-muted-foreground text-sm">/</span>
-        <input placeholder="সংখ্যা লিখুন"
-          type="number"
-          min={0}
-          max={200}
+        <input
+          type="text"
+          inputMode="numeric"
           value={d[passField]}
           onChange={(e) => updateBulkCell(esId, passField, e.target.value)}
           className="w-11 px-1.5 py-1 text-sm text-center rounded border border-border bg-background tabular-nums focus:outline-none focus:ring-1 focus:ring-primary"
@@ -829,15 +768,6 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
               <Button
                 size="sm"
-                onClick={handleBulkAddClassSubjects}
-                disabled={bulkAdding || saving || bulkEditMode}
-                className="h-9 text-sm whitespace-nowrap shrink-0"
-              >
-                <Plus className="w-3.5 h-3.5" />
-                {bulkAdding ? 'লোড হচ্ছে...' : 'ক্লাসের সব বিষয় লোড করুন'}
-              </Button>
-              <Button
-                size="sm"
                 variant="outline"
                 onClick={() => setCopyModalOpen(true)}
                 disabled={copySourceExams.length === 0 || bulkEditMode}
@@ -916,7 +846,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                   size="sm"
                   variant="outline"
                   onClick={startBulkEdit}
-                  disabled={bulkSaving || bulkAdding}
+                  disabled={bulkSaving}
                   className="whitespace-nowrap shrink-0"
                 >
                   <Edit3 className="w-4 h-4" />
@@ -927,14 +857,6 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
           ) : undefined
         }
         emptyTitle={'কোনো বিষয় যুক্ত নেই'}
-        emptyAction={
-          activeExam && !activeExam.isLocked ? (
-            <Button onClick={handleBulkAddClassSubjects} disabled={bulkAdding}>
-              <Plus className="w-4 h-4" />
-              {'ক্লাসের সব বিষয় লোড করুন'}
-            </Button>
-          ) : undefined
-        }
         columns={[
           {
             accessorKey: 'subjectName',
@@ -1207,10 +1129,9 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
 
             <div>
               <label className="block text-sm font-medium mb-1">{'মোট পূর্ণমান *'}</label>
-              <Input placeholder="মোট পূর্ণমান লিখুন"
-                type="number"
-                min={10}
-                max={200}
+              <Input
+                type="text"
+                inputMode="numeric"
                 required
                 value={form.fullMarks}
                 onChange={(e) => {
@@ -1226,10 +1147,9 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
 
             <div>
               <label className="block text-sm font-medium mb-1">{'মোট পাশ নম্বর *'}</label>
-              <Input placeholder="মোট পাশ নম্বর লিখুন"
-                type="number"
-                min={1}
-                max={Number(form.fullMarks) || 200}
+              <Input
+                type="text"
+                inputMode="numeric"
                 required
                 value={form.passMarks}
                 onChange={(e) => setForm({ ...form, passMarks: parseNumInput(e.target.value) })}
@@ -1293,24 +1213,22 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 </label>
                 <div className="sm:col-span-3">
                   <Input
-                    type="number"
-                    min={0}
-                    max={200}
+                    type="text"
+                    inputMode="numeric"
                     disabled={!comp.enabled}
                     value={comp.full}
                     onChange={(e) => comp.setFull(parseNumInput(e.target.value))}
-                    placeholder={'পূর্ণমান'}
+                    aria-label="পূর্ণমান"
                   />
                 </div>
                 <div className="sm:col-span-3">
                   <Input
-                    type="number"
-                    min={0}
-                    max={Number(comp.full) || 200}
+                    type="text"
+                    inputMode="numeric"
                     disabled={!comp.enabled}
                     value={comp.pass}
                     onChange={(e) => comp.setPass(parseNumInput(e.target.value))}
-                    placeholder={'পাশ নম্বর'}
+                    aria-label="পাশ নম্বর"
                   />
                 </div>
               </div>

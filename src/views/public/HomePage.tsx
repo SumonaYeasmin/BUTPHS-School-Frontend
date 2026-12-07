@@ -44,7 +44,6 @@ import { resolveMediaUrl } from '@/src/lib/media-url';
 import { toBanglaDigits } from '@/src/utils/butphs-notice-utils';
 import type { Notice } from '@/src/types/entities';
 import { NoticeStatus, StaffType } from '@/src/types/enums';
-import { isDemoSeedTeacher } from '@/src/features/about/components/PublicTeachersListPage';
 
 
 const quickLinkIcons = {
@@ -222,7 +221,7 @@ export function HomePage() {
     .filter((notice) => notice.status === NoticeStatus.PUBLISHED);
 
   const allStaff = useMemo(
-    () => (homeData?.staff ?? []).filter((s) => !isDemoSeedTeacher(s)),
+    () => homeData?.staff ?? [],
     [homeData?.staff]
   );
 

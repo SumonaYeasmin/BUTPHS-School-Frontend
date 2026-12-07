@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  filterAndRankTeachersForSubject,
   findRoutineDraftErrors,
+  groupTeachersByDepartmentForSubject,
   normalizeRoomKey,
   type RoutineConflictSlot,
 } from '@/src/lib/classRoutine';
@@ -165,5 +167,149 @@ test('Class routine room normalization and conflict validation', async (t) => {
       { requireSubjectAndRoom: false }
     );
     assert.equal(errors.length, 0);
+  });
+
+  await t.test('filters teachers strictly by subject department & subject assignments with assigned teacher first', () => {
+    const teachers = [
+      { id: 't-math', name: 'গণিত শিক্ষক', department: { id: 'd-math', name: 'গণিত বিভাগ', code: 'MATH' } },
+      { id: 't-bn-dept', name: 'কাজী ফারহানা', department: { id: 'd-bn', name: 'বাংলা বিভাগ', code: 'BN' } },
+      { id: 't-bn-paper2', name: 'কাজী জুলহাস', designation: 'সহকারী শিক্ষক' },
+      { id: 't-bn-assigned', name: 'আব্দুস ছাত্তার', designation: 'সিনিয়র শিক্ষক' },
+      { id: 't-eng', name: 'ইংরেজি শিক্ষক', department: { id: 'd-eng', name: 'English Department', code: 'ENG' } },
+    ];
+
+    const sectionAssignments = [
+      { staffId: 't-bn-assigned', sectionId: 'sec-6a', classSubjectId: 'cs-6-bn1', isActive: true },
+    ];
+    const schoolAssignments = [
+      ...sectionAssignments,
+      {
+        staffId: 't-bn-paper2',
+        sectionId: 'sec-7a',
+        classSubjectId: 'cs-7-bn2',
+        isActive: true,
+        classSubject: { subject: { name: 'বাংলা ২য় পত্র' } },
+      },
+    ];
+
+    const result = filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId: 'cs-6-bn1',
+      sectionId: 'sec-6a',
+      subjectName: 'বাংলা ১ম পত্র',
+      sectionAssignments,
+      schoolAssignments,
+    });
+
+    assert.equal(result.isFilteredBySubject, true);
+    assert.equal(result.isFallbackAll, false);
+    assert.equal(result.assignedStaffId, 't-bn-assigned');
+    assert.deepEqual(
+      result.teachers.map((t) => t.id),
+      ['t-bn-assigned', 't-bn-dept', 't-bn-paper2']
+    );
+
+    // Ensure "বাংলাদেশ ও বিশ্বপরিচয়" does NOT mis-match "বাংলা" department teachers
+    const bgsResult = filterAndRankTeachersForSubject({
+      teachers,
+      classSubjectId: 'cs-6-bgs',
+      sectionId: 'sec-6a',
+      subjectName: 'বাংলাদেশ ও বিশ্বপরিচয়',
+      sectionAssignments,
+      schoolAssignments,
+    });
+    assert.equal(bgsResult.isFallbackAll, true);
+    assert.equal(bgsResult.teachers.length, teachers.length);
+  });
+
+  await t.test('excludeIds excludes all parallel group slots during batch group edit', () => {
+    const existingGroupSlots: RoutineConflictSlot[] = [
+      {
+        id: 'slot-9a-sun-1-sci',
+        class: { id: 'cls-9', name: 'Class 9', numericValue: 9 },
+        section: { id: 'sec-9a', name: 'ক' },
+        group: { id: 'grp-sci', name: 'Science' },
+        day: WeekDay.SUNDAY,
+        periodNumber: 1,
+        isBreak: false,
+        room: '৩০১',
+        subject: { id: 'sub-phy', classSubjectId: 'cs-9-phy', name: 'পদার্থবিজ্ঞান' },
+        teacher: { id: 'staff-sci', name: 'Md. Sajan' },
+        isActive: true,
+      },
+      {
+        id: 'slot-9a-sun-1-hum',
+        class: { id: 'cls-9', name: 'Class 9', numericValue: 9 },
+        section: { id: 'sec-9a', name: 'ক' },
+        group: { id: 'grp-hum', name: 'Humanities' },
+        day: WeekDay.SUNDAY,
+        periodNumber: 1,
+        isBreak: false,
+        room: '২০৬',
+        subject: { id: 'sub-his', classSubjectId: 'cs-9-his', name: 'ইতিহাস' },
+        teacher: { id: 'staff-hum', name: 'Afroja Sultana Munni' },
+        isActive: true,
+      },
+    ];
+
+    const batchErrors = findRoutineDraftErrors(
+      [
+        {
+          sectionId: 'sec-9a',
+          groupId: 'grp-sci',
+          classSubjectId: 'cs-9-phy',
+          staffId: 'staff-hum',
+          day: WeekDay.SUNDAY,
+          periodNumber: 1,
+          room: '২০৬',
+          labelPrefix: 'বিজ্ঞান বিভাগ',
+        },
+        {
+          sectionId: 'sec-9a',
+          groupId: 'grp-hum',
+          classSubjectId: 'cs-9-his',
+          staffId: 'staff-sci',
+          day: WeekDay.SUNDAY,
+          periodNumber: 1,
+          room: '৩০১',
+          labelPrefix: 'মানবিক বিভাগ',
+        },
+      ],
+      existingGroupSlots,
+      { excludeIds: ['slot-9a-sun-1-sci', 'slot-9a-sun-1-hum'] }
+    );
+    assert.equal(batchErrors.length, 0);
+  });
+
+  await t.test('groupTeachersByDepartmentForSubject places matching department headline first and puts remaining teachers under অন্যান্য', () => {
+    const teachers = [
+      { id: 't-unassigned', name: 'সাধারণ শিক্ষক' },
+      { id: 't-math', name: 'গণিত শিক্ষক', department: { id: 'd-math', name: 'গণিত বিভাগ', code: 'MATH' } },
+      { id: 't-bn-dept', name: 'বাংলা শিক্ষক', department: { id: 'd-bn', name: 'বাংলা বিভাগ', code: 'BN' } },
+      { id: 't-eng', name: 'ইংরেজি শিক্ষক', department: { id: 'd-eng', name: 'ইংরেজি বিভাগ', code: 'ENG' } },
+    ];
+
+    const grouped = groupTeachersByDepartmentForSubject({
+      teachers,
+      classSubjectId: 'cs-6-bn2',
+      sectionId: 'sec-6a',
+      subjectName: 'বাংলা ২য় পত্র',
+      sectionAssignments: [],
+      schoolAssignments: [],
+    });
+
+    assert.equal(grouped.groups.length, 2);
+    assert.equal(grouped.groups[0].isRecommended, true);
+    assert.equal(grouped.groups[0].label, 'বাংলা বিভাগ');
+    assert.deepEqual(
+      grouped.groups[0].teachers.map((t) => t.id),
+      ['t-bn-dept']
+    );
+    assert.equal(grouped.groups[1].isRecommended, false);
+    assert.equal(grouped.groups[1].label, 'অন্যান্য');
+    assert.deepEqual(
+      grouped.groups[1].teachers.map((t) => t.id),
+      ['t-unassigned', 't-math', 't-eng']
+    );
   });
 });

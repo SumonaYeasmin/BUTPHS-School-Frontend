@@ -11,6 +11,11 @@ export interface SelectOption {
   disabled?: boolean;
 }
 
+export interface SelectOptionGroup {
+  label?: string;
+  options: SelectOption[];
+}
+
 export interface SelectProps extends Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
   options?: SelectOption[];
   placeholder?: string;
@@ -35,21 +40,76 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     },
     ref
   ) => {
-    const parsedOptions = React.useMemo(() => {
-      if (directOptions && directOptions.length > 0) return directOptions;
-      const items: SelectOption[] = [];
-      React.Children.forEach(children, (child) => {
-        if (!React.isValidElement(child)) return;
-        const childProps = child.props as {
-          value?: unknown;
-          children?: React.ReactNode;
-          disabled?: boolean;
+    const { parsedGroups, parsedOptions } = React.useMemo(() => {
+      if (directOptions && directOptions.length > 0) {
+        return {
+          parsedGroups: [{ options: directOptions }] as SelectOptionGroup[],
+          parsedOptions: directOptions,
         };
-        const val = childProps.value !== undefined ? String(childProps.value) : '';
-        const lbl = childProps.children ?? val;
-        items.push({ value: val, label: lbl, disabled: childProps.disabled });
-      });
-      return items;
+      }
+      const groups: SelectOptionGroup[] = [];
+      const flat: SelectOption[] = [];
+
+      const pushLooseOption = (opt: SelectOption) => {
+        flat.push(opt);
+        const last = groups[groups.length - 1];
+        if (last && !last.label) {
+          last.options.push(opt);
+        } else {
+          groups.push({ options: [opt] });
+        }
+      };
+
+      const visitNode = (node: React.ReactNode) => {
+        React.Children.forEach(node, (child) => {
+          if (!React.isValidElement(child)) return;
+          if (child.type === React.Fragment) {
+            visitNode((child.props as { children?: React.ReactNode }).children);
+            return;
+          }
+          if (child.type === 'optgroup') {
+            const grpProps = child.props as {
+              label?: string;
+              children?: React.ReactNode;
+            };
+            const grpOptions: SelectOption[] = [];
+            React.Children.forEach(grpProps.children, (optChild) => {
+              if (!React.isValidElement(optChild)) return;
+              const optProps = optChild.props as {
+                value?: unknown;
+                children?: React.ReactNode;
+                disabled?: boolean;
+              };
+              const val = optProps.value !== undefined ? String(optProps.value) : '';
+              const opt: SelectOption = {
+                value: val,
+                label: optProps.children ?? val,
+                disabled: optProps.disabled,
+              };
+              grpOptions.push(opt);
+              flat.push(opt);
+            });
+            if (grpOptions.length > 0) {
+              groups.push({ label: grpProps.label ?? '', options: grpOptions });
+            }
+            return;
+          }
+          const childProps = child.props as {
+            value?: unknown;
+            children?: React.ReactNode;
+            disabled?: boolean;
+          };
+          const val = childProps.value !== undefined ? String(childProps.value) : '';
+          pushLooseOption({
+            value: val,
+            label: childProps.children ?? val,
+            disabled: childProps.disabled,
+          });
+        });
+      };
+
+      visitNode(children);
+      return { parsedGroups: groups, parsedOptions: flat };
     }, [directOptions, children]);
 
     const EMPTY_TOKEN = '__EMPTY__';
@@ -154,24 +214,54 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               className="z-[9999] min-w-[var(--radix-select-trigger-width)] max-h-72 overflow-hidden rounded-2xl border border-border/80 bg-surface/98 backdrop-blur-md p-1.5 shadow-2xl animate-in fade-in-0 zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2"
             >
               <RadixSelect.Viewport className="p-1 space-y-0.5 max-h-64 overflow-y-auto scrollbar-thin">
-                {parsedOptions.map((opt) => {
-                  const encoded = encodeValue(opt.value);
-                  const isChecked = encoded === internalValue;
+                {parsedGroups.map((grp, grpIdx) => {
+                  const isOtherGroup = Boolean(grp.label?.startsWith('অন্যান্য'));
+                  const renderItem = (opt: SelectOption) => {
+                    const encoded = encodeValue(opt.value);
+                    const isChecked = encoded === internalValue;
+                    return (
+                      <RadixSelect.Item
+                        key={encoded}
+                        value={encoded}
+                        disabled={opt.disabled}
+                        className={cn(
+                          'relative flex w-full cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2 text-sm sm:text-base font-medium outline-none transition-colors hover:bg-primary/10 hover:text-primary data-[highlighted]:bg-primary/10 data-[highlighted]:text-primary data-[state=checked]:bg-primary/10 data-[state=checked]:text-primary data-[state=checked]:font-bold data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
+                          isChecked && 'bg-primary/10 text-primary font-bold'
+                        )}
+                      >
+                        <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
+                        <RadixSelect.ItemIndicator>
+                          <Check className="w-4 h-4 text-primary shrink-0 ml-2" />
+                        </RadixSelect.ItemIndicator>
+                      </RadixSelect.Item>
+                    );
+                  };
+
+                  if (!grp.label) {
+                    return (
+                      <React.Fragment key={`ungrouped-${grpIdx}`}>
+                        {grp.options.map(renderItem)}
+                      </React.Fragment>
+                    );
+                  }
+
                   return (
-                    <RadixSelect.Item
-                      key={encoded}
-                      value={encoded}
-                      disabled={opt.disabled}
-                      className={cn(
-                        'relative flex w-full cursor-pointer select-none items-center justify-between rounded-xl px-3 py-2 text-base font-medium outline-none transition-colors data-[highlighted]:bg-info/10 data-[highlighted]:text-info data-[state=checked]:bg-info/10 data-[state=checked]:text-info data-[state=checked]:font-bold data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-                        isChecked && 'bg-info/10 text-info font-bold'
-                      )}
-                    >
-                      <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>
-                      <RadixSelect.ItemIndicator>
-                        <Check className="w-4 h-4 text-info shrink-0 ml-2" />
-                      </RadixSelect.ItemIndicator>
-                    </RadixSelect.Item>
+                    <React.Fragment key={`${grp.label}-${grpIdx}`}>
+                      {grpIdx > 0 && <RadixSelect.Separator className="my-1.5 h-px bg-border/80" />}
+                      <RadixSelect.Group>
+                        <RadixSelect.Label
+                          className={cn(
+                            'px-3 py-1.5 text-xs font-bold tracking-wide rounded-lg mb-0.5',
+                            isOtherGroup
+                              ? 'bg-surface-muted/80 text-muted-foreground'
+                              : 'bg-primary/10 text-primary'
+                          )}
+                        >
+                          {grp.label}
+                        </RadixSelect.Label>
+                        {grp.options.map(renderItem)}
+                      </RadixSelect.Group>
+                    </React.Fragment>
                   );
                 })}
               </RadixSelect.Viewport>
