@@ -11,8 +11,10 @@ import {
   Layers,
   Users,
 } from 'lucide-react';
+import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetClassTeachersQuery,
+  useGetCurrentAcademicYearQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
 } from '@/src/services/academic';
@@ -30,11 +32,18 @@ import { EnrollmentStatus } from '@/src/types/enums';
 
 export function TeacherClassesPage() {
   const auth = useAppSelector((s) => s.auth);
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
+  const { data: currentYear } = useGetCurrentAcademicYearQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } =
     useGetSchoolClassesQuery();
-  const { data: classTeachers = [] } = useGetClassTeachersQuery();
+  const { data: classTeachers = [] } = useGetClassTeachersQuery(
+    currentYear?.id ? { academicYearId: currentYear.id } : undefined
+  );
   const { data: enrollments = [] } = useGetEnrollmentsQuery();
 
   const [classFilter, setClassFilter] = useState<string>('ALL');
@@ -42,11 +51,17 @@ export function TeacherClassesPage() {
   const [onlyClassTeacher, setOnlyClassTeacher] = useState(false);
 
   const activeAssignments = useMemo(
-    () => myAssignments.filter((a) => a.isActive),
-    [myAssignments]
+    () =>
+      myAssignments.filter(
+        (a) =>
+          a.isActive &&
+          (!currentYear?.id || a.academicYearId === currentYear.id)
+      ),
+    [myAssignments, currentYear?.id]
   );
 
-  const teacherStaffId = auth.user?.staffId || activeAssignments[0]?.staffId || '';
+  const teacherStaffId =
+    meData?.staff?.id || auth.user?.staffId || activeAssignments[0]?.staffId || '';
 
   const sectionGroups = useMemo(() => {
     const grouped = new Map<
@@ -64,7 +79,7 @@ export function TeacherClassesPage() {
 
     for (const a of activeAssignments) {
       const cls = allClasses.find((c) => c.id === a.classId);
-      const className = cls?.nameBn || a.schoolClass?.name || 'শ্রেণি';
+      const className = cls?.nameBn || a.schoolClass?.nameBn || a.schoolClass?.name || 'শ্রেণি';
       const numericValue = cls?.numericValue ?? a.schoolClass?.numericValue ?? 99;
       const shortBadge =
         className.split(' ')[0] || formatNumber(numericValue, 'bn');
@@ -85,6 +100,38 @@ export function TeacherClassesPage() {
       }
     }
 
+    if (teacherStaffId) {
+      for (const ct of classTeachers) {
+        if (
+          ct.staffId !== teacherStaffId ||
+          (currentYear?.id && ct.academicYearId !== currentYear.id)
+        ) {
+          continue;
+        }
+        if (grouped.has(ct.sectionId)) continue;
+        const cId = ct.section?.classId ?? '';
+        const cls = allClasses.find((c) => c.id === cId);
+        const className =
+          cls?.nameBn ||
+          ct.section?.schoolClass?.nameBn ||
+          ct.section?.schoolClass?.name ||
+          'শ্রেণি';
+        const numericValue =
+          cls?.numericValue ?? ct.section?.schoolClass?.numericValue ?? 99;
+        const shortBadge =
+          className.split(' ')[0] || formatNumber(numericValue, 'bn');
+        grouped.set(ct.sectionId, {
+          sectionId: ct.sectionId,
+          classId: cId,
+          className,
+          shortBadge,
+          numericValue,
+          sectionName: ct.section?.name || '—',
+          assignments: [],
+        });
+      }
+    }
+
     return Array.from(grouped.values())
       .map((group) => {
         const studentCount = enrollments.filter(
@@ -95,7 +142,9 @@ export function TeacherClassesPage() {
         const isClassTeacher = classTeachers.some(
           (ct) =>
             ct.sectionId === group.sectionId &&
-            (!teacherStaffId || ct.staffId === teacherStaffId)
+            (!currentYear?.id || ct.academicYearId === currentYear.id) &&
+            Boolean(teacherStaffId) &&
+            ct.staffId === teacherStaffId
         );
         const canEnterAnyMarks = group.assignments.some((a) => a.canEnterMarks);
         return {
@@ -110,7 +159,7 @@ export function TeacherClassesPage() {
           a.numericValue - b.numericValue ||
           a.sectionName.localeCompare(b.sectionName)
       );
-  }, [activeAssignments, allClasses, enrollments, classTeachers, teacherStaffId]);
+  }, [activeAssignments, allClasses, enrollments, classTeachers, teacherStaffId, currentYear?.id]);
 
   const classOptions = useMemo(() => {
     const seen = new Map<string, { id: string; name: string; numericValue: number }>();
@@ -160,8 +209,17 @@ export function TeacherClassesPage() {
     };
   }, [sectionGroups, activeAssignments]);
 
-  if (loadingAssignments || loadingClasses) {
+  if (loadingMe || loadingAssignments || loadingClasses) {
     return <LoadingSkeleton rows={6} />;
+  }
+
+  if (errorAssignments) {
+    return (
+      <EmptyState
+        title={'নির্ধারিত শ্রেণির তালিকা লোড করা যায়নি'}
+        description={'তথ্য সংগ্রহের সময় ত্রুটি হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'}
+      />
+    );
   }
 
   return (

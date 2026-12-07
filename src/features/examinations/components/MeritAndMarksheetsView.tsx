@@ -16,6 +16,7 @@ import {
   useGetTabulationSheetQuery,
   type TabulationRow,
 } from '@/src/features/examinations/api/examinations.api';
+import { useGetAcademicYearsQuery } from '@/src/services/academic';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import { formatNumber, getSubjectCode } from '@/src/lib/formatters';
@@ -58,12 +59,13 @@ const FALLBACK_SCHOOL_PROFILE: SchoolProfile = {
 
 export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: string }) {
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
-    limit: 100,
+    limit: 200,
     isDeleted: false,
   });
+  const { data: academicYears = [] } = useGetAcademicYearsQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
 
-  const standardExams = useMemo(
+  const allStandardExams = useMemo(
     () =>
       (examsRes?.items ?? [])
         .filter((e) => e.examType !== ExamType.CONSOLIDATED)
@@ -83,13 +85,15 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
   );
 
   const initialExam = useMemo(
-    () => (initialExamId ? standardExams.find((e) => e.id === initialExamId) ?? null : null),
-    [initialExamId, standardExams]
+    () => (initialExamId ? allStandardExams.find((e) => e.id === initialExamId) ?? null : null),
+    [initialExamId, allStandardExams]
   );
 
+  const [selectedYearId, setSelectedYearId] = useState<string>('');
   const [selectedExamName, setSelectedExamName] = useState<string>('');
   const [selectedClassId, setSelectedClassId] = useState<string>('');
   const [sectionFilter, setSectionFilter] = useState<string>('ALL');
+  const [groupFilter, setGroupFilter] = useState<string>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PASS' | 'FAIL' | 'INCOMPLETE'>('ALL');
   const [search, setSearch] = useState('');
 
@@ -97,6 +101,25 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
   const [previewMarksheet, setPreviewMarksheet] = useState<PrintableMarksheetProps | null>(null);
   const [showBulkMarksheets, setShowBulkMarksheets] = useState(false);
   const [showTabulation, setShowTabulation] = useState(false);
+
+  const activeYear = academicYears.find((y) => y.isActive);
+  const resolvedYearId =
+    selectedYearId &&
+    (academicYears.some((y) => y.id === selectedYearId) ||
+      allStandardExams.some((e) => e.academicYearId === selectedYearId))
+      ? selectedYearId
+      : initialExam?.academicYearId ??
+        activeYear?.id ??
+        allStandardExams[0]?.academicYearId ??
+        '';
+
+  const standardExams = useMemo(
+    () =>
+      resolvedYearId
+        ? allStandardExams.filter((e) => e.academicYearId === resolvedYearId)
+        : allStandardExams,
+    [allStandardExams, resolvedYearId]
+  );
 
   const examNames = useMemo(
     () => Array.from(new Set(standardExams.map((e) => e.name))),
@@ -173,10 +196,21 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
     });
   }, [tabulationRes?.tabulation]);
 
+  const groupOptions = useMemo(() => {
+    const names = new Set<string>();
+    for (const r of sortedRows) {
+      const gName = r.groupNameBn || r.groupName;
+      if (gName) names.add(gName);
+    }
+    return Array.from(names);
+  }, [sortedRows]);
+
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     return sortedRows.filter((row) => {
       if (sectionFilter !== 'ALL' && row.section !== sectionFilter) return false;
+      const gName = row.groupNameBn || row.groupName;
+      if (groupFilter !== 'ALL' && gName !== groupFilter) return false;
       if (statusFilter === 'PASS' && row.resultStatus !== ResultStatus.PASS) return false;
       if (statusFilter === 'FAIL' && row.resultStatus !== ResultStatus.FAIL) return false;
       if (statusFilter === 'INCOMPLETE' && row.resultStatus !== ResultStatus.INCOMPLETE) return false;
@@ -186,7 +220,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
       }
       return true;
     });
-  }, [sortedRows, sectionFilter, statusFilter, search]);
+  }, [sortedRows, sectionFilter, groupFilter, statusFilter, search]);
 
   const stats = useMemo(() => {
     const total = filteredRows.length;
@@ -222,6 +256,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
           className: tabulationRes.examination.class,
           classNameBn: activeClass?.nameBn || tabulationRes.examination.class,
           sectionName: row.section,
+          groupName: row.groupNameBn || row.groupName || null,
           academicYear: tabulationRes.examination.academicYear,
         },
         summary: {
@@ -239,29 +274,36 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
         subjects: row.subjects.map((sub) => ({
           subjectCode: getSubjectCode(sub.code, activeClass?.numericValue) ?? '—',
           subjectName: sub.subjectName,
-          subjectNameBn: sub.subjectName,
+          subjectNameBn: sub.subjectNameBn || sub.subjectName,
           fullMarks: subjectFullMarksMap.get(sub.examSubjectId) ?? 100,
-          writtenMarks: 0,
-          mcqMarks: 0,
-          practicalMarks: 0,
+          writtenMarks: sub.writtenMarks ?? sub.totalMarks,
+          mcqMarks: sub.mcqMarks ?? 0,
+          practicalMarks: sub.practicalMarks ?? 0,
           totalMarks: sub.totalMarks,
           letterGrade: sub.letterGrade,
           gradePoint: sub.gradePoint,
           isPassed: sub.isPassed,
           isOptional: sub.isOptional,
-          bonusGradePoint: 0,
+          bonusGradePoint: sub.bonusGradePoint ?? 0,
           isAbsent: sub.isAbsent,
         })),
+        gradeRanges: tabulationRes.examination.gradeRanges,
       };
     };
   }, [activeExam, tabulationRes, schoolProfile, activeClass, subjectFullMarksMap]);
 
   const tabulationData = useMemo(() => {
     if (!tabulationRes) return { subjects: [], rows: [] };
-    const subjects = tabulationRes.subjectsList.map((s) => ({
+    const filteredSubjects =
+      groupFilter === 'ALL'
+        ? tabulationRes.subjectsList
+        : tabulationRes.subjectsList.filter(
+            (s) => !s.groupNameBn || s.groupNameBn === groupFilter
+          );
+    const subjects = filteredSubjects.map((s) => ({
       id: s.id,
       code: getSubjectCode(s.code, activeClass?.numericValue) ?? '—',
-      nameBn: s.name,
+      nameBn: s.nameBn || s.name,
       nameEn: s.name,
       fullMarks: s.fullMarks,
     }));
@@ -284,7 +326,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
         studentId: row.studentId,
         studentName: row.nameBn || row.name,
         sectionName: row.section,
-        groupName: null,
+        groupName: row.groupNameBn || row.groupName || null,
         subjectMarks,
         totalMarks: row.totalMarks,
         totalFullMarks: row.totalFullMarks,
@@ -297,7 +339,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
     });
 
     return { subjects, rows };
-  }, [tabulationRes, filteredRows, 'bn']);
+  }, [tabulationRes, filteredRows, groupFilter, activeClass?.numericValue]);
 
   const bulkMarksheetItems = useMemo(() => {
     if (!showBulkMarksheets) return [];
@@ -380,6 +422,29 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
       {/* Exam & Filter Toolbar */}
       <Card className="p-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+          {academicYears.length > 1 && (
+            <div className="sm:col-span-1 lg:col-span-2">
+              <FormField label={'শিক্ষাবর্ষ'}>
+                <Select
+                  value={resolvedYearId}
+                  onChange={(e) => {
+                    setSelectedYearId(e.target.value);
+                    setSelectedExamName('');
+                    setSelectedClassId('');
+                    setSectionFilter('ALL');
+                    setGroupFilter('ALL');
+                  }}
+                >
+                  {academicYears.map((y) => (
+                    <option key={y.id} value={y.id}>
+                      {y.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+          )}
+
           <div className="sm:col-span-2 lg:col-span-3">
             <FormField label={'পরীক্ষা নির্বাচন করুন'}>
               <Select
@@ -387,6 +452,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
                 onChange={(e) => {
                   setSelectedExamName(e.target.value);
                   setSectionFilter('ALL');
+                  setGroupFilter('ALL');
                 }}
               >
                 {examNames.map((name) => (
@@ -405,6 +471,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
                 onChange={(e) => {
                   setSelectedClassId(e.target.value);
                   setSectionFilter('ALL');
+                  setGroupFilter('ALL');
                 }}
               >
                 {classesForExam.map((cls) => (
@@ -428,6 +495,21 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
               </Select>
             </FormField>
           </div>
+
+          {groupOptions.length > 0 && (
+            <div className="sm:col-span-1 lg:col-span-2">
+              <FormField label={'বিভাগ'}>
+                <Select value={groupFilter} onChange={(e) => setGroupFilter(e.target.value)}>
+                  <option value="ALL">{'সকল বিভাগ'}</option>
+                  {groupOptions.map((gName) => (
+                    <option key={gName} value={gName}>
+                      {gName}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+          )}
 
           <div className="sm:col-span-1 lg:col-span-2">
             <FormField label={'ফলাফলের অবস্থা'}>
@@ -753,7 +835,7 @@ export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: stri
         open={showTabulation}
         onClose={() => setShowTabulation(false)}
         title={'শ্রেণিভিত্তিক ট্যাবুলেশন শিট (ল্যান্ডস্কেপ A4)'}
-        description={`${activeExam?.name ?? ''} · ${activeClass?.nameBn} · ${activeSectionLabel}`}
+        description={`${activeExam?.name ?? ''} · ${activeClass?.nameBn || activeClass?.name || tabulationRes?.examination?.class || ''} · ${activeSectionLabel}`}
         maxWidth="max-w-6xl"
       >
         {activeExam && tabulationRes && (

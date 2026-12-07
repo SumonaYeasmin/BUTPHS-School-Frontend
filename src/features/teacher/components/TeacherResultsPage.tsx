@@ -37,20 +37,27 @@ import {
   type PrintableMarksheetProps,
 } from '@/src/components/print/PrintDocuments';
 import { Button, Card, FormField, Input, Modal, Select } from '@/src/components/ui/primitives';
-import { formatDateLong, formatNumber } from '@/src/lib/formatters';
+import { formatDateLong, formatNumber, getSubjectCode } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import type { Exam } from '@/src/types/entities';
-import { ExamStatus } from '@/src/types/enums';
+import { ExamStatus, ExamType, ResultStatus } from '@/src/types/enums';
 
 export function TeacherResultsPage() {
   const schoolProfile = useLiveSchoolProfile();
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
   const { data: academicYears = [], isLoading: loadingYears } = useGetAcademicYearsQuery();
   const { data: currentAcademicYear } = useGetCurrentAcademicYearQuery();
-  const { data: examsData, isLoading: loadingExams } = useGetExamsQuery({ limit: 100 });
+  const {
+    data: examsData,
+    isLoading: loadingExams,
+    isError: errorExams,
+  } = useGetExamsQuery({ limit: 100 });
 
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
   const effectiveYearId = selectedYearId ?? currentAcademicYear?.id ?? 'ALL';
@@ -62,9 +69,14 @@ export function TeacherResultsPage() {
   const [previewRow, setPreviewRow] = useState<TabulationRow | null>(null);
   const [showMeritPrintModal, setShowMeritPrintModal] = useState(false);
 
-  const myClassIds = useMemo(
-    () => Array.from(new Set(myAssignments.map((a) => a.classId).filter(Boolean))),
+  const activeAssignments = useMemo(
+    () => myAssignments.filter((a) => a.isActive),
     [myAssignments]
+  );
+
+  const myClassIds = useMemo(
+    () => Array.from(new Set(activeAssignments.map((a) => a.classId).filter(Boolean))),
+    [activeAssignments]
   );
 
   const classMap = useMemo(() => {
@@ -80,7 +92,9 @@ export function TeacherResultsPage() {
   }, [academicYears]);
 
   const myExams = useMemo(() => {
-    const allExams = (examsData?.items ?? []).filter((e) => !e.isDeleted);
+    const allExams = (examsData?.items ?? []).filter(
+      (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+    );
     const assigned = allExams.filter((e) => myClassIds.includes(e.classId));
     return assigned.sort((a, b) => {
       const rank = (s: ExamStatus) =>
@@ -116,6 +130,7 @@ export function TeacherResultsPage() {
     data: tabulationData,
     isLoading: loadingTabulation,
     isFetching: fetchingTabulation,
+    isError: errorTabulation,
   } = useGetTabulationSheetQuery(
     {
       examId: activeExamId,
@@ -158,6 +173,8 @@ export function TeacherResultsPage() {
         className: clsMeta?.name || tabulationData.examination?.class || '',
         classNameBn: clsMeta?.nameBn || clsMeta?.name || tabulationData.examination?.class || '',
         sectionName: previewRow.section,
+        groupName: previewRow.groupName ?? null,
+        groupNameBn: previewRow.groupNameBn ?? previewRow.groupName ?? null,
         academicYear: yearName,
       },
       summary: {
@@ -172,22 +189,26 @@ export function TeacherResultsPage() {
         resultStatus: previewRow.resultStatus,
         publishedAt: tabulationData.examination?.publishedAt ?? null,
       },
+      gradeRanges: tabulationData.examination?.gradeRanges,
       subjects: previewRow.subjects.map((sub) => {
         const meta = subjectMetaMap.get(sub.examSubjectId);
+        const rawCode = sub.code ?? meta?.code;
         return {
-          subjectCode: sub.code ?? meta?.code ?? '—',
+          subjectCode:
+            getSubjectCode(rawCode, clsMeta?.numericValue) ?? rawCode ?? '—',
           subjectName: sub.subjectName,
-          subjectNameBn: sub.subjectName,
+          subjectNameBn: sub.subjectNameBn ?? meta?.nameBn ?? sub.subjectName,
           fullMarks: meta?.fullMarks ?? 100,
-          writtenMarks: sub.totalMarks,
-          mcqMarks: 0,
-          practicalMarks: 0,
+          writtenMarks: sub.writtenMarks ?? 0,
+          mcqMarks: sub.mcqMarks ?? 0,
+          practicalMarks: sub.practicalMarks ?? 0,
+          continuousAssessmentMarks: sub.continuousAssessmentMarks ?? 0,
           totalMarks: sub.totalMarks,
           letterGrade: sub.letterGrade,
           gradePoint: sub.gradePoint,
           isPassed: sub.isPassed,
           isOptional: sub.isOptional,
-          bonusGradePoint: 0,
+          bonusGradePoint: sub.bonusGradePoint ?? 0,
           isAbsent: sub.isAbsent,
         };
       }),
@@ -196,6 +217,15 @@ export function TeacherResultsPage() {
 
   if (loadingAssignments || loadingClasses || loadingYears || loadingExams) {
     return <LoadingSkeleton />;
+  }
+
+  if (errorAssignments || errorExams) {
+    return (
+      <EmptyState
+        title={'ফলাফলের তথ্য লোড করা যায়নি'}
+        description={'সার্ভার থেকে পরীক্ষা বা দায়িত্বের তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে রিফ্রেশ করুন।'}
+      />
+    );
   }
 
   const summary = tabulationData?.summary;
@@ -331,8 +361,9 @@ export function TeacherResultsPage() {
               disabled={!activeExam}
             >
               <option value="ALL">{'সকল শিক্ষার্থী'}</option>
-              <option value="PASSED">{'উত্তীর্ণ'}</option>
-              <option value="FAILED">{'অনুত্তীর্ণ'}</option>
+              <option value={ResultStatus.PASS}>{'উত্তীর্ণ'}</option>
+              <option value={ResultStatus.FAIL}>{'অনুত্তীর্ণ'}</option>
+              <option value={ResultStatus.INCOMPLETE}>{'অসম্পূর্ণ'}</option>
             </Select>
           </FormField>
 
@@ -384,6 +415,11 @@ export function TeacherResultsPage() {
         />
       ) : loadingTabulation || fetchingTabulation ? (
         <LoadingSkeleton />
+      ) : errorTabulation ? (
+        <EmptyState
+          title={'ফলাফল লোড করা যায়নি'}
+          description={'এই পরীক্ষার ট্যাবুলেশন শীট আনতে সমস্যা হয়েছে বা আপনার অনুমতি সীমিত।'}
+        />
       ) : tabulationRows.length === 0 ? (
         <EmptyState
           title={'ফলাফল এখনো প্রক্রিয়াজাত করা হয়নি'}
@@ -408,7 +444,8 @@ export function TeacherResultsPage() {
               </thead>
               <tbody className="divide-y divide-border tabular-nums">
                 {tabulationRows.map((row) => {
-                  const isPassed = row.resultStatus === 'PASSED' || row.failedSubjectCount === 0;
+                  const isPass = row.resultStatus === ResultStatus.PASS;
+                  const isIncomplete = row.resultStatus === ResultStatus.INCOMPLETE;
                   return (
                     <tr key={row.enrollmentId} className="hover:bg-muted/20 transition-colors">
                       <td className="px-4 py-3 font-bold whitespace-nowrap">
@@ -449,13 +486,17 @@ export function TeacherResultsPage() {
                         <span
                           className={cn(
                             'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold',
-                            isPassed
+                            isPass
                               ? 'bg-emerald-500/10 text-emerald-700'
+                              : isIncomplete
+                              ? 'bg-amber-500/10 text-amber-700'
                               : 'bg-rose-500/10 text-rose-700'
                           )}
                         >
-                          {isPassed
+                          {isPass
                             ? 'উত্তীর্ণ'
+                            : isIncomplete
+                            ? 'অসম্পূর্ণ'
                             : `অনুত্তীর্ণ (${formatNumber(row.failedSubjectCount, 'bn')})`}
                         </span>
                       </td>
@@ -561,7 +602,12 @@ export function TeacherResultsPage() {
                   </thead>
                   <tbody>
                     {tabulationRows.map((row) => {
-                      const isPassed = row.resultStatus === 'PASSED' || row.failedSubjectCount === 0;
+                      const statusText =
+                        row.resultStatus === ResultStatus.PASS
+                          ? 'উত্তীর্ণ'
+                          : row.resultStatus === ResultStatus.INCOMPLETE
+                          ? 'অসম্পূর্ণ'
+                          : 'অনুত্তীর্ণ';
                       return (
                         <tr key={`print-${row.enrollmentId}`}>
                           <td className="border border-[#52525B] px-2 py-1.5 text-center font-semibold">
@@ -586,7 +632,7 @@ export function TeacherResultsPage() {
                             {row.letterGrade ?? '—'}
                           </td>
                           <td className="border border-[#52525B] px-2 py-1.5 text-center">
-                            {isPassed ? 'উত্তীর্ণ' : 'অনুত্তীর্ণ'}
+                            {statusText}
                           </td>
                         </tr>
                       );

@@ -101,6 +101,7 @@ test('Feature runtime validation schemas', async (t) => {
       designation: '',
       qualification: '',
       staffType: StaffType.TEACHER,
+      departmentId: '',
       employmentType: EmploymentType.PERMANENT,
       joiningDate: '',
       status: StaffStatus.ACTIVE,
@@ -124,6 +125,7 @@ test('Feature runtime validation schemas', async (t) => {
       for (const field of [
         'name',
         'designation',
+        'departmentId',
         'qualification',
         'joiningDate',
         'phone',
@@ -146,6 +148,7 @@ test('Feature runtime validation schemas', async (t) => {
       designation: 'সহকারী শিক্ষক',
       qualification: 'M.Sc, B.Ed',
       staffType: StaffType.TEACHER,
+      departmentId: 'dept-1',
       employmentType: EmploymentType.PERMANENT,
       joiningDate: '2024-01-01',
       status: StaffStatus.ACTIVE,
@@ -177,12 +180,39 @@ test('Feature runtime validation schemas', async (t) => {
     assert.equal(isValidAddressFormat('উপসী, নড়িয়া, শরীয়তপুর'), false);
     assert.equal(isValidAddressFormat('ঢাকা'), false);
 
+    const legacyEditMissingDept = staffEditSchema.safeParse({
+      employeeId: '',
+      name: 'Sujan Das',
+      designation: 'Assistant Teacher',
+      qualification: '',
+      staffType: StaffType.TEACHER,
+      departmentId: '',
+      employmentType: EmploymentType.PERMANENT,
+      joiningDate: '',
+      status: StaffStatus.ACTIVE,
+      leavingDate: '',
+      phone: '',
+      email: '',
+      emergencyContact: '',
+      nid: '',
+      gender: '',
+      religion: '',
+      bloodGroup: '',
+      dateOfBirth: '',
+      fatherName: '',
+      motherName: '',
+      presentAddress: '',
+      permanentAddress: '',
+    });
+    assert.equal(legacyEditMissingDept.success, false);
+
     const legacyEdit = staffEditSchema.safeParse({
       employeeId: '',
       name: 'Sujan Das',
       designation: 'Assistant Teacher',
       qualification: '',
       staffType: StaffType.TEACHER,
+      departmentId: 'dept-1',
       employmentType: EmploymentType.PERMANENT,
       joiningDate: '',
       status: StaffStatus.ACTIVE,
@@ -236,6 +266,7 @@ test('Feature runtime validation schemas', async (t) => {
       designation: 'Assistant Teacher',
       qualification: '',
       staffType: StaffType.TEACHER,
+      departmentId: 'dept-1',
       displayOrder: '-2',
       employmentType: EmploymentType.PERMANENT,
       joiningDate: '',

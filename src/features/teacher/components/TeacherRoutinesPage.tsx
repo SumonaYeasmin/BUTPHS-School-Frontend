@@ -3,8 +3,10 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, Clock, DoorOpen, Layers, Printer } from 'lucide-react';
 import { useLiveSchoolProfile } from '@/src/features/institution/hooks/useSchoolProfile';
+import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetAcademicGroupsQuery,
+  useGetCurrentAcademicYearQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
   useGetTeacherWeeklyRoutineQuery,
@@ -23,6 +25,11 @@ import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { WeekDay } from '@/src/types/enums';
+
+const TEACHER_WEEK_DAYS: readonly WeekDay[] = [
+  WeekDay.SATURDAY,
+  ...SCHOOL_DAYS,
+];
 
 type PeriodColumnMeta = {
   period: number;
@@ -43,18 +50,27 @@ function groupClassesByPeriod(classes: TeacherWeeklyRoutineClass[]) {
 export function TeacherRoutinesPage() {
   const auth = useAppSelector((s) => s.auth);
   const schoolProfile = useLiveSchoolProfile();
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
+  const { data: currentYear } = useGetCurrentAcademicYearQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
   const { data: academicGroups = [] } = useGetAcademicGroupsQuery();
 
-  const staffId = auth.user?.staffId || myAssignments[0]?.staffId || '';
+  const staffId = meData?.staff?.id || auth.user?.staffId || myAssignments[0]?.staffId || '';
 
   const {
     data: routineData,
     isLoading: loadingRoutine,
     isFetching: fetchingRoutine,
-  } = useGetTeacherWeeklyRoutineQuery({ staffId }, { skip: !staffId });
+    isError: errorRoutine,
+  } = useGetTeacherWeeklyRoutineQuery(
+    { staffId, academicYearId: currentYear?.id },
+    { skip: !staffId }
+  );
 
   const [dayFilter, setDayFilter] = useState<'ALL' | WeekDay>('ALL');
   const [showPrintModal, setShowPrintModal] = useState(false);
@@ -65,12 +81,12 @@ export function TeacherRoutinesPage() {
     const extraDays = rawSchedule
       .filter(
         (d) =>
-          !SCHOOL_DAYS.includes(d.day as (typeof SCHOOL_DAYS)[number]) &&
+          !TEACHER_WEEK_DAYS.includes(d.day as WeekDay) &&
           d.classes &&
           d.classes.length > 0
       )
       .map((d) => d.day);
-    const ordered = [...SCHOOL_DAYS, ...extraDays];
+    const ordered = [...TEACHER_WEEK_DAYS, ...extraDays];
 
     return ordered.map((day) => {
       const found = rawSchedule.find((d) => d.day === day);
@@ -83,31 +99,51 @@ export function TeacherRoutinesPage() {
     });
   }, [routineData?.weeklySchedule]);
 
-  const { beforeBreakPeriods, afterBreakPeriods } = useMemo(() => {
-    const basePeriods: PeriodColumnMeta[] = PERIOD_META.map((p) => ({
-      period: p.period,
-      labelBn: p.labelBn,
-      timeBn: p.timeBn,
-    }));
+  const { beforeBreakPeriods, afterBreakPeriods, breakTimeLabel } = useMemo(() => {
+    const sampleByPeriod = new Map<number, TeacherWeeklyRoutineClass>();
+    for (const dayEntry of scheduleByDay) {
+      for (const cls of dayEntry.classes) {
+        if (!sampleByPeriod.has(cls.periodNumber)) {
+          sampleByPeriod.set(cls.periodNumber, cls);
+        }
+      }
+    }
+
+    const basePeriods: PeriodColumnMeta[] = PERIOD_META.map((p) => {
+      const sample = sampleByPeriod.get(p.period);
+      return {
+        period: p.period,
+        labelBn: sample?.periodName || p.labelBn,
+        timeBn: sample?.time?.displayTime || p.timeBn,
+      };
+    });
 
     const extraMap = new Map<number, PeriodColumnMeta>();
     const maxBasePeriod = PERIOD_META[PERIOD_META.length - 1]?.period ?? 5;
-    for (const dayEntry of scheduleByDay) {
-      for (const cls of dayEntry.classes) {
-        if (cls.periodNumber > maxBasePeriod && !extraMap.has(cls.periodNumber)) {
-          extraMap.set(cls.periodNumber, {
-            period: cls.periodNumber,
-            labelBn: cls.periodName || `${formatNumber(cls.periodNumber, 'bn')}ম পিরিয়ড`,
-            timeBn: cls.time?.displayTime || null,
-          });
-        }
+    for (const [period, cls] of sampleByPeriod.entries()) {
+      if (period > maxBasePeriod) {
+        extraMap.set(period, {
+          period,
+          labelBn: cls.periodName || `${formatNumber(period, 'bn')}ম পিরিয়ড`,
+          timeBn: cls.time?.displayTime || null,
+        });
       }
+    }
+
+    const p3 = sampleByPeriod.get(3);
+    const p4 = sampleByPeriod.get(4);
+    let computedBreak: string | null = null;
+    if (p3?.time?.endTime && p4?.time?.startTime) {
+      computedBreak = `${p3.time.endTime}–${p4.time.startTime}`;
+    } else if (sampleByPeriod.size === 0) {
+      computedBreak = '০১:০০–০২:০০';
     }
 
     const extraPeriods = Array.from(extraMap.values()).sort((a, b) => a.period - b.period);
     return {
       beforeBreakPeriods: basePeriods.slice(0, 3),
       afterBreakPeriods: [...basePeriods.slice(3), ...extraPeriods],
+      breakTimeLabel: computedBreak,
     };
   }, [scheduleByDay]);
 
@@ -129,13 +165,13 @@ export function TeacherRoutinesPage() {
 
   const resolveClassLabel = (item: TeacherWeeklyRoutineClass) => {
     const clsMeta = allClasses.find((c) => c.id === item.class.id);
-    return clsMeta?.nameBn || item.class.name;
+    return clsMeta?.nameBn || item.class.nameBn || item.class.name;
   };
 
   const resolveGroupLabel = (item: TeacherWeeklyRoutineClass) => {
     if (!item.group) return null;
     const grpMeta = academicGroups.find((g) => g.id === item.group?.id);
-    return grpMeta?.nameBn || item.group.name;
+    return grpMeta?.nameBn || item.group.nameBn || item.group.name;
   };
 
   const renderScreenPeriodCell = (
@@ -165,7 +201,7 @@ export function TeacherRoutinesPage() {
                   <div className="space-y-1.5">
                     <div className="flex items-start justify-between gap-1.5">
                       <p className="text-sm lg:text-base font-bold text-foreground leading-snug">
-                        {item.subject?.name || 'বিষয়'}
+                        {item.subject?.nameBn || item.subject?.name || 'বিষয়'}
                       </p>
                       {groupLabel && (
                         <span className="px-1.5 py-0.5 rounded text-[11px] lg:text-xs font-semibold bg-primary/10 text-primary border border-primary/20 shrink-0">
@@ -214,7 +250,7 @@ export function TeacherRoutinesPage() {
               return (
                 <div key={item.routineId}>
                   <div className="font-bold text-[#111111]">
-                    {item.subject?.name || 'বিষয়'}
+                    {item.subject?.nameBn || item.subject?.name || 'বিষয়'}
                     {groupLabel ? ` (${groupLabel})` : ''}
                   </div>
                   <div className="text-[10px] text-[#3F3F46]">
@@ -230,8 +266,17 @@ export function TeacherRoutinesPage() {
     );
   };
 
-  if (loadingAssignments || loadingRoutine || fetchingRoutine) {
+  if (loadingMe || loadingAssignments || loadingRoutine || fetchingRoutine) {
     return <LoadingSkeleton rows={6} />;
+  }
+
+  if (errorAssignments || errorRoutine) {
+    return (
+      <EmptyState
+        title={'ক্লাস রুটিন লোড করা যায়নি'}
+        description={'সার্ভার থেকে রুটিনের তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।'}
+      />
+    );
   }
 
   return (
@@ -360,9 +405,11 @@ export function TeacherRoutinesPage() {
                   ))}
                   <th className="p-2.5 border-x border-border text-center bg-surface-muted/80 w-24 lg:w-28">
                     <div className="text-sm lg:text-base font-semibold text-primary">{'টিফিন'}</div>
-                    <div className="text-xs lg:text-sm font-normal text-muted-foreground tabular-nums mt-0.5">
-                      {'০১:০০–০২:০০'}
-                    </div>
+                    {breakTimeLabel && (
+                      <div className="text-xs lg:text-sm font-normal text-muted-foreground tabular-nums mt-0.5">
+                        {breakTimeLabel}
+                      </div>
+                    )}
                   </th>
                   {afterBreakPeriods.map((col) => (
                     <th
@@ -421,7 +468,9 @@ export function TeacherRoutinesPage() {
                           <div className="flex flex-col items-center justify-center gap-1 text-sm lg:text-base font-semibold text-muted-foreground">
                             <Clock className="w-4 h-4 lg:w-5 lg:h-5 text-primary" />
                             <span>{'টিফিন'}</span>
-                            <span className="tabular-nums text-xs lg:text-sm">{'১ ঘণ্টা'}</span>
+                            <span className="tabular-nums text-xs lg:text-sm">
+                              {breakTimeLabel || 'বিরতি'}
+                            </span>
                           </div>
                         </td>
                       )}
@@ -488,9 +537,11 @@ export function TeacherRoutinesPage() {
                     ))}
                     <th className="border border-[#18181B] px-2 py-1.5 text-center w-20 bg-[#FAFAFA]">
                       <div className="font-bold">{'টিফিন'}</div>
-                      <div className="text-[10px] font-normal text-[#52525B]">
-                        {'০১:০০–০২:০০'}
-                      </div>
+                      {breakTimeLabel && (
+                        <div className="text-[10px] font-normal text-[#52525B]">
+                          {breakTimeLabel}
+                        </div>
+                      )}
                     </th>
                     {afterBreakPeriods.map((col) => (
                       <th
@@ -525,7 +576,9 @@ export function TeacherRoutinesPage() {
                             className="border border-[#52525B] px-2 py-2 text-center align-middle font-bold bg-[#FAFAFA] text-[#3F3F46]"
                           >
                             <div>{'টিফিন'}</div>
-                            <div className="text-[10px] font-normal mt-0.5">{'১ ঘণ্টা'}</div>
+                            <div className="text-[10px] font-normal mt-0.5">
+                              {breakTimeLabel || 'বিরতি'}
+                            </div>
                           </td>
                         )}
                         {afterBreakPeriods.map((col) =>

@@ -4,6 +4,7 @@ import React, { useMemo } from 'react';
 import Link from 'next/link';
 import { useParams } from '@/src/lib/navigation';
 import {
+  useGetCurrentAcademicYearQuery,
   useGetSchoolClassesQuery,
   useGetSectionByIdQuery,
 } from '@/src/services/academic';
@@ -19,31 +20,47 @@ import {
 } from '@/src/components/shared/Feedback';
 import { Button, Card } from '@/src/components/ui/primitives';
 import { formatNumber } from '@/src/lib/formatters';
-import { EnrollmentStatus, ResultPublicationStatus } from '@/src/types/enums';
+import {
+  EnrollmentStatus,
+  ExamType,
+  ResultPublicationStatus,
+} from '@/src/types/enums';
 
 export function TeacherClassDetailPage() {
   const params = useParams();
   const sectionId = typeof params?.id === 'string' ? params.id : '';
 
-  const { data: section, isLoading: loadingSection } = useGetSectionByIdQuery(
-    sectionId,
-    { skip: !sectionId }
-  );
+  const { data: currentYear } = useGetCurrentAcademicYearQuery();
+  const {
+    data: section,
+    isLoading: loadingSection,
+    isError: errorSection,
+  } = useGetSectionByIdQuery(sectionId, { skip: !sectionId });
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
-  const { data: enrollments = [], isLoading: loadingEnrollments } =
-    useGetEnrollmentsQuery();
+  const {
+    data: enrollments = [],
+    isLoading: loadingEnrollments,
+    isError: errorEnrollments,
+  } = useGetEnrollmentsQuery();
 
   const { data: publishedExamsRes } = useGetExamsQuery(
     {
+      academicYearId: currentYear?.id,
       classId: section?.classId,
       resultStatus: ResultPublicationStatus.PUBLISHED,
-      limit: 10,
+      limit: 20,
       isDeleted: false,
     },
     { skip: !section?.classId }
   );
 
-  const publishedExam = publishedExamsRes?.items?.[0] ?? null;
+  const publishedExam = useMemo(
+    () =>
+      (publishedExamsRes?.items ?? []).find(
+        (e) => e.examType !== ExamType.CONSOLIDATED
+      ) ?? null,
+    [publishedExamsRes?.items]
+  );
 
   const { data: tabulationRes } = useGetTabulationSheetQuery(
     { examId: publishedExam?.id ?? '', sectionId },
@@ -76,6 +93,22 @@ export function TeacherClassDetailPage() {
     return <LoadingSkeleton rows={6} />;
   }
 
+  if (errorSection || errorEnrollments) {
+    return (
+      <EmptyState
+        title={'শাখার তথ্য লোড করা যায়নি'}
+        description={'ডাটা লোড করার সময় সমস্যা হয়েছে। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।'}
+        action={
+          <Link href="/teacher/classes">
+            <Button variant="outline" size="sm">
+              {'সব শ্রেণিতে ফিরে যান'}
+            </Button>
+          </Link>
+        }
+      />
+    );
+  }
+
   if (!section) {
     return (
       <div className="space-y-4">
@@ -99,7 +132,11 @@ export function TeacherClassDetailPage() {
     <div className="space-y-6">
       <PageHeader
         title={`${cls?.nameBn || cls?.name || 'শ্রেণি'} — ${'শাখা'} ${section.name}`}
-        description={'সক্রিয় শিক্ষার্থী তালিকা ও প্রকাশিত পরীক্ষার মেধাক্রম'}
+        description={
+          publishedExam
+            ? `সক্রিয় শিক্ষার্থী তালিকা · প্রকাশিত মেধাক্রম: ${publishedExam.name}`
+            : 'সক্রিয় শিক্ষার্থী তালিকা ও প্রকাশিত পরীক্ষার মেধাক্রম'
+        }
         actions={
           <Link href="/teacher/classes">
             <Button variant="outline" size="sm">

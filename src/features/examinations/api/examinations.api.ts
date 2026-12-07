@@ -49,6 +49,8 @@ export interface ExamRoutineSlotResponse {
     mcqFullMarks: number | null;
     hasPractical: boolean;
     practicalFullMarks: number | null;
+    hasContinuousAssessment?: boolean;
+    continuousAssessmentFullMarks?: number | null;
     isOptional: boolean;
   };
 }
@@ -169,10 +171,16 @@ export interface ProcessResultPayload {
 export interface TabulationSubjectScore {
   examSubjectId: string;
   subjectName: string;
+  subjectNameBn?: string | null;
   code: string | null;
+  writtenMarks?: number;
+  mcqMarks?: number;
+  practicalMarks?: number;
+  continuousAssessmentMarks?: number;
   totalMarks: number;
   letterGrade: string;
   gradePoint: number;
+  bonusGradePoint?: number;
   isPassed: boolean;
   isOptional: boolean;
   isAbsent: boolean;
@@ -185,6 +193,8 @@ export interface TabulationRow {
   name: string;
   nameBn: string | null;
   section: string;
+  groupName?: string | null;
+  groupNameBn?: string | null;
   subjects: TabulationSubjectScore[];
   totalMarks: number;
   totalFullMarks: number;
@@ -208,11 +218,22 @@ export interface TabulationSheetResponse {
     publishedAt: string | null;
     gradingScale: string;
     maxGpa: number;
+    gradeRanges?: Array<{
+      minPercentage: number;
+      maxPercentage: number;
+      letterGrade: string;
+      gradePoint: number;
+      remarks?: string | null;
+      isFailGrade?: boolean;
+    }>;
   };
   subjectsList: Array<{
     id: string;
     name: string;
+    nameBn?: string | null;
     code: string | null;
+    groupId?: string | null;
+    groupNameBn?: string | null;
     fullMarks: number;
     passMarks: number;
     isOptional: boolean;
@@ -221,6 +242,7 @@ export interface TabulationSheetResponse {
     totalStudents: number;
     passedCount: number;
     failedCount: number;
+    incompleteCount?: number;
     passPercentage: number;
   };
   tabulation: TabulationRow[];

@@ -14,12 +14,13 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Select } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { getEnumMeta } from '@/src/lib/constants/enums';
-import { ExamStatus } from '@/src/types/enums';
+import { ExamStatus, ResultPublicationStatus } from '@/src/types/enums';
 import type { AcademicYear, Exam, SchoolClass } from '@/src/types/entities';
 
 export function resolveDynamicExamStatus(
-  exam: Pick<Exam, 'startDate' | 'endDate'>
+  exam: Pick<Exam, 'startDate' | 'endDate'> & { status?: ExamStatus }
 ): ExamStatus {
+  if (exam.status === ExamStatus.CANCELLED) return ExamStatus.CANCELLED;
   const now = new Date();
   const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const startKey = exam.startDate.slice(0, 10);
@@ -144,6 +145,9 @@ export function ExamsTable({
                     />
                   )}
                 </div>
+                <div className="text-xs text-muted-foreground mt-0.5">
+                  শিক্ষাবর্ষ: {row.original.yearLabel} · {row.original.typeLabel}
+                </div>
               </div>
             );
           },
@@ -192,6 +196,8 @@ export function ExamsTable({
           enableSorting: false,
           cell: ({ row }) => {
             const { exam } = row.original;
+            const cannotModify =
+              exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED;
             return (
               <div className="flex items-center justify-end gap-1 whitespace-nowrap">
                 <Link
@@ -204,18 +210,20 @@ export function ExamsTable({
                 </Link>
                 <button
                   type="button"
+                  disabled={cannotModify}
                   onClick={() => onEditClick(exam)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
-                  title="সম্পাদনা করুন"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  title={cannotModify ? 'লক বা প্রকাশিত পরীক্ষা সম্পাদনা করা যাবে না' : 'সম্পাদনা করুন'}
                   aria-label="সম্পাদনা করুন"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                 </button>
                 <button
                   type="button"
+                  disabled={cannotModify}
                   onClick={() => onDeleteClick(exam)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                  title="মুছে ফেলুন"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                  title={cannotModify ? 'লক বা প্রকাশিত পরীক্ষা মুছে ফেলা যাবে না' : 'মুছে ফেলুন'}
                   aria-label="মুছে ফেলুন"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
@@ -271,6 +279,7 @@ export function ExamsTable({
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
                   onClick={() => onEditClick(exam)}
                   aria-label="সম্পাদনা করুন"
                 >
@@ -279,6 +288,7 @@ export function ExamsTable({
                 <Button
                   variant="ghost"
                   size="sm"
+                  disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
                   onClick={() => onDeleteClick(exam)}
                   className="text-muted-foreground hover:text-destructive"
                   aria-label="মুছে ফেলুন"

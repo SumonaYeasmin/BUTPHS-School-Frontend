@@ -75,10 +75,16 @@ export interface TeacherAssignmentItem {
   };
   classSubject?: {
     id: string;
+    groupId?: string | null;
+    group?: {
+      id: string;
+      name: string;
+      nameBn?: string | null;
+    } | null;
     subject?: {
       id: string;
       name: string;
-      nameBn?: string;
+      nameBn?: string | null;
       officialCode?: string | null;
     };
   };

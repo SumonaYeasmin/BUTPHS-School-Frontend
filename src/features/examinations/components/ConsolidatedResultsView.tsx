@@ -7,19 +7,21 @@ import {
   Printer,
   Scale,
   Search,
+  Send,
   Settings2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useGetConsolidatedResultQuery,
   useGetExamsQuery,
+  usePublishExamResultsMutation,
   useSaveConsolidatedConfigMutation,
 } from '@/src/features/examinations/api/examinations.api';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import { formatNumber } from '@/src/lib/formatters';
 import { cn, exportToCsv, triggerPrint } from '@/src/lib/utils/cn';
-import { ExamType, ResultStatus } from '@/src/types/enums';
+import { ExamType, ResultPublicationStatus, ResultStatus } from '@/src/types/enums';
 import type { SchoolProfile } from '@/src/types/entities';
 import {
   EmptyState,
@@ -71,6 +73,8 @@ export function ConsolidatedResultsView() {
 
   const [saveConsolidatedConfig, { isLoading: savingConfig }] =
     useSaveConsolidatedConfigMutation();
+  const [publishResults, { isLoading: publishingConsolidated }] =
+    usePublishExamResultsMutation();
 
   const consolidatedExams = useMemo(
     () =>
@@ -246,6 +250,16 @@ export function ConsolidatedResultsView() {
     }
   };
 
+  const handlePublishConsolidated = async () => {
+    if (!selectedExam) return;
+    try {
+      await publishResults(selectedExam.id).unwrap();
+      toast.success('সমন্বিত ফলাফল প্রক্রিয়াকরণ ও আনুষ্ঠানিকভাবে প্রকাশ করা হয়েছে।');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'সমন্বিত ফলাফল প্রকাশ করা যায়নি।'));
+    }
+  };
+
   const handleExportCsv = () => {
     if (!selectedExam || filteredRows.length === 0) return;
     const csvRows = filteredRows.map((r) => {
@@ -309,6 +323,26 @@ export function ConsolidatedResultsView() {
               <Printer className="w-4 h-4" />
               {'প্রিন্ট শিট (A4)'}
             </Button>
+            {selectedExam && (
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  publishingConsolidated ||
+                  filteredRows.length === 0 ||
+                  Math.abs(configWeightSum - 100) > 0.01 ||
+                  selectedExam.resultStatus === ResultPublicationStatus.PUBLISHED
+                }
+                onClick={handlePublishConsolidated}
+              >
+                <Send className="w-4 h-4" />
+                {selectedExam.resultStatus === ResultPublicationStatus.PUBLISHED
+                  ? 'প্রকাশিত'
+                  : publishingConsolidated
+                    ? 'প্রকাশ হচ্ছে...'
+                    : 'ফলাফল প্রকাশ করুন'}
+              </Button>
+            )}
           </>
         }
       />
