@@ -2,12 +2,11 @@
 
 import React, { useMemo, useState } from 'react';
 import {
+  Check,
+  Copy,
   Eye,
-  GraduationCap,
-  Layers,
   Phone,
   Search,
-  Users,
 } from 'lucide-react';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
@@ -36,9 +35,25 @@ import {
   Select,
 } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
-import { ENUM_LABELS } from '@/src/lib/constants/enums';
-import { EnrollmentStatus } from '@/src/types/enums';
-import { studentInitials } from '@/src/features/students/components/admin/studentShared';
+import { ENUM_LABELS, getEnumMeta } from '@/src/lib/constants/enums';
+import { EnrollmentStatus, Gender } from '@/src/types/enums';
+import { BLOOD_LABEL, studentInitials } from '@/src/features/students/components/admin/studentShared';
+
+function computeAgeLabelBn(dob: string | null | undefined): string {
+  if (!dob) return '';
+  const [by, bm, bd] = dob.slice(0, 10).split('-').map(Number);
+  if (!by || !bm || !bd) return '';
+  const now = new Date();
+  let years = now.getFullYear() - by;
+  let months = now.getMonth() + 1 - bm;
+  if (now.getDate() < bd) months -= 1;
+  if (months < 0) {
+    years -= 1;
+    months += 12;
+  }
+  if (years < 0) return '';
+  return `${formatNumber(years, 'bn')} বছর ${formatNumber(months, 'bn')} মাস`;
+}
 
 type EnrichedEnrollmentStudent = {
   id: string;
@@ -95,12 +110,23 @@ export function TeacherStudentsPage() {
     data: enrollments = [],
     isLoading: loadingEnrollments,
     isError: errorEnrollments,
-  } = useGetEnrollmentsQuery();
+  } = useGetEnrollmentsQuery(
+    currentYear?.id ? { academicYearId: currentYear.id } : undefined
+  );
 
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
   const [sectionFilter, setSectionFilter] = useState('ALL');
   const [selectedRow, setSelectedRow] = useState<TeacherStudentRow | null>(null);
+  const [copiedText, setCopiedText] = useState<string | null>(null);
+
+  const copyText = (text: string) => {
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      setCopiedText(text);
+      setTimeout(() => setCopiedText((prev) => (prev === text ? null : prev)), 1500);
+    }
+  };
 
   const { data: studentDetail, isFetching: loadingDetail } =
     useGetStudentByIdQuery(selectedRow?.studentUuid ?? '', {
@@ -207,7 +233,9 @@ export function TeacherStudentsPage() {
     return enrollments
       .filter(
         (e) =>
-          e.status === EnrollmentStatus.ACTIVE && mySectionIds.has(e.sectionId)
+          e.status === EnrollmentStatus.ACTIVE &&
+          (!currentYear?.id || e.academicYearId === currentYear.id) &&
+          mySectionIds.has(e.sectionId)
       )
       .map((e) => {
         const ext = e as typeof e & {
@@ -258,7 +286,7 @@ export function TeacherStudentsPage() {
           a.sectionName.localeCompare(b.sectionName) ||
           a.roll - b.roll
       );
-  }, [enrollments, mySectionIds, mySections]);
+  }, [enrollments, mySectionIds, mySections, currentYear?.id]);
 
   const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -272,11 +300,6 @@ export function TeacherStudentsPage() {
       return true;
     });
   }, [myRows, classFilter, sectionFilter, search]);
-
-  const guardianConnectedCount = useMemo(
-    () => myRows.filter((r) => !!r.guardianPhone || !!r.guardianName).length,
-    [myRows]
-  );
 
   if (loadingAssignments || loadingClasses || loadingEnrollments) {
     return <LoadingSkeleton rows={6} />;
@@ -293,14 +316,41 @@ export function TeacherStudentsPage() {
 
   const detailStu = studentDetail as
     | (typeof studentDetail & {
-        fatherName?: string | null;
-        motherName?: string | null;
+        religion?: string | null;
         bloodGroup?: string | null;
         dateOfBirth?: string | null;
         gender?: string | null;
+        birthCertificateNo?: string | null;
+        boardRegistrationNo?: string | null;
+        admissionDate?: string | null;
+        previousSchoolName?: string | null;
+        previousGpa?: number | null;
         presentAddress?: string | null;
+        permanentAddress?: string | null;
+        parents?: Array<{
+          id: string;
+          relationship: string;
+          isPrimary?: boolean;
+          isSmsReceiver?: boolean;
+          parent?: {
+            id?: string;
+            name?: string;
+            nameBn?: string | null;
+            phone?: string | null;
+            occupation?: string | null;
+          } | null;
+        }>;
       })
     | undefined;
+
+  const detailBloodLabel = detailStu?.bloodGroup
+    ? BLOOD_LABEL[detailStu.bloodGroup] ?? detailStu.bloodGroup
+    : null;
+  const detailAgeText = computeAgeLabelBn(detailStu?.dateOfBirth);
+  const detailReligionLabel = detailStu?.religion
+    ? getEnumMeta('Religion', detailStu.religion).bn
+    : '—';
+  const detailGuardians = detailStu?.parents ?? [];
 
   return (
     <div className="space-y-6">
@@ -309,112 +359,76 @@ export function TeacherStudentsPage() {
         description={'শুধুমাত্র আপনার পাঠদানকৃত শাখাসমূহের সক্রিয় শিক্ষার্থীদের তালিকা'}
       />
 
-      {/* 3-Column KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-muted-foreground">
-              {'মোট নির্ধারিত শিক্ষার্থী'}
-            </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(myRows.length, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'জন'}</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <GraduationCap className="w-5 h-5" />
-          </div>
-        </Card>
-
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-muted-foreground">
-              {'নির্ধারিত শাখা'}
-            </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(mySections.length, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-            <Layers className="w-5 h-5" />
-          </div>
-        </Card>
-
-        <Card className="p-5 flex items-start justify-between gap-3">
-          <div>
-            <p className="text-sm font-semibold text-muted-foreground">
-              {'অভিভাবক তথ্য যুক্ত'}
-            </p>
-            <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(guardianConnectedCount, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'জন'}</span>
-            </p>
-          </div>
-          <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" />
-          </div>
-        </Card>
-      </div>
-
-      {/* Filter Card */}
+      {/* Filter & Dynamic Count Bar */}
       <Card className="p-4">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-          <div className="sm:col-span-2 lg:col-span-5">
-            <FormField label={'শিক্ষার্থী খুঁজুন (নাম বা রোল)'}>
-              <div className="relative">
-                <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <Input
-                  id="teacher-students-search"
-                  name="search"
-                  className="pl-9"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={'শিক্ষার্থীর নাম বা রোল লিখুন...'}
-                />
-              </div>
-            </FormField>
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full sm:w-56">
+              <FormField label={'শিক্ষার্থী খুঁজুন (নাম বা রোল)'}>
+                <div className="relative">
+                  <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Input
+                    id="teacher-students-search"
+                    name="search"
+                    className="pl-9"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder={'নাম বা রোল...'}
+                  />
+                </div>
+              </FormField>
+            </div>
+
+            <div className="w-full sm:w-44">
+              <FormField label={'শ্রেণি'}>
+                <Select
+                  id="teacher-students-class"
+                  name="classId"
+                  aria-label="শ্রেণি"
+                  value={classFilter}
+                  onChange={(e) => {
+                    setClassFilter(e.target.value);
+                    setSectionFilter('ALL');
+                  }}
+                >
+                  <option value="ALL">{'সকল শ্রেণি'}</option>
+                  {classOptions.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
+
+            <div className="w-full sm:w-36">
+              <FormField label={'শাখা'}>
+                <Select
+                  id="teacher-students-section"
+                  name="sectionName"
+                  aria-label="শাখা"
+                  value={sectionFilter}
+                  onChange={(e) => setSectionFilter(e.target.value)}
+                >
+                  <option value="ALL">{'সকল শাখা'}</option>
+                  {sectionOptions.map((secName) => (
+                    <option key={secName} value={secName}>
+                      {`শাখা ${secName}`}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            </div>
           </div>
 
-          <div className="sm:col-span-1 lg:col-span-4">
-            <FormField label={'শ্রেণি'}>
-              <Select
-                id="teacher-students-class"
-                name="classId"
-                aria-label="শ্রেণি"
-                value={classFilter}
-                onChange={(e) => {
-                  setClassFilter(e.target.value);
-                  setSectionFilter('ALL');
-                }}
-              >
-                <option value="ALL">{'সকল শ্রেণি'}</option>
-                {classOptions.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-          </div>
-
-          <div className="sm:col-span-1 lg:col-span-3">
-            <FormField label={'শাখা'}>
-              <Select
-                id="teacher-students-section"
-                name="sectionName"
-                aria-label="শাখা"
-                value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value)}
-              >
-                <option value="ALL">{'সকল শাখা'}</option>
-                {sectionOptions.map((secName) => (
-                  <option key={secName} value={secName}>
-                    {`শাখা ${secName}`}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
+          <div className="shrink-0 text-left lg:ml-auto lg:pl-4">
+            <p className="text-sm font-bold text-primary">
+              {'মোট শিক্ষার্থী'}
+            </p>
+            <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-primary leading-tight mt-0.5">
+              {formatNumber(filteredRows.length, 'bn')}{' '}
+              <span className="text-base font-semibold text-primary/80">{'জন'}</span>
+            </p>
           </div>
         </div>
       </Card>
@@ -522,93 +536,305 @@ export function TeacherStudentsPage() {
         open={!!selectedRow}
         onClose={() => setSelectedRow(null)}
         title={'শিক্ষার্থীর বিস্তারিত তথ্য'}
-        description={
-          selectedRow
-            ? `${selectedRow.nameBn || selectedRow.nameEn} · ${selectedRow.studentId}`
-            : undefined
-        }
-        maxWidth="max-w-lg"
+        maxWidth="max-w-5xl"
       >
         {selectedRow && (
-          <div className="space-y-4">
-            <div className="flex items-center gap-3 p-3.5 rounded-lg bg-surface-muted/50 border border-border">
-              <div className="w-12 h-12 rounded-full bg-primary/10 text-primary font-bold text-base flex items-center justify-center shrink-0">
+          <div className="space-y-5">
+            {/* Profile Header Card */}
+            <div className="flex flex-wrap items-center gap-4 p-4 sm:p-5 rounded-xl bg-surface-muted/40 border border-border">
+              <div className="w-14 h-14 rounded-xl bg-primary/10 text-primary font-extrabold text-lg flex items-center justify-center shrink-0">
                 {studentInitials(selectedRow.nameEn)}
               </div>
-              <div className="min-w-0 flex-1">
-                <h3 className="text-base font-bold text-foreground truncate">
-                  {selectedRow.nameBn || selectedRow.nameEn}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {`${selectedRow.className} (শাখা ${selectedRow.sectionName}) · রোল ${formatNumber(
-                    selectedRow.roll,
-                    'bn'
-                  )}`}
-                </p>
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h3 className="text-xl font-bold text-foreground truncate">
+                    {selectedRow.nameBn || selectedRow.nameEn}
+                  </h3>
+                  <StatusBadge enumName="StudentStatus" value={selectedRow.status} />
+                </div>
+                {selectedRow.nameEn && (
+                  <p className="text-sm font-medium text-muted-foreground uppercase tracking-wide">
+                    {selectedRow.nameEn}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-foreground/90 pt-0.5 tabular-nums">
+                  <span className="inline-flex items-center gap-1 font-mono font-semibold">
+                    {selectedRow.studentId}
+                    {selectedRow.studentId !== '—' && (
+                      <button
+                        type="button"
+                        onClick={() => copyText(selectedRow.studentId)}
+                        className="text-muted-foreground hover:text-foreground cursor-pointer"
+                        aria-label={'আইডি কপি করুন'}
+                      >
+                        {copiedText === selectedRow.studentId ? (
+                          <Check className="w-3.5 h-3.5 text-success" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </span>
+                  <span className="text-muted-foreground">·</span>
+                  <span>{`${selectedRow.className} (${selectedRow.sectionName})`}</span>
+                  <span className="text-muted-foreground">·</span>
+                  <span>{`রোল ${formatNumber(selectedRow.roll, 'bn')}`}</span>
+                  {detailBloodLabel && (
+                    <>
+                      <span className="text-muted-foreground">·</span>
+                      <span>{`রক্তের গ্রুপ: ${detailBloodLabel}`}</span>
+                    </>
+                  )}
+                </div>
               </div>
-              <StatusBadge enumName="StudentStatus" value={selectedRow.status} />
             </div>
 
             {loadingDetail ? (
-              <LoadingSkeleton rows={4} />
+              <LoadingSkeleton rows={5} />
             ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                <div className="p-3 rounded-lg border border-border">
-                  <p className="text-xs text-muted-foreground">{'অভিভাবকের নাম'}</p>
-                  <p className="font-semibold text-foreground mt-0.5">
-                    {selectedRow.guardianName || '—'}
-                  </p>
-                </div>
-                <div className="p-3 rounded-lg border border-border">
-                  <p className="text-xs text-muted-foreground">{'অভিভাবকের ফোন'}</p>
-                  {selectedRow.guardianPhone ? (
-                    <a
-                      href={`tel:${selectedRow.guardianPhone}`}
-                      className="inline-flex items-center gap-1 font-semibold text-primary hover:underline mt-0.5"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      {selectedRow.guardianPhone}
-                    </a>
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+                {/* Left 2 Columns: Personal & Registration Info */}
+                <Card className="lg:col-span-2 p-5 sm:p-6 space-y-5">
+                  <h4 className="text-base font-bold text-foreground">
+                    {'ব্যক্তিগত ও নিবন্ধন তথ্য'}
+                  </h4>
+
+                  <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'জন্ম তারিখ ও বয়স'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground tabular-nums">
+                        {detailStu?.dateOfBirth
+                          ? `${formatDateShort(detailStu.dateOfBirth, 'bn')}${
+                              detailAgeText ? ` (${detailAgeText})` : ''
+                            }`
+                          : '—'}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'লিঙ্গ ও ধর্ম'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {detailStu?.gender === Gender.MALE
+                          ? 'ছাত্র'
+                          : detailStu?.gender === Gender.FEMALE
+                            ? 'ছাত্রী'
+                            : '—'}{' '}
+                        · {detailReligionLabel}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'জন্ম নিবন্ধন নম্বর (BRN)'}
+                      </dt>
+                      <dd className="mt-1 flex items-center gap-1.5 font-mono text-base font-medium text-foreground">
+                        <span>{detailStu?.birthCertificateNo || '—'}</span>
+                        {detailStu?.birthCertificateNo && (
+                          <button
+                            type="button"
+                            onClick={() => copyText(detailStu.birthCertificateNo!)}
+                            className="text-muted-foreground hover:text-foreground cursor-pointer"
+                            aria-label={'কপি করুন'}
+                          >
+                            {copiedText === detailStu.birthCertificateNo ? (
+                              <Check className="w-3.5 h-3.5 text-success" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'বোর্ড রেজিস্ট্রেশন নম্বর'}
+                      </dt>
+                      <dd className="mt-1 flex items-center gap-1.5 font-mono text-base font-medium text-foreground">
+                        <span>{detailStu?.boardRegistrationNo || '—'}</span>
+                        {detailStu?.boardRegistrationNo && (
+                          <button
+                            type="button"
+                            onClick={() => copyText(detailStu.boardRegistrationNo!)}
+                            className="text-muted-foreground hover:text-foreground cursor-pointer"
+                            aria-label={'কপি করুন'}
+                          >
+                            {copiedText === detailStu.boardRegistrationNo ? (
+                              <Check className="w-3.5 h-3.5 text-success" />
+                            ) : (
+                              <Copy className="w-3.5 h-3.5" />
+                            )}
+                          </button>
+                        )}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'ভর্তির তারিখ'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground tabular-nums">
+                        {detailStu?.admissionDate
+                          ? formatDateShort(detailStu.admissionDate, 'bn')
+                          : '—'}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'পূর্বের শিক্ষাপ্রতিষ্ঠান ও জিপিএ'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {detailStu?.previousSchoolName || '—'}
+                        {detailStu?.previousGpa
+                          ? ` · GPA ${formatNumber(detailStu.previousGpa, 'bn')}`
+                          : ''}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'বিভাগ'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {selectedRow.groupName || 'সাধারণ'}
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt className="text-sm text-muted-foreground">
+                        {'৪র্থ / ঐচ্ছিক বিষয়'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {selectedRow.optionalSubjectName || '—'}
+                      </dd>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <dt className="text-sm text-muted-foreground">
+                        {'বর্তমান ঠিকানা'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {detailStu?.presentAddress || '—'}
+                      </dd>
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <dt className="text-sm text-muted-foreground">
+                        {'স্থায়ী ঠিকানা'}
+                      </dt>
+                      <dd className="mt-1 text-base font-semibold text-foreground">
+                        {detailStu?.permanentAddress || detailStu?.presentAddress || '—'}
+                      </dd>
+                    </div>
+                  </dl>
+                </Card>
+
+                {/* Right Column: Guardians & Contact */}
+                <Card className="p-5 sm:p-6 space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-base font-bold text-foreground">
+                      {'অভিভাবক ও যোগাযোগ'}
+                    </h4>
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {formatNumber(detailGuardians.length || (selectedRow.guardianName ? 1 : 0), 'bn')} {'জন'}
+                    </span>
+                  </div>
+
+                  {detailGuardians.length === 0 ? (
+                    selectedRow.guardianName || selectedRow.guardianPhone ? (
+                      <div className="space-y-1.5">
+                        <p className="font-semibold text-base text-foreground">
+                          {selectedRow.guardianName || '—'}
+                        </p>
+                        {selectedRow.guardianPhone && (
+                          <a
+                            href={`tel:${selectedRow.guardianPhone}`}
+                            className="inline-flex items-center gap-1.5 font-mono text-sm font-medium text-primary hover:underline"
+                          >
+                            <Phone className="w-3.5 h-3.5" />
+                            <span>{selectedRow.guardianPhone}</span>
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        {'কোনো অভিভাবক সংযুক্ত করা হয়নি।'}
+                      </p>
+                    )
                   ) : (
-                    <p className="font-semibold text-foreground mt-0.5">—</p>
+                    <div className="divide-y divide-border">
+                      {detailGuardians.map((link) => {
+                        const parent = link.parent;
+                        if (!parent) return null;
+                        const cleanPhone =
+                          parent.phone && !parent.phone.startsWith('unused-')
+                            ? parent.phone
+                            : null;
+                        const relMeta = getEnumMeta('RelationshipType', link.relationship);
+                        return (
+                          <div key={link.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0">
+                                <p className="font-bold text-base text-foreground truncate">
+                                  {parent.nameBn || parent.name}
+                                </p>
+                                {parent.nameBn && parent.name && parent.name !== parent.nameBn && (
+                                  <p className="text-sm text-muted-foreground truncate">
+                                    {parent.name}
+                                  </p>
+                                )}
+                              </div>
+                              <span className="text-sm text-muted-foreground shrink-0">
+                                {relMeta.bn}
+                              </span>
+                            </div>
+
+                            {cleanPhone && (
+                              <div className="flex items-center justify-between gap-2 text-sm">
+                                <a
+                                  href={`tel:${cleanPhone}`}
+                                  className="inline-flex items-center gap-1.5 font-mono font-medium text-primary hover:underline"
+                                >
+                                  <Phone className="w-3.5 h-3.5" />
+                                  <span>{cleanPhone}</span>
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => copyText(cleanPhone)}
+                                  className="text-muted-foreground hover:text-foreground cursor-pointer"
+                                  aria-label={'নম্বর কপি করুন'}
+                                >
+                                  {copiedText === cleanPhone ? (
+                                    <Check className="w-3.5 h-3.5 text-success" />
+                                  ) : (
+                                    <Copy className="w-3.5 h-3.5" />
+                                  )}
+                                </button>
+                              </div>
+                            )}
+
+                            {(link.isPrimary || link.isSmsReceiver || parent.occupation) && (
+                              <p className="text-sm text-muted-foreground">
+                                {[
+                                  link.isPrimary ? 'প্রধান অভিভাবক' : null,
+                                  link.isSmsReceiver ? 'SMS প্রাপক' : null,
+                                  parent.occupation || null,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   )}
-                </div>
-                <div className="p-3 rounded-lg border border-border">
-                  <p className="text-xs text-muted-foreground">{'বিভাগ ও ৪র্থ বিষয়'}</p>
-                  <p className="font-semibold text-foreground mt-0.5">
-                    {selectedRow.groupName || 'সাধারণ'}
-                    {selectedRow.optionalSubjectName
-                      ? ` · ${selectedRow.optionalSubjectName}`
-                      : ''}
-                  </p>
-                </div>
-                <div className="p-3 rounded-lg border border-border">
-                  <p className="text-xs text-muted-foreground">{'রক্তের গ্রুপ ও লিঙ্গ'}</p>
-                  <p className="font-semibold text-foreground mt-0.5">
-                    {detailStu?.bloodGroup || '—'} ·{' '}
-                    {detailStu?.gender
-                      ? ENUM_LABELS.Gender?.[
-                          detailStu.gender as keyof typeof ENUM_LABELS.Gender
-                        ]?.bn ?? detailStu.gender
-                      : '—'}
-                  </p>
-                </div>
-                {detailStu?.dateOfBirth && (
-                  <div className="p-3 rounded-lg border border-border">
-                    <p className="text-xs text-muted-foreground">{'জন্ম তারিখ'}</p>
-                    <p className="font-semibold text-foreground mt-0.5">
-                      {formatDateShort(detailStu.dateOfBirth, 'bn')}
-                    </p>
-                  </div>
-                )}
-                {detailStu?.presentAddress && (
-                  <div className="p-3 rounded-lg border border-border sm:col-span-2">
-                    <p className="text-xs text-muted-foreground">{'বর্তমান ঠিকানা'}</p>
-                    <p className="font-semibold text-foreground mt-0.5">
-                      {detailStu.presentAddress}
-                    </p>
-                  </div>
-                )}
+                </Card>
               </div>
             )}
 

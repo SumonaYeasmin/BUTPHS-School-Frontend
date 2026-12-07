@@ -233,14 +233,14 @@ export function TeacherClassesPage() {
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">
-              {'মোট নির্ধারিত শাখা'}
+              {'মোট নির্ধারিত শ্রেণি'}
             </p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(stats.totalSections, 'bn')}{' '}
+              {formatNumber(classOptions.length, 'bn')}{' '}
               <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {`${formatNumber(classOptions.length, 'bn')}টি শ্রেণিতে`}
+              {`${formatNumber(stats.totalSections, 'bn')}টি শাখায়`}
             </p>
           </div>
           <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
@@ -251,18 +251,18 @@ export function TeacherClassesPage() {
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">
-              {'মোট শিক্ষার্থী'}
+              {'নির্ধারিত বিষয়'}
             </p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(stats.totalStudents, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'জন'}</span>
+              {formatNumber(stats.totalSubjects, 'bn')}{' '}
+              <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {'সক্রিয় ভর্তি তালিকা অনুযায়ী'}
+              {`${formatNumber(stats.marksEntryCount, 'bn')}টিতে নম্বর এন্ট্রি সক্রিয়`}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-            <Users className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+            <BookOpen className="w-5 h-5" />
           </div>
         </Card>
 
@@ -289,18 +289,18 @@ export function TeacherClassesPage() {
         <Card className="p-5 flex items-start justify-between gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">
-              {'নির্ধারিত বিষয়'}
+              {'মোট শিক্ষার্থী'}
             </p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatNumber(stats.totalSubjects, 'bn')}{' '}
-              <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
+              {formatNumber(stats.totalStudents, 'bn')}{' '}
+              <span className="text-sm font-semibold text-muted-foreground">{'জন'}</span>
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
-              {`${formatNumber(stats.marksEntryCount, 'bn')}টিতে নম্বর এন্ট্রি সক্রিয়`}
+              {'সক্রিয় ভর্তি তালিকা অনুযায়ী'}
             </p>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-            <BookOpen className="w-5 h-5" />
+          <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
+            <Users className="w-5 h-5" />
           </div>
         </Card>
       </div>
