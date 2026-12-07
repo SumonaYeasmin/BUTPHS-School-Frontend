@@ -240,31 +240,31 @@ export function FacultyStaffPreviewSection({
       <SectionHeading
         id="faculty-staff-title"
         title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ"
-        action={
-          <Link href={group.href} className={sectionActionClass}>
-            {group.linkLabel}
-            <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
-        }
       />
 
-      <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
-        {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            aria-pressed={groupId === id}
-            onClick={() => setGroupId(id)}
-            className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
-              groupId === id
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-primary'
-            }`}
-          >
-            <Icon className="size-4" aria-hidden="true" />
-            {label}
-          </button>
-        ))}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div role="group" aria-label="প্রোফাইলের বিভাগ" className="inline-flex flex-wrap gap-1 self-start rounded-full bg-primary/[0.06] p-1 ring-1 ring-primary/10">
+          {PEOPLE_GROUPS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={groupId === id}
+              onClick={() => setGroupId(id)}
+              className={`inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors ${
+                groupId === id
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-primary'
+              }`}
+            >
+              <Icon className="size-4" aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+        <Link href={group.href} className={`${sectionActionClass} self-end sm:self-auto`}>
+          {group.linkLabel}
+          <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
       </div>
 
       {members.length === 0 ? (

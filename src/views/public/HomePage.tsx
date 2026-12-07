@@ -57,6 +57,17 @@ const quickLinkIcons = {
   download: Download,
 };
 
+const NEW_NOTICE_WINDOW_DAYS = 7;
+
+/** Returns the badge to show next to a ticker notice: urgent wins over new; null when neither. */
+function getNoticeBadge(notice: { isUrgent?: boolean; publishedAt?: string | null; createdAt: string }): 'urgent' | 'new' | null {
+  if (notice.isUrgent) return 'urgent';
+  const ts = new Date(notice.publishedAt ?? notice.createdAt).getTime();
+  if (Number.isNaN(ts)) return null;
+  const ageMs = Date.now() - ts;
+  return ageMs >= 0 && ageMs <= NEW_NOTICE_WINDOW_DAYS * 86_400_000 ? 'new' : null;
+}
+
 const noticeDateFormat = new Intl.DateTimeFormat('bn-BD', { day: '2-digit', month: 'long', year: 'numeric', timeZone: 'Asia/Dhaka' });
 
 const SLIDE_INTERVAL_MS = 6000;
@@ -384,7 +395,7 @@ export function HomePage() {
       {marqueeNotices.length > 0 && <div className="bg-[#081642] text-white border-b border-white/10">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C4A449]/15 px-2.5 py-0.5 text-xs font-semibold text-[#F0D580] ring-1 ring-[#C4A449]/30 shrink-0 whitespace-nowrap sm:text-sm">
-            <Bell className="w-3.5 h-3.5" aria-hidden="true" />
+            <Bell className="w-3.5 h-3.5 animate-bell-ring" aria-hidden="true" />
             <span>সাম্প্রতিক নোটিশ</span>
           </span>
 
@@ -403,6 +414,17 @@ export function HomePage() {
                     >
                       <span className="size-1.5 rounded-full bg-school-green-light" aria-hidden="true" />
                       {notice.title}
+                      {(() => {
+                        const badge = getNoticeBadge(notice);
+                        if (!badge) return null;
+                        return (
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-[11px] font-bold leading-none ${badge === 'urgent' ? 'bg-[#D62828] text-white' : 'bg-[#F0D580] text-[#081642]'}`}
+                          >
+                            {badge === 'urgent' ? 'জরুরি' : 'নতুন'}
+                          </span>
+                        );
+                      })()}
                     </button>
                   ))}
                 </div>
@@ -488,7 +510,7 @@ export function HomePage() {
 
           <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col px-4 pb-14 pt-5 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-26 lg:pt-16">
             <div className="flex flex-1 flex-col justify-center">
-              <div className="max-w-3xl">
+              <div className="max-w-4xl">
                 <div aria-live={autoplayActive ? 'off' : 'polite'}>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div
@@ -499,7 +521,7 @@ export function HomePage() {
                       transition={{ duration: 0.5, ease: EASE_OUT }}
                       className="space-y-2 sm:space-y-3.5"
                     >
-                      <h1 className="text-[1.9rem] font-extrabold leading-[1.18] tracking-tight text-white text-balance drop-shadow-[0_2px_18px_rgba(4,10,32,0.45)] sm:text-[2.75rem] lg:text-[3.25rem]">
+                      <h1 className="text-[1.9rem] font-extrabold leading-[1.18] tracking-tight text-white text-wrap drop-shadow-[0_2px_18px_rgba(4,10,32,0.45)] sm:text-[2.75rem] lg:text-[3.25rem]">
                         {activeSlide.title}
                       </h1>
                       {activeSlide.subtitle && (
@@ -637,12 +659,6 @@ export function HomePage() {
           <SectionHeading
             id="notice-board-title"
             title="ডিজিটাল নোটিশ বোর্ড"
-            action={
-              <Link href="/notices" className={sectionActionClass}>
-                <span>সকল নোটিশ</span>
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </Link>
-            }
           />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start lg:items-stretch">
@@ -729,7 +745,7 @@ export function HomePage() {
                   </div>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 border-t border-primary/10 bg-gradient-to-r from-primary/[0.04] via-secondary/[0.04] to-transparent px-4 py-3.5 sm:px-5">
                     <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                      <Bell className="size-4 text-secondary" aria-hidden="true" />
+                      <Bell className="size-4 text-secondary animate-bell-ring" aria-hidden="true" />
                       <span>
                         {`সর্বশেষ ${toBanglaDigits(Math.min(latestNotices.length, 5))}টি বিজ্ঞপ্তি দেখানো হচ্ছে`}
                       </span>
@@ -753,7 +769,7 @@ export function HomePage() {
                 skeleton={<div className="space-y-5">{[0, 1].map((index) => <div key={index} className="lp-glass flex min-h-44 gap-4 rounded-3xl p-5"><div className="h-24 w-20 shrink-0 rounded-2xl bg-surface-muted" /><div className="flex-1 space-y-3"><div className="h-4 w-2/3 rounded bg-surface-muted" /><div className="h-3 rounded bg-surface-muted" /><div className="h-3 w-4/5 rounded bg-surface-muted" /></div></div>)}</div>} />
             )}
             {leadership.map((entry) => (
-              <article key={entry.id} className="relative flex-1 border-l-2 border-primary/20 bg-surface p-5">
+              <article key={entry.id} className="relative flex-1 rounded-r-2xl border-l-2 border-primary/20 bg-surface p-5">
                 <div className="relative flex items-start gap-4">
                   {entry.photo && (
                     <div className="w-[76px] shrink-0 overflow-hidden rounded-2xl bg-surface-muted sm:w-[88px]">
@@ -782,7 +798,7 @@ export function HomePage() {
                 </p>
                 <Link
                   href={entry.type === 'CHAIRMAN' ? '/about/chairman-message' : '/about/head-teacher-message'}
-                  className="relative mt-4 inline-flex items-center gap-1.5 text-base font-semibold text-primary transition-colors hover:text-secondary"
+                  className="relative mt-4 flex items-center justify-end gap-1.5 text-base font-semibold text-primary transition-colors hover:text-secondary"
                 >
                   <span>সম্পূর্ণ বাণী পড়ুন</span>
                   <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />

@@ -265,6 +265,27 @@
   animation-play-state: paused;
 }
 
+/* Bell ringing animation (notice icons) */
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  5%  { transform: rotate(18deg); }
+  10% { transform: rotate(-16deg); }
+  15% { transform: rotate(14deg); }
+  20% { transform: rotate(-12deg); }
+  25% { transform: rotate(9deg); }
+  30% { transform: rotate(-7deg); }
+  35% { transform: rotate(4deg); }
+  40% { transform: rotate(-2deg); }
+  45% { transform: rotate(0deg); }
+}
+
+.animate-bell-ring {
+  display: inline-block;
+  transform-origin: 50% 8%;
+  animation: bell-ring 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
 /* Institutional Notice Ticker Marquee */
 @keyframes notice-marquee {
   0% {
@@ -291,6 +312,9 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  .animate-bell-ring {
+    animation: none !important;
   }
   .animate-notice-marquee {
     animation: none !important;
