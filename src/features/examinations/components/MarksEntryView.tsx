@@ -941,9 +941,10 @@ export function MarksEntryView() {
                       </td>
                       {activeExamSubject.hasWritten && (
                         <td className="px-2.5 py-2 text-right">
-                          <input placeholder="তথ্য লিখুন"
+                          <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="লিখিত নম্বর"
                             disabled={rowDisabled || row.isAbsent}
                             value={row.isAbsent ? '' : row.written}
                             onChange={(e) => {
@@ -962,9 +963,10 @@ export function MarksEntryView() {
                       )}
                       {activeExamSubject.hasMcq && (
                         <td className="px-2.5 py-2 text-right">
-                          <input placeholder="তথ্য লিখুন"
+                          <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="MCQ নম্বর"
                             disabled={rowDisabled || row.isAbsent}
                             value={row.isAbsent ? '' : row.mcq}
                             onChange={(e) => {
@@ -983,9 +985,10 @@ export function MarksEntryView() {
                       )}
                       {activeExamSubject.hasPractical && (
                         <td className="px-2.5 py-2 text-right">
-                          <input placeholder="তথ্য লিখুন"
+                          <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="ব্যবহারিক নম্বর"
                             disabled={rowDisabled || row.isAbsent}
                             value={row.isAbsent ? '' : row.practical}
                             onChange={(e) => {
@@ -1004,9 +1007,10 @@ export function MarksEntryView() {
                       )}
                       {activeExamSubject.hasContinuousAssessment && (
                         <td className="px-2.5 py-2 text-right">
-                          <input placeholder="তথ্য লিখুন"
+                          <input
                             type="text"
                             inputMode="decimal"
+                            aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
                             disabled={rowDisabled || row.isAbsent}
                             value={row.isAbsent ? '' : row.ca}
                             onChange={(e) => {
