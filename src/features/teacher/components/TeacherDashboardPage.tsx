@@ -21,7 +21,6 @@ import {
   useGetTeacherWeeklyRoutineQuery,
 } from '@/src/services/academic';
 import { useGetEnrollmentsQuery } from '@/src/features/students/api/students.api';
-import { useGetExamsQuery } from '@/src/features/examinations/api/examinations.api';
 import { useGetPortalNoticesQuery } from '@/src/features/notices/api/notices.api';
 import { useAppSelector } from '@/src/store/hooks';
 import {
@@ -34,7 +33,12 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Card } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
-import { ExamType, WeekDay } from '@/src/types/enums';
+import { EnrollmentStatus, WeekDay } from '@/src/types/enums';
+
+const REALTIME_QUERY_OPTIONS = {
+  refetchOnMountOrArgChange: true,
+  pollingInterval: 30_000,
+} as const;
 
 const SCHOOL_DAYS_ORDER: WeekDay[] = [
   WeekDay.SUNDAY,
@@ -59,30 +63,41 @@ function getTodayWeekDay(): WeekDay {
 
 export function TeacherDashboardPage() {
   const auth = useAppSelector((s) => s.auth);
-  const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
-  const { data: currentAcademicYear } = useGetCurrentAcademicYearQuery();
+  const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery(
+    undefined,
+    { refetchOnMountOrArgChange: true }
+  );
+  const { data: currentAcademicYear, isLoading: loadingYear } =
+    useGetCurrentAcademicYearQuery(undefined, { refetchOnMountOrArgChange: true });
   const {
     data: myAssignments = [],
     isLoading: loadingAssignments,
     isError: errorAssignments,
-  } = useGetMyTeacherAssignmentsQuery();
-  const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
-  const { data: classTeachers = [] } = useGetClassTeachersQuery(
-    currentAcademicYear?.id ? { academicYearId: currentAcademicYear.id } : undefined
+  } = useGetMyTeacherAssignmentsQuery(undefined, REALTIME_QUERY_OPTIONS);
+  const { data: allClasses = [], isLoading: loadingClasses } =
+    useGetSchoolClassesQuery();
+  const { data: classTeachers = [], isLoading: loadingClassTeachers } =
+    useGetClassTeachersQuery(
+      currentAcademicYear?.id ? { academicYearId: currentAcademicYear.id } : undefined,
+      { skip: loadingYear, ...REALTIME_QUERY_OPTIONS }
+    );
+  const { data: enrollmentsList = [], isLoading: loadingEnrollments } =
+    useGetEnrollmentsQuery(
+      currentAcademicYear?.id ? { academicYearId: currentAcademicYear.id } : undefined,
+      { skip: loadingYear, ...REALTIME_QUERY_OPTIONS }
+    );
+  const { data: noticesData } = useGetPortalNoticesQuery(
+    { page: 1, limit: 5 },
+    REALTIME_QUERY_OPTIONS
   );
-  const { data: enrollmentsList = [] } = useGetEnrollmentsQuery();
-  const { data: examsData } = useGetExamsQuery({
-    academicYearId: currentAcademicYear?.id,
-    limit: 100,
-  });
-  const { data: noticesData } = useGetPortalNoticesQuery({ page: 1, limit: 5 });
 
   const staffId = meData?.staff?.id || auth.user?.staffId || myAssignments[0]?.staffId || '';
 
-  const { data: routineData } = useGetTeacherWeeklyRoutineQuery(
-    { staffId, academicYearId: currentAcademicYear?.id },
-    { skip: !staffId }
-  );
+  const { data: routineData, isLoading: loadingRoutine } =
+    useGetTeacherWeeklyRoutineQuery(
+      { staffId, academicYearId: currentAcademicYear?.id },
+      { skip: !staffId || loadingYear, ...REALTIME_QUERY_OPTIONS }
+    );
 
   const todayDay = getTodayWeekDay();
 
@@ -128,22 +143,32 @@ export function TeacherDashboardPage() {
     return Array.from(ids);
   }, [activeAssignments, myClassTeacherLinks]);
 
-  const myEnrollments = useMemo(() => {
-    return enrollmentsList.filter((e) => mySectionIds.includes(e.sectionId));
-  }, [enrollmentsList, mySectionIds]);
+  const activeEnrollments = useMemo(
+    () =>
+      enrollmentsList.filter(
+        (e) =>
+          e.status === EnrollmentStatus.ACTIVE &&
+          (!currentAcademicYear?.id || e.academicYearId === currentAcademicYear.id)
+      ),
+    [enrollmentsList, currentAcademicYear?.id]
+  );
 
   const enrollmentCountBySection = useMemo(() => {
     const map = new Map<string, number>();
-    for (const e of enrollmentsList) {
+    for (const e of activeEnrollments) {
       map.set(e.sectionId, (map.get(e.sectionId) ?? 0) + 1);
     }
     return map;
-  }, [enrollmentsList]);
+  }, [activeEnrollments]);
 
   const weeklySchedule = routineData?.weeklySchedule ?? [];
 
   const totalWeeklyPeriods = useMemo(
-    () => weeklySchedule.reduce((sum, d) => sum + (d.classes?.length ?? 0), 0),
+    () =>
+      SCHOOL_DAYS_ORDER.reduce((sum, day) => {
+        const entry = weeklySchedule.find((d) => d.day === day);
+        return sum + (entry?.classes?.length ?? 0);
+      }, 0),
     [weeklySchedule]
   );
 
@@ -162,25 +187,27 @@ export function TeacherDashboardPage() {
     });
   }, [weeklySchedule]);
 
-  const myExams = useMemo(
+  const uniqueSubjectCount = useMemo(
     () =>
-      (examsData?.items ?? []).filter(
-        (e) =>
-          !e.isDeleted &&
-          e.examType !== ExamType.CONSOLIDATED &&
-          myClassIds.includes(e.classId)
-      ),
-    [examsData, myClassIds]
-  );
-
-  const openMarksExams = useMemo(
-    () => myExams.filter((e) => !e.isLocked),
-    [myExams]
+      new Set(
+        activeAssignments
+          .map((a) => a.classSubject?.subject?.id || a.classSubjectId)
+          .filter(Boolean)
+      ).size,
+    [activeAssignments]
   );
 
   const notices = noticesData?.items ?? [];
 
-  if (loadingMe || loadingAssignments || loadingClasses) {
+  if (
+    loadingMe ||
+    loadingYear ||
+    loadingAssignments ||
+    loadingClasses ||
+    loadingClassTeachers ||
+    loadingEnrollments ||
+    (Boolean(staffId) && loadingRoutine)
+  ) {
     return <LoadingSkeleton rows={6} />;
   }
 
@@ -200,11 +227,6 @@ export function TeacherDashboardPage() {
     meData?.staff?.employeeId || routineData?.teacher?.employeeId || '—';
 
   const todayLabelBn = ENUM_LABELS.WeekDay?.[todayDay]?.bn ?? todayDay;
-
-  const firstClassTeacher = myClassTeacherLinks[0];
-  const firstClassTeacherLabel = firstClassTeacher
-    ? `${classMap.get(firstClassTeacher.section?.classId ?? '')?.nameBn || firstClassTeacher.section?.schoolClass?.name || ''} (${firstClassTeacher.section?.name ?? ''})`
-    : null;
 
   return (
     <div className="space-y-6">
@@ -231,30 +253,27 @@ export function TeacherDashboardPage() {
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
-          label={'নির্ধারিত বিষয় ও শাখা'}
-          value={formatNumber(activeAssignments.length, 'bn')}
-          meta={`${formatNumber(mySectionIds.length, 'bn')}টি শাখায় পাঠদান`}
+          label={'নির্ধারিত শ্রেণি'}
+          value={formatNumber(myClassIds.length, 'bn')}
+          meta={
+            mySectionIds.length > 0
+              ? `শাখা: ${formatNumber(mySectionIds.length, 'bn')}টি`
+              : 'এখনো কোনো শ্রেণি নির্ধারিত নয়'
+          }
           accent="primary"
         />
         <StatCard
-          label={'মোট নির্ধারিত শিক্ষার্থী'}
-          value={formatNumber(myEnrollments.length, 'bn')}
-          meta={
-            firstClassTeacherLabel
-              ? `শ্রেণি শিক্ষক: ${firstClassTeacherLabel}`
-              : 'বিষয়ভিত্তিক শিক্ষক'
-          }
+          label={'নির্ধারিত বিষয়'}
+          value={formatNumber(uniqueSubjectCount, 'bn')}
+        />
+        <StatCard
+          label={`আজকের ক্লাস (${todayLabelBn})`}
+          value={formatNumber(todayRoutines.length, 'bn')}
+          accent="success"
         />
         <StatCard
           label={'সাপ্তাহিক পিরিয়ড'}
           value={formatNumber(totalWeeklyPeriods, 'bn')}
-          meta={`আজকের ক্লাস: ${formatNumber(todayRoutines.length, 'bn')}টি`}
-        />
-        <StatCard
-          label={'চলমান নম্বর এন্ট্রি'}
-          value={formatNumber(openMarksExams.length, 'bn')}
-          meta={`মোট পরীক্ষা: ${formatNumber(myExams.length, 'bn')}টি`}
-          accent="warning"
         />
       </div>
 
