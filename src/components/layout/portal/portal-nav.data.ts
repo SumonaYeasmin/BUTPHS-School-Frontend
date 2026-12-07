@@ -423,11 +423,16 @@ export function getCurrentNavContext(
           }
         }
         if (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)) {
+          const isDetailSubroute = pathname !== item.to;
           return {
             groupLabel: group.labelBn,
             parentLabel: item.labelBn,
             parentTo: item.to,
-            pageTitle: item.labelBn,
+            pageTitle: isDetailSubroute
+              ? item.to === '/admin/staff'
+                ? 'স্টাফ প্রোফাইল'
+                : 'বিস্তারিত তথ্য'
+              : item.labelBn,
           };
         }
       }
@@ -436,11 +441,16 @@ export function getCurrentNavContext(
     for (const group of ACCOUNTANT_NAV_GROUPS) {
       for (const item of group.items) {
         if (item.end ? pathname === item.to : pathname === item.to || pathname.startsWith(`${item.to}/`)) {
+          const isDetailSubroute = pathname !== item.to;
           return {
             groupLabel: group.labelBn,
             parentLabel: item.labelBn,
             parentTo: item.to,
-            pageTitle: item.labelBn,
+            pageTitle: isDetailSubroute
+              ? item.to === '/admin/staff'
+                ? 'স্টাফ প্রোফাইল'
+                : 'বিস্তারিত তথ্য'
+              : item.labelBn,
           };
         }
       }

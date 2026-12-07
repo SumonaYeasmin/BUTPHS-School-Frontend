@@ -108,28 +108,19 @@ export function PortalHeader({
             >
               <Link
                 href={portal === 'admin' ? '/admin' : `/${portal}/dashboard`}
-                className="hover:text-primary transition-colors flex items-center gap-1 shrink-0"
+                className="hover:text-primary hover:underline transition-colors flex items-center gap-1 shrink-0"
                 title={'ড্যাশবোর্ড'}
               >
                 <Home className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">{'হোম'}</span>
               </Link>
 
-              {currentNavContext?.groupLabel && (
-                <>
-                  <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
-                  <span className="truncate max-w-[110px] sm:max-w-none text-muted-foreground/85">
-                    {currentNavContext.groupLabel}
-                  </span>
-                </>
-              )}
-
               {currentNavContext?.parentLabel && currentNavContext.parentLabel !== currentNavContext.pageTitle && (
                 <>
                   <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/50 shrink-0" />
                   <Link
                     href={currentNavContext.parentTo ?? '#'}
-                    className="hover:text-primary transition-colors truncate max-w-[120px] sm:max-w-none text-muted-foreground/85"
+                    className="hover:text-primary hover:underline transition-colors truncate max-w-[140px] sm:max-w-none text-muted-foreground"
                   >
                     {currentNavContext.parentLabel}
                   </Link>
