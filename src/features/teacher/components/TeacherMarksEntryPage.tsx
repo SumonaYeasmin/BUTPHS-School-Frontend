@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Clock,
   Lock,
@@ -29,7 +30,7 @@ import {
   formatDateShort,
   formatNumber,
 } from '@/src/lib/formatters';
-import { ResultPublicationStatus } from '@/src/types/enums';
+import { ExamType, ResultPublicationStatus } from '@/src/types/enums';
 import type { GradeRange } from '@/src/types/entities';
 
 interface MarkEditDraft {
@@ -66,9 +67,19 @@ function getErrorMessage(err: unknown, fallback: string) {
 }
 
 export function TeacherMarksEntryPage() {
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
-  const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
+  const searchParams = useSearchParams();
+  const queryExamId = searchParams?.get('examId') ?? '';
+
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
+  const {
+    data: examsRes,
+    isLoading: loadingExams,
+    isError: errorExams,
+  } = useGetExamsQuery({
     limit: 100,
     isDeleted: false,
   });
@@ -84,19 +95,34 @@ export function TeacherMarksEntryPage() {
   const activeAssignments = useMemo(
     () =>
       myAssignments.filter(
-        (a) => (a as { academicYear?: { isActive?: boolean } }).academicYear?.isActive !== false
+        (a) =>
+          a.isActive &&
+          (a as { academicYear?: { isActive?: boolean } }).academicYear?.isActive !== false
       ),
     [myAssignments]
   );
 
   const allMyExams = useMemo(() => {
-    const allExams = examsRes?.items ?? [];
+    const allExams = (examsRes?.items ?? []).filter(
+      (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+    );
     if (activeAssignments.length === 0) return [];
     const assignedPairs = new Set(
       activeAssignments.map((a) => `${a.academicYearId}:${a.classId}`)
     );
     return allExams.filter((e) => assignedPairs.has(`${e.academicYearId}:${e.classId}`));
   }, [examsRes?.items, activeAssignments]);
+
+  useEffect(() => {
+    if (!queryExamId || allMyExams.length === 0 || selectedExamName) return;
+    const target = allMyExams.find((e) => e.id === queryExamId);
+    if (target) {
+      setSelectedExamName(target.name);
+      setSelectedClassId(target.classId);
+      setSelectedAssignmentId('');
+      setEdits({});
+    }
+  }, [queryExamId, allMyExams, selectedExamName]);
 
   const examNames = useMemo(
     () => Array.from(new Set(allMyExams.map((e) => e.name))),
@@ -156,10 +182,10 @@ export function TeacherMarksEntryPage() {
 
   const examAssignments = useMemo(() => {
     if (!exam) return [];
-    return myAssignments.filter(
+    return activeAssignments.filter(
       (a) => a.academicYearId === exam.academicYearId && a.classId === exam.classId
     );
-  }, [myAssignments, exam]);
+  }, [activeAssignments, exam]);
 
   useEffect(() => {
     if (
@@ -180,14 +206,25 @@ export function TeacherMarksEntryPage() {
     });
 
   const activeSubjectId = activeAssignment?.classSubject?.subject?.id;
+  const activeGroupId =
+    activeAssignment?.classSubject?.groupId ??
+    activeAssignment?.classSubject?.group?.id ??
+    null;
   const examSubject = useMemo(
-    () => examSubjects.find((es) => es.subjectId === activeSubjectId),
-    [examSubjects, activeSubjectId]
+    () =>
+      examSubjects.find(
+        (es) =>
+          es.subjectId === activeSubjectId &&
+          (!activeGroupId || !es.groupId || es.groupId === activeGroupId)
+      ),
+    [examSubjects, activeSubjectId, activeGroupId]
   );
 
   const {
     data: gradeSheet,
     isFetching: loadingGradeSheet,
+    isError: errorGradeSheet,
+    error: gradeSheetError,
   } = useGetGradeSheetQuery(
     {
       examSubjectId: examSubject?.id ?? '',
@@ -213,6 +250,15 @@ export function TeacherMarksEntryPage() {
   }, [scalesRes?.items, exam?.gradingScaleId]);
 
   if (loadingAssignments || loadingExams) return <LoadingSkeleton />;
+
+  if (errorAssignments || errorExams) {
+    return (
+      <EmptyState
+        title={'নম্বর এন্ট্রি পেজ লোড করা যায়নি'}
+        description={'সার্ভার থেকে পরীক্ষা বা দায়িত্বের তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে রিফ্রেশ করুন।'}
+      />
+    );
+  }
 
   const students = gradeSheet?.students ?? [];
   const gsSubject = gradeSheet?.examSubject;
@@ -252,6 +298,7 @@ export function TeacherMarksEntryPage() {
     if (!exam || !examSubject || !activeAssignment || !canEdit) return;
     const editedStudents = students.filter((s) => {
       if (s.mark?.isLocked) return false;
+      if (s.isOptionalSubject && !s.isEnrolledOptional) return false;
       const edit = edits[s.studentEnrollmentId];
       if (!edit) return false;
       if (s.mark) return true;
@@ -396,9 +443,12 @@ export function TeacherMarksEntryPage() {
                 {examAssignments.map((a) => {
                   const sub = a.classSubject?.subject;
                   const subName = sub?.nameBn || sub?.name;
+                  const grpName =
+                    a.classSubject?.group?.nameBn || a.classSubject?.group?.name;
                   return (
                     <option key={a.id} value={a.id}>
-                      {subName || '—'} ({a.section?.name ?? '—'}{' '}
+                      {subName || '—'}
+                      {grpName ? ` [${grpName}]` : ''} ({a.section?.name ?? '—'}{' '}
                       {'শাখা'})
                       {a.canEnterMarks ? '' : ` [${'শুধু দেখা'}]`}
                     </option>
@@ -482,8 +532,21 @@ export function TeacherMarksEntryPage() {
             </div>
           )}
 
-          {loadingExamSubjects || loadingGradeSheet ? (
+          {!exam ? (
+            <EmptyState
+              title={'নির্বাচিত শ্রেণি ও পরীক্ষার তথ্য পাওয়া যায়নি'}
+              description={'নির্বাচিত শ্রেণির জন্য এই পরীক্ষাটি তৈরি করা হয়নি অথবা সক্রিয় কোনো পরীক্ষা নেই।'}
+            />
+          ) : loadingExamSubjects || loadingGradeSheet ? (
             <LoadingSkeleton />
+          ) : errorGradeSheet ? (
+            <EmptyState
+              title={'নম্বর শীট লোড করা যায়নি'}
+              description={getErrorMessage(
+                gradeSheetError,
+                'সার্ভার থেকে এই শাখার শিক্ষার্থীদের নম্বর শীট আনতে সমস্যা হয়েছে।'
+              )}
+            />
           ) : !examSubject ? (
             <EmptyState
               title={'এই পরীক্ষায় বিষয়টি অন্তর্ভুক্ত নয়'}
@@ -572,14 +635,19 @@ export function TeacherMarksEntryPage() {
                     {students.map((stu) => {
                       const row = getRow(stu);
                       const rowLocked = Boolean(stu.mark?.isLocked);
-                      const rowEditable = isEntryMode && canEdit && !rowLocked;
+                      const notEnrolledOptional = Boolean(
+                        stu.isOptionalSubject && !stu.isEnrolledOptional
+                      );
+                      const rowEditable =
+                        isEntryMode && canEdit && !rowLocked && !notEnrolledOptional;
                       const hasEntered =
-                        Boolean(stu.mark) ||
-                        row.isAbsent ||
-                        row.written !== '' ||
-                        row.mcq !== '' ||
-                        row.practical !== '' ||
-                        row.ca !== '';
+                        !notEnrolledOptional &&
+                        (Boolean(stu.mark) ||
+                          row.isAbsent ||
+                          row.written !== '' ||
+                          row.mcq !== '' ||
+                          row.practical !== '' ||
+                          row.ca !== '');
                       const wNum = Number(row.written || 0);
                       const mNum = Number(row.mcq || 0);
                       const pNum = Number(row.practical || 0);
@@ -598,15 +666,32 @@ export function TeacherMarksEntryPage() {
                       );
 
                       return (
-                        <tr key={stu.studentEnrollmentId} className="hover:bg-surface-muted/30">
+                        <tr
+                          key={stu.studentEnrollmentId}
+                          className={
+                            notEnrolledOptional
+                              ? 'bg-surface-muted/20 opacity-60'
+                              : 'hover:bg-surface-muted/30'
+                          }
+                        >
                           <td className="px-3 py-2.5 text-center font-semibold">
                             {formatNumber(stu.roll, 'bn')}
                           </td>
                           <td className="px-3 py-2.5 font-medium">
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
                               <span>
                                 {stu.nameBn || stu.name}
                               </span>
+                              {stu.group && (
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
+                                  {stu.group}
+                                </span>
+                              )}
+                              {notEnrolledOptional && (
+                                <span className="text-[11px] px-1.5 py-0.5 rounded bg-warning/15 text-warning font-semibold">
+                                  {'৪র্থ বিষয় নয়'}
+                                </span>
+                              )}
                               {rowLocked && (
                                 <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                               )}

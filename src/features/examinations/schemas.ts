@@ -5,6 +5,7 @@ export const ALLOWED_EXAM_TYPES = [
   ExamType.HALF_YEARLY,
   ExamType.ANNUAL,
   ExamType.SELECTION,
+  ExamType.CONSOLIDATED,
 ] as const;
 
 export const examCreateSchema = z
@@ -17,7 +18,7 @@ export const examCreateSchema = z
       .min(2, 'পরীক্ষার নাম কমপক্ষে ২ অক্ষরের হতে হবে')
       .max(150, 'পরীক্ষার নাম সর্বোচ্চ ১৫০ অক্ষরের হতে পারে'),
     examType: z.enum(ALLOWED_EXAM_TYPES, {
-      message: 'শুধুমাত্র অর্ধবার্ষিক, বার্ষিক বা নির্বাচনী পরীক্ষা নির্বাচন করা যাবে',
+      message: 'অর্ধবার্ষিক, বার্ষিক, নির্বাচনী বা সমন্বিত পরীক্ষা নির্বাচন করুন',
     }),
     startDate: z
       .string()
@@ -52,7 +53,7 @@ export const examUpdateSchema = z
       .optional(),
     examType: z
       .enum(ALLOWED_EXAM_TYPES, {
-        message: 'শুধুমাত্র অর্ধবার্ষিক, বার্ষিক বা নির্বাচনী পরীক্ষা নির্বাচন করা যাবে',
+        message: 'অর্ধবার্ষিক, বার্ষিক, নির্বাচনী বা সমন্বিত পরীক্ষা নির্বাচন করুন',
       })
       .optional(),
     gradingScaleId: z.string().min(1).optional(),

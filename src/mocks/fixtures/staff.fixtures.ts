@@ -25,11 +25,13 @@ export function createStaffFixtures() {
     { id: 'dept-soc', name: 'সামাজিক বিজ্ঞান ও মানবিক বিভাগ', code: 'SOC', description: 'বাংলাদেশ ও বিশ্বপরিচয়, ইতিহাস ও ভূগোল', displayOrder: 6, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
     { id: 'dept-bus', name: 'ব্যবসায় শিক্ষা বিভাগ', code: 'BUS', description: 'হিসাববিজ্ঞান, ব্যবসায় উদ্যোগ ও ফিন্যান্স', displayOrder: 7, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
     { id: 'dept-rel', name: 'ধর্ম ও নৈতিক শিক্ষা বিভাগ', code: 'REL', description: 'ইসলাম, হিন্দু ও নৈতিক শিক্ষা', displayOrder: 8, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
-    { id: 'dept-adm', name: 'প্রশাসন ও সাধারণ শাখা', code: 'ADM', description: 'সাধারণ প্রশাসন, সমন্বয়, চিঠিপত্র ও শিক্ষার্থী সেবা', displayOrder: 9, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
-    { id: 'dept-acc', name: 'হিসাব ও অর্থ শাখা', code: 'ACC', description: 'বেতন-ভাতা, ফি আদায়, অডিট ও আর্থিক ব্যবস্থাপনা', displayOrder: 10, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
-    { id: 'dept-lib', name: 'গ্রন্থাগার শাখা', code: 'LIB', description: 'পুস্তক সংরক্ষণ, ইস্যু-রিটার্ন ও লাইব্রেরি সেবা', displayOrder: 11, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
-    { id: 'dept-sec', name: 'নিরাপত্তা ও পরিচ্ছন্নতা শাখা', code: 'SEC', description: 'ক্যাম্পাস নিরাপত্তা, নৈশপ্রহরী ও রক্ষণাবেক্ষণ সেবা', displayOrder: 12, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
-    { id: 'dept-lab', name: 'ল্যাব শাখা', code: 'LAB', description: 'বিজ্ঞানাগার ও কম্পিউটার ল্যাবের যন্ত্রপাতি ও ব্যবহারিক সহায়তা', displayOrder: 13, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-agr', name: 'কৃষিশিক্ষা ও গার্হস্থ্য বিজ্ঞান বিভাগ', code: 'AGR', description: 'কৃষিশিক্ষা ও গার্হস্থ্য বিজ্ঞান পাঠদান বিভাগ', displayOrder: 9, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-phy', name: 'শারীরিক শিক্ষা ও চারুকলা বিভাগ', code: 'PHY', description: 'শারীরিক শিক্ষা ও স্বাস্থ্য, চারু ও কারুকলা, কর্ম ও ক্যারিয়ার শিক্ষা', displayOrder: 10, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-adm', name: 'প্রশাসন ও সাধারণ শাখা', code: 'ADM', description: 'সাধারণ প্রশাসন, সমন্বয়, চিঠিপত্র ও শিক্ষার্থী সেবা', displayOrder: 11, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-acc', name: 'হিসাব ও অর্থ শাখা', code: 'ACC', description: 'বেতন-ভাতা, ফি আদায়, অডিট ও আর্থিক ব্যবস্থাপনা', displayOrder: 12, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-lib', name: 'গ্রন্থাগার শাখা', code: 'LIB', description: 'পুস্তক সংরক্ষণ, ইস্যু-রিটার্ন ও লাইব্রেরি সেবা', displayOrder: 13, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-sec', name: 'নিরাপত্তা ও পরিচ্ছন্নতা শাখা', code: 'SEC', description: 'ক্যাম্পাস নিরাপত্তা, নৈশপ্রহরী ও রক্ষণাবেক্ষণ সেবা', displayOrder: 14, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
+    { id: 'dept-lab', name: 'ল্যাব শাখা', code: 'LAB', description: 'বিজ্ঞানাগার ও কম্পিউটার ল্যাবের যন্ত্রপাতি ও ব্যবহারিক সহায়তা', displayOrder: 15, status: DepartmentStatus.ACTIVE, createdAt: NOW, updatedAt: NOW },
   ];
 
   const staffStructures: StaffStructure[] = [

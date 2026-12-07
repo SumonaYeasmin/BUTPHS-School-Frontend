@@ -45,7 +45,9 @@ export function buildExamOptionName(examType: ExamType, activeYear?: AcademicYea
       ? 'অর্ধবার্ষিক পরীক্ষা'
       : examType === ExamType.ANNUAL
         ? 'বার্ষিক পরীক্ষা'
-        : 'নির্বাচনী পরীক্ষা';
+        : examType === ExamType.CONSOLIDATED
+          ? 'সমন্বিত চূড়ান্ত ফলাফল'
+          : 'নির্বাচনী পরীক্ষা';
   const yearText = toBnYearText(activeYear?.name?.trim());
   return yearText ? `${base} ${yearText}` : base;
 }
@@ -85,7 +87,7 @@ export function ExamFormModal({
             : form.classIds,
       });
     } else {
-      setForm({ ...form, examType: nextType, name: nextName });
+      setForm({ ...form, examType: nextType });
     }
   };
 
@@ -99,7 +101,9 @@ export function ExamFormModal({
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="block text-sm font-medium mb-1">পরীক্ষার নাম *</label>
+            <label className="block text-sm font-medium mb-1">
+              {editingExam ? 'পরীক্ষার ধরন *' : 'পরীক্ষার নাম *'}
+            </label>
             <Select
               value={form.examType}
               onChange={(e) => handleExamTypeChange(e.target.value as ExamType)}
@@ -111,6 +115,17 @@ export function ExamFormModal({
               ))}
             </Select>
           </div>
+
+          {editingExam && (
+            <div className="sm:col-span-2">
+              <label className="block text-sm font-medium mb-1">পরীক্ষার শিরোনাম *</label>
+              <Input
+                required
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+              />
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium mb-1">গ্রেডিং স্কেল *</label>
@@ -291,24 +306,26 @@ export function ExamFormModal({
             </div>
           )}
 
-          <div className="sm:col-span-2 pt-1">
-            <label className="flex items-start gap-2.5 text-sm cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.allowCombinedPass}
-                onChange={(e) => setForm({ ...form, allowCombinedPass: e.target.checked })}
-                className="mt-1 rounded border-border"
-              />
-              <span>
-                <strong className="text-foreground">
-                  এনসিটিবি যৌথ পত্র পাশ নীতি (Combined Pass)
-                </strong>
-                <span className="block text-sm text-muted-foreground">
-                  বাংলা ১ম/২য় ও ইংরেজি ১ম/২য় পত্রের মতো জোড়া বিষয়ে বোর্ডের যৌথ পাশ নীতি প্রয়োগ হবে।
+          {form.examType !== ExamType.CONSOLIDATED && (
+            <div className="sm:col-span-2 pt-1">
+              <label className="flex items-start gap-2.5 text-sm cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={form.allowCombinedPass}
+                  onChange={(e) => setForm({ ...form, allowCombinedPass: e.target.checked })}
+                  className="mt-1 rounded border-border"
+                />
+                <span>
+                  <strong className="text-foreground">
+                    এনসিটিবি যৌথ পত্র পাশ নীতি (Combined Pass)
+                  </strong>
+                  <span className="block text-sm text-muted-foreground">
+                    বাংলা ১ম/২য় ও ইংরেজি ১ম/২য় পত্রের মতো জোড়া বিষয়ে বোর্ডের যৌথ পাশ নীতি প্রয়োগ হবে।
+                  </span>
                 </span>
-              </span>
-            </label>
-          </div>
+              </label>
+            </div>
+          )}
         </div>
 
         <div className="flex justify-end gap-2 pt-3 border-t border-border">

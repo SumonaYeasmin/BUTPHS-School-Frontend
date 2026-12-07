@@ -44,7 +44,7 @@ import {
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import type { Exam, SchoolProfile } from '@/src/types/entities';
-import { ExamRoutineStatus, ExamStatus } from '@/src/types/enums';
+import { ExamRoutineStatus, ExamStatus, ExamType } from '@/src/types/enums';
 
 
 
@@ -75,17 +75,27 @@ function formatMarksBreakdown(slot: ExamRoutineSlotResponse): string {
   if (md.hasPractical && md.practicalFullMarks != null) {
     parts.push(`ব্যবহারিক ${formatNumber(md.practicalFullMarks, 'bn')}`);
   }
+  if (md.hasContinuousAssessment && md.continuousAssessmentFullMarks != null) {
+    parts.push(`ধারাবাহিক ${formatNumber(md.continuousAssessmentFullMarks, 'bn')}`);
+  }
   return parts.join(' · ');
 }
 
 export function TeacherExaminationsPage() {
   const schoolProfile = useLiveSchoolProfile();
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
   const { data: academicYears = [], isLoading: loadingYears } = useGetAcademicYearsQuery();
   const { data: currentAcademicYear } = useGetCurrentAcademicYearQuery();
-  const { data: examsData, isLoading: loadingExams } = useGetExamsQuery({ limit: 100 });
+  const {
+    data: examsData,
+    isLoading: loadingExams,
+    isError: errorExams,
+  } = useGetExamsQuery({ limit: 100 });
 
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
   const effectiveYearId = selectedYearId ?? currentAcademicYear?.id ?? 'ALL';
@@ -94,21 +104,31 @@ export function TeacherExaminationsPage() {
   const [selectedExamId, setSelectedExamId] = useState<string>('');
   const [showPrintModal, setShowPrintModal] = useState(false);
 
+  const activeAssignments = useMemo(
+    () =>
+      myAssignments.filter(
+        (a) =>
+          a.isActive &&
+          (!currentAcademicYear?.id || a.academicYearId === currentAcademicYear.id)
+      ),
+    [myAssignments, currentAcademicYear?.id]
+  );
+
   const myClassIds = useMemo(
-    () => Array.from(new Set(myAssignments.map((a) => a.classId).filter(Boolean))),
-    [myAssignments]
+    () => Array.from(new Set(activeAssignments.map((a) => a.classId).filter(Boolean))),
+    [activeAssignments]
   );
 
   const mySubjectIdsByClass = useMemo(() => {
     const map = new Map<string, Set<string>>();
-    for (const a of myAssignments) {
+    for (const a of activeAssignments) {
       const subjectId = a.classSubject?.subject?.id;
       if (!a.classId || !subjectId) continue;
       if (!map.has(a.classId)) map.set(a.classId, new Set());
       map.get(a.classId)!.add(subjectId);
     }
     return map;
-  }, [myAssignments]);
+  }, [activeAssignments]);
 
   const myClasses = useMemo(
     () =>
@@ -131,7 +151,9 @@ export function TeacherExaminationsPage() {
   }, [academicYears]);
 
   const myExams = useMemo(() => {
-    const allExams = (examsData?.items ?? []).filter((e) => !e.isDeleted);
+    const allExams = (examsData?.items ?? []).filter(
+      (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+    );
     const assigned = allExams.filter((e) => myClassIds.includes(e.classId));
     return assigned.sort((a, b) => {
       const rank = (s: ExamStatus) =>
@@ -166,6 +188,7 @@ export function TeacherExaminationsPage() {
     data: routineResponse,
     isLoading: loadingRoutine,
     isFetching: fetchingRoutine,
+    isError: errorRoutine,
   } = useGetExamRoutinesByExamQuery(
     { examId: activeExamId },
     { skip: !activeExamId }
@@ -205,6 +228,15 @@ export function TeacherExaminationsPage() {
 
   if (loadingAssignments || loadingClasses || loadingYears || loadingExams) {
     return <LoadingSkeleton />;
+  }
+
+  if (errorAssignments || errorExams) {
+    return (
+      <EmptyState
+        title={'পরীক্ষার তথ্য লোড করা যায়নি'}
+        description={'সার্ভার থেকে পরীক্ষা ও রুটিনের তালিকা আনতে সমস্যা হয়েছে। অনুগ্রহ করে রিফ্রেশ করুন।'}
+      />
+    );
   }
 
   const activeClassMeta = activeExam ? classMap.get(activeExam.classId) : undefined;
@@ -493,6 +525,11 @@ export function TeacherExaminationsPage() {
                                   <span className="font-semibold text-foreground">
                                     {slot.subject.nameBn || slot.subject.name}
                                   </span>
+                                  {slot.subject.group && (
+                                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-foreground/80 font-medium">
+                                      {slot.subject.group}
+                                    </span>
+                                  )}
                                   {slot.marksDistribution?.isOptional && (
                                     <span className="text-[11px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground font-medium">
                                       {'ঐচ্ছিক'}
@@ -505,15 +542,17 @@ export function TeacherExaminationsPage() {
                                     </span>
                                   )}
                                 </div>
-                                {slot.section && slot.section !== 'All Sections' && (
-                                  <div className="text-xs text-muted-foreground mt-0.5">
-                                    {'শাখা:'} {slot.section}
-                                  </div>
-                                )}
+                                {slot.section &&
+                                  slot.section !== 'All Sections' &&
+                                  slot.section !== 'সকল শাখা' && (
+                                    <div className="text-xs text-muted-foreground mt-0.5">
+                                      {'শাখা:'} {slot.section}
+                                    </div>
+                                  )}
                               </td>
 
                               <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                                {slot.roomNo ? (
+                                {slot.roomNo && slot.roomNo !== 'নির্ধারিত নয়' ? (
                                   <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                                     <DoorOpen className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                                     {slot.roomNo}
@@ -648,7 +687,7 @@ export function TeacherExaminationsPage() {
                             {slot.marksDistribution?.isOptional ? ' (ঐচ্ছিক)' : ''}
                           </td>
                           <td className="border border-[#52525B] px-2.5 py-2 text-center">
-                            {slot.roomNo || '—'}
+                            {slot.roomNo && slot.roomNo !== 'নির্ধারিত নয়' ? slot.roomNo : '—'}
                           </td>
                           <td className="border border-[#52525B] px-2.5 py-2 text-center whitespace-nowrap">
                             {formatNumber(slot.marksDistribution?.fullMarks ?? 0, 'bn')} /{' '}

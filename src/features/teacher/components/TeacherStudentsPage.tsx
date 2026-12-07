@@ -9,10 +9,14 @@ import {
   Search,
   Users,
 } from 'lucide-react';
+import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
+  useGetClassTeachersQuery,
+  useGetCurrentAcademicYearQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
 } from '@/src/services/academic';
+import { useAppSelector } from '@/src/store/hooks';
 import {
   useGetEnrollmentsQuery,
   useGetStudentByIdQuery,
@@ -74,12 +78,24 @@ type TeacherStudentRow = {
 };
 
 export function TeacherStudentsPage() {
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const auth = useAppSelector((s) => s.auth);
+  const { data: meData } = useGetAuthProfileQuery();
+  const { data: currentYear } = useGetCurrentAcademicYearQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } =
     useGetSchoolClassesQuery();
-  const { data: enrollments = [], isLoading: loadingEnrollments } =
-    useGetEnrollmentsQuery();
+  const { data: classTeachers = [] } = useGetClassTeachersQuery(
+    currentYear?.id ? { academicYearId: currentYear.id } : undefined
+  );
+  const {
+    data: enrollments = [],
+    isLoading: loadingEnrollments,
+    isError: errorEnrollments,
+  } = useGetEnrollmentsQuery();
 
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
@@ -92,9 +108,17 @@ export function TeacherStudentsPage() {
     });
 
   const activeAssignments = useMemo(
-    () => myAssignments.filter((a) => a.isActive),
-    [myAssignments]
+    () =>
+      myAssignments.filter(
+        (a) =>
+          a.isActive &&
+          (!currentYear?.id || a.academicYearId === currentYear.id)
+      ),
+    [myAssignments, currentYear?.id]
   );
+
+  const teacherStaffId =
+    meData?.staff?.id || auth.user?.staffId || activeAssignments[0]?.staffId || '';
 
   const mySections = useMemo(() => {
     const map = new Map<
@@ -114,15 +138,41 @@ export function TeacherStudentsPage() {
           id: a.sectionId,
           name: a.section?.name || '—',
           classId: a.classId,
-          className: cls?.nameBn || a.schoolClass?.name || 'শ্রেণি',
+          className:
+            cls?.nameBn || a.schoolClass?.nameBn || a.schoolClass?.name || 'শ্রেণি',
           numericValue: cls?.numericValue ?? a.schoolClass?.numericValue ?? 99,
+        });
+      }
+    }
+    if (teacherStaffId) {
+      for (const ct of classTeachers) {
+        if (
+          ct.staffId !== teacherStaffId ||
+          (currentYear?.id && ct.academicYearId !== currentYear.id) ||
+          map.has(ct.sectionId)
+        ) {
+          continue;
+        }
+        const cId = ct.section?.classId ?? '';
+        const cls = allClasses.find((c) => c.id === cId);
+        map.set(ct.sectionId, {
+          id: ct.sectionId,
+          name: ct.section?.name || '—',
+          classId: cId,
+          className:
+            cls?.nameBn ||
+            ct.section?.schoolClass?.nameBn ||
+            ct.section?.schoolClass?.name ||
+            'শ্রেণি',
+          numericValue:
+            cls?.numericValue ?? ct.section?.schoolClass?.numericValue ?? 99,
         });
       }
     }
     return Array.from(map.values()).sort(
       (a, b) => a.numericValue - b.numericValue || a.name.localeCompare(b.name)
     );
-  }, [activeAssignments, allClasses]);
+  }, [activeAssignments, classTeachers, teacherStaffId, currentYear?.id, allClasses]);
 
   const classOptions = useMemo(() => {
     const map = new Map<string, { id: string; name: string; numericValue: number }>();
@@ -230,6 +280,15 @@ export function TeacherStudentsPage() {
 
   if (loadingAssignments || loadingClasses || loadingEnrollments) {
     return <LoadingSkeleton rows={6} />;
+  }
+
+  if (errorAssignments || errorEnrollments) {
+    return (
+      <EmptyState
+        title={'শিক্ষার্থীদের তালিকা লোড করা যায়নি'}
+        description={'ডাটা লোড করার সময় সমস্যা হয়েছে। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।'}
+      />
+    );
   }
 
   const detailStu = studentDetail as

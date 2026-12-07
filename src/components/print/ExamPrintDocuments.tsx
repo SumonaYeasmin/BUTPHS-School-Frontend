@@ -197,18 +197,23 @@ export function FormalExamDocumentShell({
                     : 'grid-cols-3'
               }`}
             >
-              {defaultSignatures.map((sig, i) => (
+              {defaultSignatures.map((sig, i) => {
+                const sigSubtitle =
+                  sig.subtitle ??
+                  (sig.titleEn === 'Head Teacher' ? resolvedSchool.name : undefined);
+                return (
                 <div key={i} className="pt-7 print:pt-6">
                   <div className="border-t border-[#102A78] pt-1.5 mx-auto max-w-[190px]">
                     <p className="font-bold text-[#102A78]">
                       {sig.titleBn}
                     </p>
-                    {sig.subtitle && (
-                      <p className="text-xs print:text-[10px] text-[#52525B] mt-0.5">{sig.subtitle}</p>
+                    {sigSubtitle && (
+                      <p className="text-xs print:text-[10px] text-[#52525B] mt-0.5">{sigSubtitle}</p>
                     )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
 
             <div className="mt-3.5 pt-2 border-t border-[#C4A449]/60 flex flex-wrap items-center justify-between gap-2 text-[10px] print:text-[9px] text-[#52525B]">
@@ -279,7 +284,11 @@ export interface PrintableMarksheetProps {
     bonusGradePoint: number;
     isAbsent: boolean;
   }>;
-  gradeRanges?: GradeRange[];
+  gradeRanges?: Array<
+    Pick<GradeRange, 'minPercentage' | 'maxPercentage' | 'letterGrade' | 'gradePoint'> & {
+      isDeleted?: boolean;
+    }
+  >;
   attendance?: { presentDays: number; workingDays: number } | null;
   isPrintRoot?: boolean;
   pageBreakAfter?: boolean;
@@ -349,7 +358,7 @@ export function PrintableMarksheet({
       signatures={[
         { titleBn: 'অভিভাবকের স্বাক্ষর', titleEn: 'Guardian Signature' },
         { titleBn: 'শ্রেণি শিক্ষক', titleEn: 'Class Teacher' },
-        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: school.name },
+        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher' },
       ]}
     >
       {/* Top Info Section: Student Profile (Left) + Official NCTB Grading Scale Legend (Right) */}
@@ -736,7 +745,7 @@ export function PrintableTabulationSheet({
       signatures={[
         { titleBn: 'ট্যাবুলেটর / শ্রেণি শিক্ষক', titleEn: 'Tabulator / Class Teacher' },
         { titleBn: 'পরীক্ষা নিয়ন্ত্রক', titleEn: 'Controller of Examinations' },
-        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: school.name },
+        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher' },
       ]}
     >
       <div className="overflow-x-auto">
@@ -905,7 +914,7 @@ export function PrintableExamRoutine({
       }
       signatures={[
         { titleBn: 'পরীক্ষা নিয়ন্ত্রক', titleEn: 'Controller of Examinations' },
-        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: school.name },
+        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher' },
       ]}
     >
       <table className="w-full text-xs sm:text-[13px] border border-[#18181B] border-collapse tabular-nums">
@@ -1509,7 +1518,7 @@ export function PrintableConsolidatedResultSheet({
       signatures={[
         { titleBn: 'শ্রেণি শিক্ষক', titleEn: 'Class Teacher' },
         { titleBn: 'পরীক্ষা নিয়ন্ত্রক', titleEn: 'Controller of Examinations' },
-        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher', subtitle: school.name },
+        { titleBn: 'প্রধান শিক্ষক', titleEn: 'Head Teacher' },
       ]}
     >
       <div className="overflow-x-auto">

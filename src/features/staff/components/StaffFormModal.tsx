@@ -58,6 +58,7 @@ const DEFAULT_DESIGNATIONS_BY_TYPE: Record<StaffType, string[]> = {
     'সহকারী প্রধান শিক্ষক',
     'সিনিয়র শিক্ষক',
     'সহকারী শিক্ষক',
+    'অতিথি শিক্ষক',
   ],
   [StaffType.OFFICER]: [
     'হিসাবরক্ষক',
@@ -188,9 +189,12 @@ export function StaffFormModal({
 }) {
   const [createStaff, { isLoading: creating }] = useCreateStaffMutation();
   const [updateStaff, { isLoading: updating }] = useUpdateStaffMutation();
-  const { data: workspace } = useGetStaffWorkspaceQuery(undefined, {
-    skip: !open,
-  });
+  const { data: workspace, isLoading: loadingWorkspace } = useGetStaffWorkspaceQuery(
+    undefined,
+    {
+      skip: !open,
+    }
+  );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const isEdit = Boolean(member);
@@ -392,12 +396,12 @@ export function StaffFormModal({
     body.append('name', values.name.trim());
     body.append('designation', values.designation.trim());
     body.append('staffType', effectiveStaffType);
+    body.append('departmentId', values.departmentId.trim());
     body.append('employmentType', values.employmentType);
     body.append('status', effectiveStatus);
 
     const optionalFields: Array<[string, string]> = [
       ['employeeId', values.employeeId.trim()],
-      ['departmentId', values.departmentId.trim()],
       ['staffStructureId', values.staffStructureId.trim()],
       ['qualification', values.qualification.trim()],
       ['phone', values.phone.trim()],
@@ -416,11 +420,7 @@ export function StaffFormModal({
     ];
 
     for (const [field, val] of optionalFields) {
-      if (values.displayOrder.trim()) {
-      body.append('displayOrder', values.displayOrder.trim());
-    }
-
-    if (member) {
+      if (member) {
         if (field === 'employeeId' && !val) continue;
         body.append(field, val);
       } else if (val) {
@@ -452,11 +452,7 @@ export function StaffFormModal({
     }
 
     try {
-      if (values.displayOrder.trim()) {
-      body.append('displayOrder', values.displayOrder.trim());
-    }
-
-    if (member) {
+      if (member) {
         await updateStaff({ id: member.id, body }).unwrap();
         toast.success('স্টাফের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
         onSaved?.(true);
@@ -641,7 +637,7 @@ export function StaffFormModal({
                           });
                           if (selectedStructure.departmentId) {
                             setValue('departmentId', selectedStructure.departmentId, {
-                              shouldValidate: false,
+                              shouldValidate: true,
                             });
                           }
                           if (!member) {
@@ -707,7 +703,7 @@ export function StaffFormModal({
                         !getValues('departmentId')
                       ) {
                         setValue('departmentId', matchedStructure.departmentId, {
-                          shouldValidate: false,
+                          shouldValidate: true,
                         });
                       }
 
@@ -735,7 +731,8 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'বিভাগ (ঐচ্ছিক)'}
+              label={'বিভাগ'}
+              required
               error={errors.departmentId?.message}
             >
               <Controller
@@ -744,10 +741,13 @@ export function StaffFormModal({
                 render={({ field }) => (
                   <Select
                     value={field.value}
+                    aria-invalid={Boolean(errors.departmentId)}
                     onChange={(event) => field.onChange(event.target.value)}
                     triggerClassName={fieldSelectClass}
                   >
-                    <option value="">{'বিভাগ নির্বাচন করুন'}</option>
+                    <option value="">
+                      {loadingWorkspace ? 'বিভাগ লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}
+                    </option>
                     {departmentOptions.map((dept) => (
                       <option key={dept.id} value={dept.id}>
                         {dept.name}
