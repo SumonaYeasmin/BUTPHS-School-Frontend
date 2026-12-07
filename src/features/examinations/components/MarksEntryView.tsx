@@ -1,14 +1,16 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
+  Download,
   Lock,
   Pencil,
   Save,
   Search,
   Unlock,
+  Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -22,6 +24,7 @@ import {
   useUpdateExamMutation,
   type GradeSheetStudentRow,
 } from '@/src/features/examinations/api/examinations.api';
+import { useGetAcademicYearsQuery } from '@/src/services/academic';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import {
@@ -31,15 +34,15 @@ import {
   PageHeader,
 } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { Button, Card, Input, Select } from '@/src/components/ui/primitives';
+import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import {
   evaluateExamSubjectMark,
   formatDateShort,
   formatNumber,
   type ComponentFailReason,
 } from '@/src/lib/formatters';
-import { cn } from '@/src/lib/utils/cn';
-import { ResultPublicationStatus } from '@/src/types/enums';
+import { cn, exportToCsv } from '@/src/lib/utils/cn';
+import { ExamStatus, ExamType, ResultPublicationStatus } from '@/src/types/enums';
 import type { GradeRange } from '@/src/types/entities';
 
 interface DraftMarkRow {
@@ -100,9 +103,10 @@ export function MarksEntryView() {
   const urlSubjectId = searchParams.get('subjectId') ?? '';
 
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
-    limit: 100,
+    limit: 200,
     isDeleted: false,
   });
+  const { data: academicYears = [] } = useGetAcademicYearsQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
   const { data: allSections = [] } = useGetSectionsQuery();
   const { data: scalesRes } = useGetGradingScalesQuery();
@@ -111,15 +115,18 @@ export function MarksEntryView() {
   const [toggleMarkLock, { isLoading: togglingLock }] = useToggleMarkLockMutation();
   const [bulkToggleMarkLock, { isLoading: bulkLocking }] = useBulkToggleMarkLockMutation();
 
+  const [selectedYearId, setSelectedYearId] = useState('');
   const [selectedExamName, setSelectedExamName] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState(urlSubjectId);
   const [sectionFilter, setSectionFilter] = useState('ALL');
   const [search, setSearch] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [drafts, setDrafts] = useState<Record<string, DraftMarkRow>>({});
   const [pendingSwitch, setPendingSwitch] = useState<{
-    type: 'examName' | 'class' | 'subject';
+    type: 'year' | 'examName' | 'class' | 'subject';
     value: string;
   } | null>(null);
 
@@ -131,30 +138,65 @@ export function MarksEntryView() {
     [allClasses]
   );
 
-  const activeExams = useMemo(() => {
-    const items = [...(examsRes?.items ?? [])];
+  const nonConsolidatedExams = useMemo(() => {
+    const items = (examsRes?.items ?? []).filter(
+      (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+    );
     return items.sort(
       (a, b) =>
         (a.schoolClass?.numericValue ?? 99) - (b.schoolClass?.numericValue ?? 99)
     );
   }, [examsRes?.items]);
 
+  const urlExam = urlExamId
+    ? nonConsolidatedExams.find((e) => e.id === urlExamId)
+    : undefined;
+
+  const activeAcademicYear = academicYears.find((y) => y.isActive);
+  const resolvedYearId =
+    selectedYearId &&
+    (academicYears.some((y) => y.id === selectedYearId) ||
+      nonConsolidatedExams.some((e) => e.academicYearId === selectedYearId))
+      ? selectedYearId
+      : urlExam?.academicYearId ??
+        activeAcademicYear?.id ??
+        nonConsolidatedExams[0]?.academicYearId ??
+        '';
+
+  const activeExams = useMemo(
+    () =>
+      resolvedYearId
+        ? nonConsolidatedExams.filter((e) => e.academicYearId === resolvedYearId)
+        : nonConsolidatedExams,
+    [nonConsolidatedExams, resolvedYearId]
+  );
+
   const examNames = useMemo(
     () => Array.from(new Set(activeExams.map((e) => e.name))),
     [activeExams]
   );
 
-  const urlExam = urlExamId ? activeExams.find((e) => e.id === urlExamId) : undefined;
-
   const resolvedExamName =
     selectedExamName && examNames.includes(selectedExamName)
       ? selectedExamName
-      : urlExam?.name ?? examNames[0] ?? '';
+      : urlExam?.name && examNames.includes(urlExam.name)
+        ? urlExam.name
+        : examNames[0] ?? '';
+
+  const classesForExam = useMemo(() => {
+    const classIdsWithExam = new Set(
+      activeExams.filter((e) => e.name === resolvedExamName).map((e) => e.classId)
+    );
+    const matched = activeClasses.filter((c) => classIdsWithExam.has(c.id));
+    return matched.length > 0 ? matched : activeClasses;
+  }, [activeExams, resolvedExamName, activeClasses]);
 
   const resolvedClassId =
-    selectedClassId && activeClasses.some((c) => c.id === selectedClassId)
+    selectedClassId && classesForExam.some((c) => c.id === selectedClassId)
       ? selectedClassId
-      : urlExam?.classId ?? activeClasses[0]?.id ?? '';
+      : urlExam?.classId && classesForExam.some((c) => c.id === urlExam.classId)
+        ? urlExam.classId
+        : classesForExam[0]?.id ?? '';
 
   const activeExam =
     activeExams.find(
@@ -241,15 +283,18 @@ export function MarksEntryView() {
   const isLocked = Boolean(
     !activeExam ||
       activeExam.isLocked ||
+      activeExam.status === ExamStatus.CANCELLED ||
       activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
   );
 
-  const requestSwitch = (type: 'examName' | 'class' | 'subject', value: string) => {
-    if (dirtyCount > 0) {
-      setPendingSwitch({ type, value });
-      return;
-    }
-    if (type === 'examName') {
+  const applySwitch = (type: 'year' | 'examName' | 'class' | 'subject', value: string) => {
+    if (type === 'year') {
+      setSelectedYearId(value);
+      setSelectedExamName('');
+      setSelectedClassId('');
+      setSelectedSubjectId('');
+      setSectionFilter('ALL');
+    } else if (type === 'examName') {
       setSelectedExamName(value);
       setSelectedSubjectId('');
     } else if (type === 'class') {
@@ -262,27 +307,26 @@ export function MarksEntryView() {
     setIsEditMode(false);
   };
 
+  const requestSwitch = (type: 'year' | 'examName' | 'class' | 'subject', value: string) => {
+    if (dirtyCount > 0) {
+      setPendingSwitch({ type, value });
+      return;
+    }
+    applySwitch(type, value);
+  };
+
   const confirmSwitch = () => {
     if (!pendingSwitch) return;
     setDrafts({});
-    setIsEditMode(false);
-    if (pendingSwitch.type === 'examName') {
-      setSelectedExamName(pendingSwitch.value);
-      setSelectedSubjectId('');
-    } else if (pendingSwitch.type === 'class') {
-      setSelectedClassId(pendingSwitch.value);
-      setSelectedSubjectId('');
-      setSectionFilter('ALL');
-    } else {
-      setSelectedSubjectId(pendingSwitch.value);
-    }
+    applySwitch(pendingSwitch.type, pendingSwitch.value);
     setPendingSwitch(null);
   };
 
   const handleSaveSheet = async () => {
     if (!activeExam || !activeExamSubject) return;
-    const editedStudents = targetStudents.filter((stu) => {
+    const editedStudents = allStudents.filter((stu) => {
       if (stu.mark?.isLocked) return false;
+      if (stu.isOptionalSubject && !stu.isEnrolledOptional) return false;
       const edit = drafts[stu.studentEnrollmentId];
       if (!edit) return false;
       if (stu.mark) return true;
@@ -347,7 +391,11 @@ export function MarksEntryView() {
         }),
       }).unwrap();
 
-      setDrafts({});
+      setDrafts((prev) => {
+        const next = { ...prev };
+        for (const s of editedStudents) delete next[s.studentEnrollmentId];
+        return next;
+      });
       setIsEditMode(false);
       toast.success(
         `${formatNumber(res.totalProcessed, 'bn')} জন শিক্ষার্থীর নম্বর সংরক্ষিত হয়েছে।`
@@ -357,16 +405,135 @@ export function MarksEntryView() {
     }
   };
 
+  const handleDownloadCsvTemplate = () => {
+    if (!activeExamSubject || allStudents.length === 0) return;
+    const rows = allStudents
+      .filter((s) => !(s.isOptionalSubject && !s.isEnrolledOptional))
+      .map((stu) => {
+        const obj: Record<string, string | number> = {
+          roll: stu.roll,
+          studentId: stu.studentId,
+          name: stu.nameBn || stu.name,
+          section: stu.section,
+          isAbsent: stu.mark?.isAbsent ? '1' : '0',
+        };
+        if (activeExamSubject.hasWritten) obj.written = stu.mark?.writtenMarks ?? '';
+        if (activeExamSubject.hasMcq) obj.mcq = stu.mark?.mcqMarks ?? '';
+        if (activeExamSubject.hasPractical) obj.practical = stu.mark?.practicalMarks ?? '';
+        if (activeExamSubject.hasContinuousAssessment) {
+          obj.ca = stu.mark?.continuousAssessmentMarks ?? '';
+        }
+        return obj;
+      });
+    const subSlug = (activeExamSubject.subject?.name || 'subject').replace(/\s+/g, '_');
+    exportToCsv(rows, `marks-template-${subSlug}.csv`);
+    toast.success('নমুনা CSV টেমপ্লেট ডাউনলোড হয়েছে।');
+  };
+
+  const handleImportCsvFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !activeExamSubject) return;
+    try {
+      const text = await file.text();
+      const lines = text
+        .split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter(Boolean);
+      if (lines.length < 2) {
+        toast.error('CSV ফাইলে কোনো শিক্ষার্থীর সারি পাওয়া যায়নি।');
+        return;
+      }
+      const headers = lines[0]
+        .split(',')
+        .map((h) => h.replace(/^"|"$/g, '').trim().toLowerCase());
+      const rollIdx = headers.findIndex((h) => h === 'roll' || h === 'রোল');
+      const sidIdx = headers.findIndex((h) => h === 'studentid' || h === 'student_id' || h === 'id');
+      const secIdx = headers.findIndex((h) => h === 'section' || h === 'শাখা');
+      const absIdx = headers.findIndex((h) => h === 'isabsent' || h === 'absent');
+      const wIdx = headers.findIndex((h) => h === 'written' || h === 'writtenmarks');
+      const mIdx = headers.findIndex((h) => h === 'mcq' || h === 'mcqmarks');
+      const pIdx = headers.findIndex((h) => h === 'practical' || h === 'practicalmarks');
+      const cIdx = headers.findIndex((h) => h === 'ca' || h === 'continuousassessmentmarks');
+
+      if (rollIdx === -1 && sidIdx === -1) {
+        toast.error('CSV ফাইলে অন্তত "roll" অথবা "studentId" কলাম থাকতে হবে।');
+        return;
+      }
+
+      const wMax = activeExamSubject.hasWritten ? activeExamSubject.writtenFullMarks ?? 100 : 0;
+      const mMax = activeExamSubject.hasMcq ? activeExamSubject.mcqFullMarks ?? 50 : 0;
+      const pMax = activeExamSubject.hasPractical ? activeExamSubject.practicalFullMarks ?? 50 : 0;
+      const cMax = activeExamSubject.hasContinuousAssessment
+        ? activeExamSubject.continuousAssessmentFullMarks ?? 50
+        : 0;
+
+      const nextDrafts: Record<string, DraftMarkRow> = { ...drafts };
+      let matched = 0;
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
+        const sidVal = sidIdx !== -1 ? cols[sidIdx] : '';
+        const rollVal = rollIdx !== -1 ? Number(cols[rollIdx]) : NaN;
+        const secVal = secIdx !== -1 ? cols[secIdx] : '';
+
+        const stu = allStudents.find((s) => {
+          if (sidVal && s.studentId.toLowerCase() === sidVal.toLowerCase()) return true;
+          if (!Number.isNaN(rollVal) && s.roll === rollVal) {
+            return secVal ? s.section === secVal : true;
+          }
+          return false;
+        });
+
+        if (!stu || stu.mark?.isLocked) continue;
+        if (stu.isOptionalSubject && !stu.isEnrolledOptional) continue;
+
+        const absRaw = absIdx !== -1 ? cols[absIdx]?.toLowerCase() : '';
+        const isAbsent = absRaw === '1' || absRaw === 'true' || absRaw === 'yes' || absRaw === 'absent';
+        nextDrafts[stu.studentEnrollmentId] = {
+          isAbsent,
+          written: activeExamSubject.hasWritten && wIdx !== -1 ? sanitizeMarkInput(cols[wIdx] ?? '', wMax) : '',
+          mcq: activeExamSubject.hasMcq && mIdx !== -1 ? sanitizeMarkInput(cols[mIdx] ?? '', mMax) : '',
+          practical:
+            activeExamSubject.hasPractical && pIdx !== -1
+              ? sanitizeMarkInput(cols[pIdx] ?? '', pMax)
+              : '',
+          ca:
+            activeExamSubject.hasContinuousAssessment && cIdx !== -1
+              ? sanitizeMarkInput(cols[cIdx] ?? '', cMax)
+              : '',
+        };
+        matched++;
+      }
+
+      if (matched === 0) {
+        toast.error('CSV থেকে কোনো শিক্ষার্থীর তথ্য মেলানো যায়নি।');
+        return;
+      }
+
+      setDrafts(nextDrafts);
+      setIsEditMode(true);
+      setImportModalOpen(false);
+      toast.success(
+        `${formatNumber(matched, 'bn')} জন শিক্ষার্থীর নম্বর ইমপোর্ট হয়েছে। যাচাই করে "নম্বর সংরক্ষণ করুন" ক্লিক করুন।`
+      );
+    } catch {
+      toast.error('CSV ফাইল পড়া যায়নি।');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
   const handleQuickUnlock = async () => {
     if (!activeExam) return;
-    const nextWeek = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    const nextWeekDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
       .toISOString()
       .slice(0, 10);
+    const nextWeekIso = `${nextWeekDate}T23:59:00.000Z`;
     try {
       await updateExam({
         id: activeExam.id,
         isLocked: false,
-        marksEntryDeadline: nextWeek,
+        marksEntryDeadline: nextWeekIso,
       }).unwrap();
       toast.success(
         'পরীক্ষা আনলক এবং সময়সীমা ৭ দিন বাড়ানো হয়েছে। এখন নম্বর এন্ট্রি করতে পারবেন।'
@@ -490,6 +657,16 @@ export function MarksEntryView() {
         subtitleEn="Review, update, and lock examination marks."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {!isLocked && activeExamSubject && allStudents.length > 0 && (
+              <Button
+                variant="outline"
+                onClick={() => setImportModalOpen(true)}
+                className="whitespace-nowrap shrink-0"
+              >
+                <Upload className="w-4 h-4" />
+                {'CSV ইম্পোর্ট'}
+              </Button>
+            )}
             {!isEditMode ? (
               <Button
                 onClick={() => setIsEditMode(true)}
@@ -613,6 +790,25 @@ export function MarksEntryView() {
 
       {/* Compact Selection Toolbar */}
       <Card className="p-4 flex flex-wrap items-end gap-3">
+        {academicYears.length > 1 && (
+          <div className="w-full sm:w-32">
+            <label className="block text-sm text-muted-foreground mb-1">
+              {'শিক্ষাবর্ষ'}
+            </label>
+            <Select
+              value={resolvedYearId}
+              onChange={(e) => requestSwitch('year', e.target.value)}
+              className="h-9 text-sm"
+            >
+              {academicYears.map((y) => (
+                <option key={y.id} value={y.id}>
+                  {y.name}
+                </option>
+              ))}
+            </Select>
+          </div>
+        )}
+
         <div className="w-full sm:w-52">
           <label className="block text-sm text-muted-foreground mb-1">
             {'পরীক্ষা নির্বাচন করুন'}
@@ -640,11 +836,11 @@ export function MarksEntryView() {
           </label>
           <Select
             value={resolvedClassId}
-            disabled={activeClasses.length === 0}
+            disabled={classesForExam.length === 0}
             onChange={(e) => requestSwitch('class', e.target.value)}
             className="h-9 text-sm"
           >
-            {activeClasses.map((cls) => (
+            {classesForExam.map((cls) => (
               <option key={cls.id} value={cls.id}>
                 {cls.nameBn || cls.name}
               </option>
@@ -721,13 +917,16 @@ export function MarksEntryView() {
               <p className="font-semibold text-foreground">
                 {activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
                   ? 'ফলাফল ইতিমধ্যে প্রকাশিত হয়েছে (শুধুমাত্র দেখার মোড)'
-                  : activeExam.isLocked
-                    ? 'পরীক্ষাটি লক করা আছে (শুধুমাত্র দেখার মোড)'
-                    : `শিক্ষকদের নম্বর এন্ট্রির সময়সীমা অতিক্রান্ত হয়েছে (${formatDateShort(activeExam.marksEntryDeadline!, 'bn')}) — অ্যাডমিন এন্ট্রি করতে পারবেন`}
+                  : activeExam.status === ExamStatus.CANCELLED
+                    ? 'পরীক্ষাটি বাতিল করা হয়েছে (শুধুমাত্র দেখার মোড)'
+                    : activeExam.isLocked
+                      ? 'পরীক্ষাটি লক করা আছে (শুধুমাত্র দেখার মোড)'
+                      : `শিক্ষকদের নম্বর এন্ট্রির সময়সীমা অতিক্রান্ত হয়েছে (${formatDateShort(activeExam.marksEntryDeadline!, 'bn')}) — অ্যাডমিন এন্ট্রি করতে পারবেন`}
               </p>
             </div>
           </div>
-          {activeExam.resultStatus !== ResultPublicationStatus.PUBLISHED ? (
+          {activeExam.resultStatus !== ResultPublicationStatus.PUBLISHED &&
+          activeExam.status !== ExamStatus.CANCELLED ? (
             <Button variant="outline" size="sm" onClick={handleQuickUnlock} disabled={unlocking}>
               <Unlock className="w-3.5 h-3.5" />
               {'আনলক ও ৭ দিন সময় বাড়ান'}
@@ -872,8 +1071,11 @@ export function MarksEntryView() {
                 {targetStudents.map((stu) => {
                   const row = getRow(stu);
                   const isDirty = Boolean(drafts[stu.studentEnrollmentId]);
+                  const notOptionalEnrolled = Boolean(
+                    stu.isOptionalSubject && !stu.isEnrolledOptional
+                  );
                   const rowLocked = Boolean(stu.mark?.isLocked);
-                  const rowDisabled = !isEditMode || isLocked || rowLocked;
+                  const rowDisabled = !isEditMode || isLocked || rowLocked || notOptionalEnrolled;
                   const hasEntered =
                     Boolean(stu.mark) ||
                     row.isAbsent ||
@@ -916,7 +1118,12 @@ export function MarksEntryView() {
                         {formatNumber(stu.roll, 'bn')}
                       </td>
                       <td className="px-3 py-2.5 font-medium text-foreground">
-                        {stu.nameBn || stu.name}
+                        <span>{stu.nameBn || stu.name}</span>
+                        {notOptionalEnrolled && (
+                          <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-xs">
+                            {'৪র্থ বিষয় নয়'}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2.5 text-center">
                         <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-foreground border border-border">
@@ -1105,6 +1312,40 @@ export function MarksEntryView() {
         confirmLabel={'পরিবর্তন বাদ দিয়ে এগিয়ে যান'}
         destructive
       />
+
+      <Modal
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+        title={'CSV থেকে নম্বর ইম্পোর্ট করুন'}
+        size="md"
+      >
+        <div className="space-y-4 text-sm">
+          <p className="text-muted-foreground">
+            {'প্রথমে নমুনা CSV ডাউনলোড করে নম্বর বসিয়ে নিন, এরপর ফাইল আপলোড করলে নম্বরগুলো এডিট ড্রাফটে লোড হবে।'}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={handleDownloadCsvTemplate}>
+              <Download className="w-4 h-4" />
+              {'নমুনা CSV ডাউনলোড'}
+            </Button>
+          </div>
+          <div>
+            <label className="block font-medium mb-1">{'CSV ফাইল নির্বাচন করুন'}</label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv,text/csv"
+              onChange={handleImportCsvFile}
+              className="block w-full text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border file:border-border file:bg-surface-muted file:text-foreground file:font-medium hover:file:bg-muted cursor-pointer"
+            />
+          </div>
+          <div className="flex justify-end pt-2 border-t border-border">
+            <Button type="button" variant="outline" onClick={() => setImportModalOpen(false)}>
+              {'বন্ধ করুন'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

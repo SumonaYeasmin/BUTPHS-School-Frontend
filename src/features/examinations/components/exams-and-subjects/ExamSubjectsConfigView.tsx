@@ -10,6 +10,7 @@ import {
   Edit3,
   Link2,
   Lock,
+  Plus,
   Save,
   Trash2,
   X,
@@ -39,10 +40,14 @@ import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitiv
 import { formatNumber } from '@/src/lib/formatters';
 import { cn } from '@/src/lib/utils/cn';
 import { getEnumMeta } from '@/src/lib/constants/enums';
+import { ExamStatus, ExamType, ResultPublicationStatus } from '@/src/types/enums';
 import type { ExamSubject } from '@/src/types/entities';
 
 export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: string }) {
-  const { data: examsData, isLoading: examsLoading } = useGetExamsQuery({ limit: 100 });
+  const { data: examsData, isLoading: examsLoading } = useGetExamsQuery({
+    limit: 200,
+    isDeleted: false,
+  });
   const { data: classesList = [], isLoading: classesLoading } = useGetSchoolClassesQuery();
   const { data: subjectsList = [], isLoading: subjectsLoading } = useGetSubjectsQuery();
   const { data: groupsList = [] } = useGetAcademicGroupsQuery();
@@ -127,7 +132,10 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   };
 
   const activeExams = useMemo(
-    () => (examsData?.items ?? []).filter((e) => !e.isDeleted),
+    () =>
+      (examsData?.items ?? []).filter(
+        (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+      ),
     [examsData]
   );
 
@@ -163,8 +171,13 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   const activeExam = filteredExams.find((e) => e.id === resolvedExamId) ?? null;
 
   const copySourceExams = useMemo(
-    () => activeExams.filter((e) => e.id !== activeExam?.id),
-    [activeExams, activeExam?.id]
+    () =>
+      activeExams.filter(
+        (e) =>
+          e.id !== activeExam?.id &&
+          (!activeExam?.classId || e.classId === activeExam.classId)
+      ),
+    [activeExams, activeExam?.id, activeExam?.classId]
   );
 
   const resolvedCopySourceExamId =
@@ -266,7 +279,20 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     return displayedExamSubjects.filter((es) => {
       const sub = es.subject ?? subjectsList.find((s) => s.id === es.subjectId);
       const name = sub?.nameBn || sub?.name || '';
-      return (
+      const lockOrBlockReason = activeExam
+    ? activeExam.isLocked
+      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
+      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+        : activeExam.status === ExamStatus.COMPLETED
+          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
+          : activeExam.status === ExamStatus.CANCELLED
+            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+            : null
+    : null;
+  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
+
+  return (
         sub?.paperNumber === 1 ||
         sub?.paperNumber === 2 ||
         /১ম\s*পত্র|২য়\s*পত্র|২য়\s*পত্র|1st\s*Paper|2nd\s*Paper/i.test(name)
@@ -306,6 +332,31 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     (form.hasPractical ? Number(form.practicalFullMarks) || 0 : 0) +
     (form.hasContinuousAssessment ? Number(form.continuousAssessmentFullMarks) || 0 : 0);
 
+  const openCreateModal = () => {
+    const firstAvailable = availableSubjects[0];
+    setEditingEs(null);
+    setForm({
+      subjectId: firstAvailable?.id ?? '',
+      groupId: isClassNineTen ? (firstAvailable?.defaultGroupId ?? '') : '',
+      fullMarks: 100,
+      passMarks: 33,
+      hasWritten: true,
+      writtenFullMarks: 70,
+      writtenPassMarks: 23,
+      hasMcq: true,
+      mcqFullMarks: 30,
+      mcqPassMarks: 10,
+      hasPractical: false,
+      practicalFullMarks: 0,
+      practicalPassMarks: 0,
+      hasContinuousAssessment: false,
+      continuousAssessmentFullMarks: 0,
+      continuousAssessmentPassMarks: 0,
+      isOptional: firstAvailable?.defaultIsOptional ?? false,
+    });
+    setModalOpen(true);
+  };
+
   const openEditModal = (es: ExamSubject) => {
     setEditingEs(es);
     setForm({
@@ -341,7 +392,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     }
 
     const commonPayload = {
-      groupId: isClassNineTen && form.groupId ? form.groupId : undefined,
+      groupId: isClassNineTen ? (form.groupId || null) : undefined,
       fullMarks: Number(form.fullMarks),
       passMarks: Number(form.passMarks),
       hasWritten: form.hasWritten,
@@ -489,8 +540,8 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     }
 
     setBulkSaving(true);
-    let savedCount = 0;
-    let failCount = 0;
+    const savedIds: string[] = [];
+    const errorMessages: string[] = [];
 
     for (const es of dirtyItems) {
       const d = bulkDrafts[es.id];
@@ -519,27 +570,47 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             continuousAssessmentPassMarks: cFull > 0 ? Number(d.caPass) || 0 : 0,
           },
         }).unwrap();
-        savedCount += 1;
-      } catch {
-        failCount += 1;
+        savedIds.push(es.id);
+      } catch (err: any) {
+        const msg = err?.data?.message || err?.message;
+        const text = Array.isArray(msg) ? msg.join(', ') : msg;
+        if (text && !errorMessages.includes(text)) {
+          errorMessages.push(text);
+        }
       }
     }
 
     setBulkSaving(false);
-    if (savedCount > 0) {
+    const savedCount = savedIds.length;
+    const failCount = dirtyItems.length - savedCount;
+    if (savedCount > 0 && failCount === 0) {
       toast.success(`${formatNumber(savedCount, 'bn')}টি বিষয়ের নম্বর সংরক্ষিত হয়েছে।`);
       setBulkEditMode(false);
       setBulkDrafts({});
-    }
-    if (failCount > 0 && savedCount === 0) {
-      toast.error('পরিবর্তনগুলো সংরক্ষণ করা সম্ভব হয়নি।');
+    } else if (savedCount > 0 && failCount > 0) {
+      toast.warning(
+        `${formatNumber(savedCount, 'bn')}টি সংরক্ষিত হয়েছে, তবে ${formatNumber(failCount, 'bn')}টি ব্যর্থ হয়েছে${
+          errorMessages[0] ? `: ${errorMessages[0]}` : '।'
+        }`
+      );
+      setBulkDrafts((prev) => {
+        const next = { ...prev };
+        for (const id of savedIds) delete next[id];
+        return next;
+      });
+    } else if (failCount > 0) {
+      toast.error(errorMessages[0] || 'পরিবর্তনগুলো সংরক্ষণ করা সম্ভব হয়নি।');
     }
   };
 
   const handleCopyFromExam = async () => {
     if (!activeExam || copySourceSubjects.length === 0) return;
-    const usedIds = new Set(examSubjects.map((es) => es.subjectId));
-    const toCopy = copySourceSubjects.filter((src) => !usedIds.has(src.subjectId));
+    const usedKeys = new Set(
+      examSubjects.map((es) => `${es.subjectId}::${es.groupId ?? ''}`)
+    );
+    const toCopy = copySourceSubjects.filter(
+      (src) => !usedKeys.has(`${src.subjectId}::${isClassNineTen && src.groupId ? src.groupId : ''}`)
+    );
     if (toCopy.length === 0) {
       toast.info('উৎস পরীক্ষার সব বিষয় ইতিমধ্যেই এই পরীক্ষায় আছে।');
       setCopyModalOpen(false);
@@ -548,6 +619,8 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
 
     setCopying(true);
     let copied = 0;
+    let failed = 0;
+    let lastError = '';
     for (const src of toCopy) {
       try {
         await createExamSubject({
@@ -577,16 +650,24 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
           },
         }).unwrap();
         copied += 1;
-      } catch {
-        // skip individual conflict
+      } catch (err: any) {
+        failed += 1;
+        const msg = err?.data?.message || err?.message;
+        if (!lastError && msg) {
+          lastError = Array.isArray(msg) ? msg.join(', ') : String(msg);
+        }
       }
     }
     setCopying(false);
     setCopyModalOpen(false);
-    if (copied > 0) {
+    if (copied > 0 && failed === 0) {
       toast.success(`${formatNumber(copied, 'bn')}টি বিষয় ও নম্বর বণ্টন কপি করা হয়েছে।`);
+    } else if (copied > 0 && failed > 0) {
+      toast.warning(
+        `${formatNumber(copied, 'bn')}টি কপি হয়েছে, ${formatNumber(failed, 'bn')}টি ব্যর্থ হয়েছে${lastError ? `: ${lastError}` : '।'}`
+      );
     } else {
-      toast.error('বিষয়গুলো কপি করা সম্ভব হয়নি।');
+      toast.error(lastError || 'বিষয়গুলো কপি করা সম্ভব হয়নি।');
     }
   };
 
@@ -597,7 +678,20 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   ) => {
     const d = bulkDrafts[esId];
     if (!d) return null;
-    return (
+    const lockOrBlockReason = activeExam
+    ? activeExam.isLocked
+      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
+      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+        : activeExam.status === ExamStatus.COMPLETED
+          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
+          : activeExam.status === ExamStatus.CANCELLED
+            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+            : null
+    : null;
+  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
+
+  return (
       <div className="flex items-center gap-1 min-w-[96px]">
         <input
           type="text"
@@ -619,6 +713,19 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
       </div>
     );
   };
+
+  const lockOrBlockReason = activeExam
+    ? activeExam.isLocked
+      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
+      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+        : activeExam.status === ExamStatus.COMPLETED
+          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
+          : activeExam.status === ExamStatus.CANCELLED
+            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+            : null
+    : null;
+  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
 
   return (
     <div className="space-y-6">
@@ -764,8 +871,18 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             )}
           </div>
 
-          {activeExam && !activeExam.isLocked && (
+          {activeExam && !isExamLockedOrImmutable && (
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={openCreateModal}
+                disabled={availableSubjects.length === 0 || bulkEditMode}
+                className="h-9 text-sm whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                {'বিষয় যুক্ত করুন'}
+              </Button>
               <Button
                 size="sm"
                 variant="outline"
@@ -781,12 +898,10 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
         </Card>
       </div>
 
-      {activeExam?.isLocked && (
+      {lockOrBlockReason && (
         <div className="p-3.5 rounded-[var(--radius)] border border-warning/40 bg-warning/10 flex items-center gap-2.5 text-sm">
           <Lock className="w-4 h-4 text-warning shrink-0" />
-          <span>
-            {'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'}
-          </span>
+          <span>{lockOrBlockReason}</span>
         </div>
       )}
 
@@ -814,7 +929,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
         pageSize={20}
         searchPlaceholder={'বিষয় বা কোড খুঁজুন...'}
         toolbarExtra={
-          activeExam && !activeExam.isLocked && displayedExamSubjects.length > 0 ? (
+          activeExam && !isExamLockedOrImmutable && displayedExamSubjects.length > 0 ? (
             <div className="flex items-center gap-2">
               {bulkEditMode ? (
                 <>
@@ -984,7 +1099,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={activeExam?.isLocked}
+                  disabled={isExamLockedOrImmutable}
                   onClick={() => openEditModal(row.original.es)}
                   aria-label={'সম্পাদনা'}
                 >
@@ -993,7 +1108,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={activeExam?.isLocked}
+                  disabled={isExamLockedOrImmutable}
                   onClick={() => setDeleteTarget(row.original.es)}
                   aria-label={'মুছে ফেলুন'}
                 >
@@ -1005,7 +1120,20 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
         ]}
         renderMobileCard={(row) => {
           const { es, subjectName, subjectCode, groupLabel } = row;
-          return (
+          const lockOrBlockReason = activeExam
+    ? activeExam.isLocked
+      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
+      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+        : activeExam.status === ExamStatus.COMPLETED
+          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
+          : activeExam.status === ExamStatus.CANCELLED
+            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+            : null
+    : null;
+  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
+
+  return (
             <div className="space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div>
@@ -1051,7 +1179,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 <Button
                   variant="outline"
                   size="sm"
-                  disabled={activeExam?.isLocked}
+                  disabled={isExamLockedOrImmutable}
                   onClick={() => openEditModal(es)}
                 >
                   <Edit3 className="w-3.5 h-3.5" />
@@ -1060,7 +1188,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 <Button
                   variant="ghost"
                   size="sm"
-                  disabled={activeExam?.isLocked}
+                  disabled={isExamLockedOrImmutable}
                   onClick={() => setDeleteTarget(es)}
                 >
                   <Trash2 className="w-3.5 h-3.5 text-destructive" />
@@ -1139,7 +1267,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                   setForm({
                     ...form,
                     fullMarks: full,
-                    passMarks: full === '' ? '' : Math.ceil(full * 0.33),
+                    passMarks: full === '' ? '' : Math.round(full * 0.33),
                   });
                 }}
               />
@@ -1167,7 +1295,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 full: form.writtenFullMarks,
                 pass: form.writtenPassMarks,
                 toggle: (v: boolean) => setForm({ ...form, hasWritten: v, writtenFullMarks: v ? form.writtenFullMarks || 70 : 0, writtenPassMarks: v ? form.writtenPassMarks || 23 : 0 }),
-                setFull: (v: number | '') => setForm({ ...form, writtenFullMarks: v, writtenPassMarks: v === '' ? '' : Math.ceil(v * 0.33) }),
+                setFull: (v: number | '') => setForm({ ...form, writtenFullMarks: v, writtenPassMarks: v === '' ? '' : Math.round(v * 0.33) }),
                 setPass: (v: number | '') => setForm({ ...form, writtenPassMarks: v }),
               },
               {
@@ -1177,7 +1305,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 full: form.mcqFullMarks,
                 pass: form.mcqPassMarks,
                 toggle: (v: boolean) => setForm({ ...form, hasMcq: v, mcqFullMarks: v ? form.mcqFullMarks || 30 : 0, mcqPassMarks: v ? form.mcqPassMarks || 10 : 0 }),
-                setFull: (v: number | '') => setForm({ ...form, mcqFullMarks: v, mcqPassMarks: v === '' ? '' : Math.ceil(v * 0.33) }),
+                setFull: (v: number | '') => setForm({ ...form, mcqFullMarks: v, mcqPassMarks: v === '' ? '' : Math.round(v * 0.33) }),
                 setPass: (v: number | '') => setForm({ ...form, mcqPassMarks: v }),
               },
               {
@@ -1187,7 +1315,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 full: form.practicalFullMarks,
                 pass: form.practicalPassMarks,
                 toggle: (v: boolean) => setForm({ ...form, hasPractical: v, practicalFullMarks: v ? form.practicalFullMarks || 25 : 0, practicalPassMarks: v ? form.practicalPassMarks || 8 : 0 }),
-                setFull: (v: number | '') => setForm({ ...form, practicalFullMarks: v, practicalPassMarks: v === '' ? '' : Math.ceil(v * 0.33) }),
+                setFull: (v: number | '') => setForm({ ...form, practicalFullMarks: v, practicalPassMarks: v === '' ? '' : Math.round(v * 0.33) }),
                 setPass: (v: number | '') => setForm({ ...form, practicalPassMarks: v }),
               },
               {
@@ -1197,7 +1325,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                 full: form.continuousAssessmentFullMarks,
                 pass: form.continuousAssessmentPassMarks,
                 toggle: (v: boolean) => setForm({ ...form, hasContinuousAssessment: v, continuousAssessmentFullMarks: v ? form.continuousAssessmentFullMarks || 20 : 0, continuousAssessmentPassMarks: v ? form.continuousAssessmentPassMarks || 7 : 0 }),
-                setFull: (v: number | '') => setForm({ ...form, continuousAssessmentFullMarks: v, continuousAssessmentPassMarks: v === '' ? '' : Math.ceil(v * 0.33) }),
+                setFull: (v: number | '') => setForm({ ...form, continuousAssessmentFullMarks: v, continuousAssessmentPassMarks: v === '' ? '' : Math.round(v * 0.33) }),
                 setPass: (v: number | '') => setForm({ ...form, continuousAssessmentPassMarks: v }),
               },
             ].map((comp) => (
@@ -1271,7 +1399,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDeleteConfirm}
         title={'বিষয় অপসারণ নিশ্চিত করুন'}
-        description={'এই বিষয়টি পরীক্ষা থেকে সরিয়ে ফেললে সংশ্লিষ্ট নম্বর ও রুটিনও মুছে যাবে। আপনি কি নিশ্চিত?'}
+        description={'এই বিষয়টি পরীক্ষা থেকে সরিয়ে ফেলতে চান? আগে থেকে নম্বর এন্ট্রি বা রুটিন যুক্ত থাকলে সিস্টেম এটি মুছতে দেবে না।'}
         confirmLabel={'অপসারণ করুন'}
         destructive
       />
@@ -1293,7 +1421,20 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             >
               {copySourceExams.map((ex) => {
                 const cls = classesList.find((c) => c.id === ex.classId);
-                return (
+                const lockOrBlockReason = activeExam
+    ? activeExam.isLocked
+      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
+      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+        : activeExam.status === ExamStatus.COMPLETED
+          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
+          : activeExam.status === ExamStatus.CANCELLED
+            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
+            : null
+    : null;
+  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
+
+  return (
                   <option key={ex.id} value={ex.id}>
                     {ex.name} {cls ? `(${cls.nameBn || cls.name})` : ''}
                   </option>

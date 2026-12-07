@@ -159,6 +159,7 @@ export interface TeacherWeeklyRoutineClass {
   class: {
     id: string;
     name: string;
+    nameBn?: string | null;
     numericValue: number;
   };
   section: {
@@ -168,10 +169,12 @@ export interface TeacherWeeklyRoutineClass {
   group: {
     id: string;
     name: string;
+    nameBn?: string | null;
   } | null;
   subject: {
     id: string;
     name: string;
+    nameBn?: string | null;
     code?: string | null;
   } | null;
   room: string | null;

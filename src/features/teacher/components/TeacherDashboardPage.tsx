@@ -15,6 +15,7 @@ import {
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetClassTeachersQuery,
+  useGetCurrentAcademicYearQuery,
   useGetMyTeacherAssignmentsQuery,
   useGetSchoolClassesQuery,
   useGetTeacherWeeklyRoutineQuery,
@@ -33,9 +34,10 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Card } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
-import { WeekDay } from '@/src/types/enums';
+import { ExamType, WeekDay } from '@/src/types/enums';
 
 const SCHOOL_DAYS_ORDER: WeekDay[] = [
+  WeekDay.SATURDAY,
   WeekDay.SUNDAY,
   WeekDay.MONDAY,
   WeekDay.TUESDAY,
@@ -59,18 +61,27 @@ function getTodayWeekDay(): WeekDay {
 export function TeacherDashboardPage() {
   const auth = useAppSelector((s) => s.auth);
   const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
-  const { data: myAssignments = [], isLoading: loadingAssignments } =
-    useGetMyTeacherAssignmentsQuery();
+  const { data: currentAcademicYear } = useGetCurrentAcademicYearQuery();
+  const {
+    data: myAssignments = [],
+    isLoading: loadingAssignments,
+    isError: errorAssignments,
+  } = useGetMyTeacherAssignmentsQuery();
   const { data: allClasses = [], isLoading: loadingClasses } = useGetSchoolClassesQuery();
-  const { data: classTeachers = [] } = useGetClassTeachersQuery();
+  const { data: classTeachers = [] } = useGetClassTeachersQuery(
+    currentAcademicYear?.id ? { academicYearId: currentAcademicYear.id } : undefined
+  );
   const { data: enrollmentsList = [] } = useGetEnrollmentsQuery();
-  const { data: examsData } = useGetExamsQuery({ limit: 100 });
+  const { data: examsData } = useGetExamsQuery({
+    academicYearId: currentAcademicYear?.id,
+    limit: 100,
+  });
   const { data: noticesData } = useGetPortalNoticesQuery({ page: 1, limit: 5 });
 
   const staffId = meData?.staff?.id || auth.user?.staffId || myAssignments[0]?.staffId || '';
 
   const { data: routineData } = useGetTeacherWeeklyRoutineQuery(
-    { staffId },
+    { staffId, academicYearId: currentAcademicYear?.id },
     { skip: !staffId }
   );
 
@@ -83,19 +94,40 @@ export function TeacherDashboardPage() {
   }, [allClasses]);
 
   const activeAssignments = useMemo(
-    () => myAssignments.filter((a) => a.isActive),
-    [myAssignments]
+    () =>
+      myAssignments.filter(
+        (a) =>
+          a.isActive &&
+          (!currentAcademicYear?.id || a.academicYearId === currentAcademicYear.id)
+      ),
+    [myAssignments, currentAcademicYear?.id]
   );
 
-  const mySectionIds = useMemo(
-    () => Array.from(new Set(activeAssignments.map((a) => a.sectionId).filter(Boolean))),
-    [activeAssignments]
+  const myClassTeacherLinks = useMemo(
+    () =>
+      classTeachers.filter(
+        (ct) =>
+          ct.staffId === staffId &&
+          (!currentAcademicYear?.id || ct.academicYearId === currentAcademicYear.id)
+      ),
+    [classTeachers, staffId, currentAcademicYear?.id]
   );
 
-  const myClassIds = useMemo(
-    () => Array.from(new Set(activeAssignments.map((a) => a.classId).filter(Boolean))),
-    [activeAssignments]
-  );
+  const mySectionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const a of activeAssignments) if (a.sectionId) ids.add(a.sectionId);
+    for (const ct of myClassTeacherLinks) if (ct.sectionId) ids.add(ct.sectionId);
+    return Array.from(ids);
+  }, [activeAssignments, myClassTeacherLinks]);
+
+  const myClassIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const a of activeAssignments) if (a.classId) ids.add(a.classId);
+    for (const ct of myClassTeacherLinks) {
+      if (ct.section?.classId) ids.add(ct.section.classId);
+    }
+    return Array.from(ids);
+  }, [activeAssignments, myClassTeacherLinks]);
 
   const myEnrollments = useMemo(() => {
     return enrollmentsList.filter((e) => mySectionIds.includes(e.sectionId));
@@ -108,11 +140,6 @@ export function TeacherDashboardPage() {
     }
     return map;
   }, [enrollmentsList]);
-
-  const myClassTeacherLinks = useMemo(
-    () => classTeachers.filter((ct) => ct.staffId === staffId),
-    [classTeachers, staffId]
-  );
 
   const weeklySchedule = routineData?.weeklySchedule ?? [];
 
@@ -139,7 +166,10 @@ export function TeacherDashboardPage() {
   const myExams = useMemo(
     () =>
       (examsData?.items ?? []).filter(
-        (e) => !e.isDeleted && myClassIds.includes(e.classId)
+        (e) =>
+          !e.isDeleted &&
+          e.examType !== ExamType.CONSOLIDATED &&
+          myClassIds.includes(e.classId)
       ),
     [examsData, myClassIds]
   );
@@ -153,6 +183,15 @@ export function TeacherDashboardPage() {
 
   if (loadingMe || loadingAssignments || loadingClasses) {
     return <LoadingSkeleton rows={6} />;
+  }
+
+  if (errorAssignments) {
+    return (
+      <EmptyState
+        title={'ড্যাশবোর্ডের তথ্য লোড করা যায়নি'}
+        description={'সার্ভার থেকে আপনার দায়িত্বের তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।'}
+      />
+    );
   }
 
   const teacherName = meData?.name || auth.user?.name || routineData?.teacher?.name || 'শিক্ষক';
@@ -249,7 +288,8 @@ export function TeacherDashboardPage() {
                   <div key={r.routineId} className="py-3 flex items-center justify-between gap-4">
                     <div className="min-w-0 flex-1">
                       <p className="text-base lg:text-lg font-semibold">
-                        {r.subject?.name || 'বিষয়'}
+                        {r.subject?.nameBn || r.subject?.name || 'বিষয়'}
+                        {r.group ? ` (${r.group.nameBn || r.group.name})` : ''}
                       </p>
                       <div className="text-sm lg:text-base text-muted-foreground flex flex-wrap items-center justify-between gap-2 mt-1">
                         <div className="inline-flex items-center gap-2">

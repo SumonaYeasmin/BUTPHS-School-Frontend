@@ -37,7 +37,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
     refetch: refetchExams,
   } = useGetExamsQuery({
     classId: classFilter !== 'ALL' ? classFilter : undefined,
-    status: statusFilter !== 'ALL' ? statusFilter : undefined,
+    limit: 200,
   });
 
   const { data: classesData, isLoading: classesLoading } = useGetSchoolClassesQuery();
@@ -69,7 +69,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
     allowCombinedPass: true,
   });
 
-  const activeYearObj = academicYearsList.find((y) => y.isActive) ?? academicYearsList[0];
+  const activeYearObj = academicYearsList.find((y) => y.isActive);
 
   useEffect(() => {
     if (createOpen && !editingExam) {
@@ -199,7 +199,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
           endDate: resolvedEndDate,
           marksEntryDeadline: deadlineIso,
           allowCombinedPass: form.allowCombinedPass,
-          autoAttachSubjects: true,
+          autoAttachSubjects: form.examType !== ExamType.CONSOLIDATED,
         });
 
         if (!validation.success) {
@@ -230,7 +230,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
           endDate: resolvedEndDate,
           marksEntryDeadline: deadlineIso,
           allowCombinedPass: form.allowCombinedPass,
-          autoAttachSubjects: true,
+          autoAttachSubjects: form.examType !== ExamType.CONSOLIDATED,
         }).unwrap();
 
         toast.success('নতুন পরীক্ষা তৈরি হয়েছে এবং শ্রেণির এনসিটিবি বিষয়সমূহ স্বয়ংক্রিয়ভাবে যুক্ত হয়েছে।');

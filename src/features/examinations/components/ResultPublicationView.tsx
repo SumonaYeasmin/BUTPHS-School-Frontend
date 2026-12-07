@@ -21,6 +21,7 @@ import {
   useUpdateExamMutation,
   useWithholdExamResultsMutation,
 } from '@/src/features/examinations/api/examinations.api';
+import { useGetAcademicYearsQuery } from '@/src/services/academic';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetEnrollmentsQuery } from '@/src/features/students/api/students.api';
 import {
@@ -31,7 +32,7 @@ import {
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
-import { ResultPublicationStatus } from '@/src/types/enums';
+import { ExamType, ResultPublicationStatus } from '@/src/types/enums';
 
 function getErrorMessage(err: unknown, fallback: string) {
   if (err && typeof err === 'object') {
@@ -46,9 +47,10 @@ function getErrorMessage(err: unknown, fallback: string) {
 
 export function ResultPublicationView() {
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
-    limit: 100,
+    limit: 200,
     isDeleted: false,
   });
+  const { data: academicYears = [] } = useGetAcademicYearsQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
 
   const [updateExam, { isLoading: updatingExam }] = useUpdateExamMutation();
@@ -56,6 +58,7 @@ export function ResultPublicationView() {
   const [publishResults, { isLoading: publishing }] = usePublishExamResultsMutation();
   const [withholdResults, { isLoading: withholding }] = useWithholdExamResultsMutation();
 
+  const [selectedYearId, setSelectedYearId] = useState('');
   const [selectedExamName, setSelectedExamName] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -73,13 +76,31 @@ export function ResultPublicationView() {
     [allClasses]
   );
 
-  const activeExams = useMemo(() => {
-    const items = [...(examsRes?.items ?? [])];
+  const nonConsolidatedExams = useMemo(() => {
+    const items = (examsRes?.items ?? []).filter(
+      (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
+    );
     return items.sort(
       (a, b) =>
         (a.schoolClass?.numericValue ?? 99) - (b.schoolClass?.numericValue ?? 99)
     );
   }, [examsRes?.items]);
+
+  const activeYear = academicYears.find((y) => y.isActive);
+  const resolvedYearId =
+    selectedYearId &&
+    (academicYears.some((y) => y.id === selectedYearId) ||
+      nonConsolidatedExams.some((e) => e.academicYearId === selectedYearId))
+      ? selectedYearId
+      : activeYear?.id ?? nonConsolidatedExams[0]?.academicYearId ?? '';
+
+  const activeExams = useMemo(
+    () =>
+      resolvedYearId
+        ? nonConsolidatedExams.filter((e) => e.academicYearId === resolvedYearId)
+        : nonConsolidatedExams,
+    [nonConsolidatedExams, resolvedYearId]
+  );
 
   const examNames = useMemo(
     () => Array.from(new Set(activeExams.map((e) => e.name))),
@@ -91,10 +112,18 @@ export function ResultPublicationView() {
       ? selectedExamName
       : examNames[0] ?? '';
 
+  const classesForExam = useMemo(() => {
+    const classIdsWithExam = new Set(
+      activeExams.filter((e) => e.name === resolvedExamName).map((e) => e.classId)
+    );
+    const matched = activeClasses.filter((c) => classIdsWithExam.has(c.id));
+    return matched.length > 0 ? matched : activeClasses;
+  }, [activeExams, resolvedExamName, activeClasses]);
+
   const resolvedClassId =
-    selectedClassId && activeClasses.some((c) => c.id === selectedClassId)
+    selectedClassId && classesForExam.some((c) => c.id === selectedClassId)
       ? selectedClassId
-      : activeClasses[0]?.id ?? '';
+      : classesForExam[0]?.id ?? '';
 
   const activeExam =
     activeExams.find(
@@ -164,21 +193,24 @@ export function ResultPublicationView() {
 
   // Grade Distribution across processed students
   const gradeDistribution = useMemo(() => {
-    const order = ['A+', 'A', 'A-', 'B', 'C', 'D', 'F'];
+    const order = ['A+', 'A', 'A-', 'B', 'C', 'D', 'F', 'INC'];
     const map = new Map<string, number>();
     order.forEach((g) => map.set(g, 0));
     tabulationRows.forEach((r) => {
       const lg = r.letterGrade || 'F';
       map.set(lg, (map.get(lg) ?? 0) + 1);
     });
-    return order.map((grade) => ({
-      grade,
-      count: map.get(grade) ?? 0,
-      pct:
-        tabulationRows.length > 0
-          ? Math.round(((map.get(grade) ?? 0) / tabulationRows.length) * 100)
-          : 0,
-    }));
+    return order
+      .filter((grade) => grade !== 'INC' || (map.get(grade) ?? 0) > 0)
+      .map((grade) => ({
+        grade,
+        label: grade === 'INC' ? 'INC (অসম্পূর্ণ)' : grade,
+        count: map.get(grade) ?? 0,
+        pct:
+          tabulationRows.length > 0
+            ? Math.round(((map.get(grade) ?? 0) / tabulationRows.length) * 100)
+            : 0,
+      }));
   }, [tabulationRows]);
 
   const busy = updatingExam || processing || publishing || withholding;
@@ -216,7 +248,7 @@ export function ResultPublicationView() {
       await updateExam({
         id: activeExam.id,
         isLocked: false,
-        marksEntryDeadline: newDeadline || undefined,
+        marksEntryDeadline: newDeadline ? `${newDeadline}T23:59:00.000Z` : undefined,
       }).unwrap();
       toast.success(
         'পরীক্ষা আনলক ও নম্বর এন্ট্রির সময়সীমা হালনাগাদ হয়েছে।'
@@ -298,6 +330,29 @@ export function ResultPublicationView() {
       {/* Exam & Class Selector */}
       <Card className="p-4 flex flex-wrap items-end justify-between gap-4">
         <div className="flex flex-wrap items-end gap-3">
+          {academicYears.length > 1 && (
+            <div className="w-full sm:w-32">
+              <label className="block text-sm text-muted-foreground mb-1">
+                {'শিক্ষাবর্ষ'}
+              </label>
+              <Select
+                value={resolvedYearId}
+                onChange={(e) => {
+                  setSelectedYearId(e.target.value);
+                  setSelectedExamName('');
+                  setSelectedClassId('');
+                }}
+                className="h-9 text-sm"
+              >
+                {academicYears.map((y) => (
+                  <option key={y.id} value={y.id}>
+                    {y.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
+
           <div className="w-full sm:w-56">
             <label className="block text-sm text-muted-foreground mb-1">
               {'পরীক্ষা নির্বাচন করুন'}
@@ -325,11 +380,11 @@ export function ResultPublicationView() {
             </label>
             <Select
               value={resolvedClassId}
-              disabled={activeClasses.length === 0}
+              disabled={classesForExam.length === 0}
               onChange={(e) => setSelectedClassId(e.target.value)}
               className="h-9 text-sm"
             >
-              {activeClasses.map((cls) => (
+              {classesForExam.map((cls) => (
                 <option key={cls.id} value={cls.id}>
                   {cls.nameBn || cls.name}
                 </option>
@@ -465,11 +520,17 @@ export function ResultPublicationView() {
                 <Button
                   size="sm"
                   className="flex-1"
-                  disabled={busy || tabulationRows.length === 0}
+                  disabled={
+                    busy ||
+                    tabulationRows.length === 0 ||
+                    activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+                  }
                   onClick={() => setPublishModalOpen(true)}
                 >
                   <Send className="w-3.5 h-3.5" />
-                  {'প্রকাশ করুন'}
+                  {activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
+                    ? 'প্রকাশিত'
+                    : 'প্রকাশ করুন'}
                 </Button>
                 {activeExam.resultStatus === ResultPublicationStatus.PUBLISHED && (
                   <Button
@@ -557,10 +618,14 @@ export function ResultPublicationView() {
                       <div className="flex items-center justify-between text-sm">
                         <span
                           className={`font-bold ${
-                            g.grade === 'F' ? 'text-destructive' : 'text-foreground'
+                            g.grade === 'F'
+                              ? 'text-destructive'
+                              : g.grade === 'INC'
+                                ? 'text-warning'
+                                : 'text-foreground'
                           }`}
                         >
-                          {g.grade}
+                          {g.label}
                         </span>
                         <span className="text-muted-foreground">
                           {formatNumber(g.count, 'bn')} ({formatNumber(g.pct, 'bn')}%)
@@ -569,7 +634,11 @@ export function ResultPublicationView() {
                       <div className="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
                         <div
                           className={`h-full rounded-full ${
-                            g.grade === 'F' ? 'bg-destructive' : 'bg-primary'
+                            g.grade === 'F'
+                              ? 'bg-destructive'
+                              : g.grade === 'INC'
+                                ? 'bg-warning'
+                                : 'bg-primary'
                           }`}
                           style={{ width: `${g.pct}%` }}
                         />

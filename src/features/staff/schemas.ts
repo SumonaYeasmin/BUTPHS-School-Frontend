@@ -117,7 +117,7 @@ export const staffCreateSchema = z.object({
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
-  departmentId: z.string().optional().default(''),
+  departmentId: z.string().trim().min(1, 'বিভাগ নির্বাচন করুন'),
   staffStructureId: z.string().optional().default(''),
   displayOrder: z
     .string()
@@ -227,7 +227,7 @@ export const staffEditSchema = z.object({
   staffType: z.nativeEnum(StaffType, {
     message: 'ধরন নির্বাচন করুন',
   }),
-  departmentId: z.string().optional().default(''),
+  departmentId: z.string().trim().min(1, 'বিভাগ নির্বাচন করুন'),
   staffStructureId: z.string().optional().default(''),
   displayOrder: z
     .string()
