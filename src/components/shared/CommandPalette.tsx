@@ -26,6 +26,7 @@ const COMMANDS: CommandItem[] = [
   { labelBn: 'নম্বর এন্ট্রি শিট', labelEn: 'Exam Marks Entry', groupBn: 'অ্যাডমিন', groupEn: 'Admin', to: '/admin/examinations/marks-entry' },
   { labelBn: 'ফলাফল প্রক্রিয়াকরণ ও প্রকাশনা', labelEn: 'Result Processing & Publication', groupBn: 'অ্যাডমিন', groupEn: 'Admin', to: '/admin/results/publication' },
   { labelBn: 'ক্লাস রুটিন বিল্ডার', labelEn: 'Class Routine Builder', groupBn: 'অ্যাডমিন', groupEn: 'Admin', to: '/admin/academic/class-routines' },
+  { labelBn: 'পিরিয়ড ও কর্মদিবস', labelEn: 'Periods & Working Days', groupBn: 'অ্যাডমিন', groupEn: 'Admin', to: '/admin/academic/school-schedule' },
   { labelBn: 'শিক্ষক পোর্টাল', labelEn: 'Teacher Portal', groupBn: 'পোর্টাল', groupEn: 'Portals', to: '/teacher/dashboard' },
   { labelBn: 'অভিভাবক পোর্টাল', labelEn: 'Parent Portal', groupBn: 'পোর্টাল', groupEn: 'Portals', to: '/parent/dashboard' },
   { labelBn: 'অ্যাডমিন নোটিফিকেশন কেন্দ্র', labelEn: 'Admin Notifications', groupBn: 'নোটিফিকেশন', groupEn: 'Notifications', to: '/admin/notifications' },

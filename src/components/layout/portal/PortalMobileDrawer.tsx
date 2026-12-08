@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { X, LogOut, ChevronDown } from 'lucide-react';
 import { SchoolEmblem } from '@/src/components/shared/Feedback';
+import { usePortalSchoolIdentity } from '@/src/features/institution/hooks/useSchoolProfile';
 import { Button } from '@/src/components/ui/primitives';
 import { studentChildActive, type NavGroup } from './portal-nav.data';
 import { cn } from '@/src/lib/utils/cn';
@@ -27,6 +28,8 @@ export function PortalMobileDrawer({
   onToggleMenu,
   onLogout,
 }: PortalMobileDrawerProps) {
+  // School name / logo from the live institution profile.
+  const school = usePortalSchoolIdentity();
   if (!isOpen) return null;
 
   return (
@@ -47,9 +50,9 @@ export function PortalMobileDrawer({
         {/* Drawer Header */}
         <div className="h-16 px-4 flex items-center justify-between gap-2 border-b border-white/10 shrink-0 relative z-10">
           <Link href="/" onClick={onClose} className="flex items-center gap-2 min-w-0 flex-1">
-            <SchoolEmblem size={28} className="shrink-0" />
+            <SchoolEmblem size={28} className="shrink-0" src={school.logo} />
             <span className="text-sm font-bold text-white truncate">
-              {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+              {school.name}
             </span>
           </Link>
           <button

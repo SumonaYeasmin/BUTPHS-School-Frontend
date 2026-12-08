@@ -4,11 +4,16 @@ import React from 'react';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { formatDateLong, formatDateShort, formatNumber, formatTime, formatYear } from '@/src/lib/formatters';
 import type { GradeRange, SchoolProfile } from '@/src/types/entities';
+import { IMMUTABLE_BRANDING } from '@/src/config/school';
+import { publicLayoutIdentity } from '@/src/config/public-layout';
+
+const PUBLIC_LAYOUT_EIIN = publicLayoutIdentity.eiin ?? '';
 
 /**
- * Ensures institutional print stationery always reflects Bijhari Upashi Tara
- * Prasanna High School (EIIN: 113585, Est. 1898) even if the shared backend
- * database holds another school's profile row.
+ * School identity for print stationery, read from the live institution profile
+ * (`GET /institution/profile`). Each field falls back to the bundled branding
+ * (`IMMUTABLE_BRANDING`) only when the profile has no value (e.g. while the
+ * profile request is still loading) — the database value always wins.
  */
 export function resolvePrintSchoolIdentity(school: SchoolProfile): {
   name: string;
@@ -17,24 +22,18 @@ export function resolvePrintSchoolIdentity(school: SchoolProfile): {
   eiin: string;
   establishedYear: number;
   motto: string;
+  logo: string;
   schoolCode?: string | null;
   phone?: string | null;
 } {
-  const isButphs = school.eiin === '113585';
-  const rawEst = isButphs ? school.establishedYear : undefined;
   return {
-    name: isButphs && school.name ? school.name : 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-    nameEn:
-      isButphs && school.nameEn
-        ? school.nameEn
-        : 'Bijhari Upashi Tara Prasanna High School',
-    address:
-      isButphs && school.address
-        ? school.address
-        : 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর।',
-    eiin: isButphs && school.eiin ? school.eiin : '113585',
-    establishedYear: rawEst && rawEst !== 1965 ? rawEst : 1898,
-    motto: isButphs && school.motto ? school.motto : 'শিক্ষাই আলো, জ্ঞানই শক্তি',
+    name: school.name?.trim() || IMMUTABLE_BRANDING.nameBn,
+    nameEn: school.nameEn?.trim() || IMMUTABLE_BRANDING.nameEn,
+    address: school.address?.trim() || 'ডাকঘর: উপসী, উপজেলা: নড়িয়া, জেলা: শরীয়তপুর।',
+    eiin: school.eiin?.trim() || PUBLIC_LAYOUT_EIIN,
+    establishedYear: school.establishedYear || Number(IMMUTABLE_BRANDING.established),
+    motto: school.motto?.trim() || 'শিক্ষাই আলো, জ্ঞানই শক্তি',
+    logo: school.logo?.trim() || SCHOOL_LOGO_SRC,
     schoolCode: school.schoolCode,
     phone: school.phone,
   };
@@ -129,7 +128,7 @@ export function FormalExamDocumentShell({
             className="pointer-events-none select-none absolute inset-0 flex items-center justify-center"
           >
             <img
-              src={SCHOOL_LOGO_SRC}
+              src={resolvedSchool.logo}
               alt=""
               className={`${
                 isLandscape ? 'w-[280px] h-[280px]' : 'w-[300px] sm:w-[340px] h-[300px] sm:h-[340px]'
@@ -141,7 +140,7 @@ export function FormalExamDocumentShell({
             {/* Institutional Letterhead */}
             <header className="text-center border-b-[3px] border-double border-[#102A78] pb-3 mb-3.5 print:pb-2.5 print:mb-3">
               <div className="flex flex-col sm:flex-row print:flex-row items-center justify-center gap-3">
-                <SchoolEmblem size={compact ? 52 : 58} />
+                <SchoolEmblem size={compact ? 52 : 58} src={resolvedSchool.logo} />
                 <div className="text-center sm:text-left print:text-left">
                   <h1 className="text-xl sm:text-2xl print:text-[20px] font-bold tracking-tight text-[#102A78] leading-snug">
                     {resolvedSchool.name}

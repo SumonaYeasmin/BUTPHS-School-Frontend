@@ -34,19 +34,12 @@ import { Button, Card } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { EnrollmentStatus, WeekDay } from '@/src/types/enums';
+import { useSchoolSchedule } from '@/src/features/institution/hooks/useSchoolSchedule';
 
 const REALTIME_QUERY_OPTIONS = {
   refetchOnMountOrArgChange: true,
   pollingInterval: 30_000,
 } as const;
-
-const SCHOOL_DAYS_ORDER: WeekDay[] = [
-  WeekDay.SUNDAY,
-  WeekDay.MONDAY,
-  WeekDay.TUESDAY,
-  WeekDay.WEDNESDAY,
-  WeekDay.THURSDAY,
-];
 
 function getTodayWeekDay(): WeekDay {
   const map: WeekDay[] = [
@@ -100,6 +93,15 @@ export function TeacherDashboardPage() {
     );
 
   const todayDay = getTodayWeekDay();
+  // Working days come from the admin-managed school schedule (/admin/academic/school-schedule).
+  const { schoolDays } = useSchoolSchedule();
+  const chartDays = useMemo(() => {
+    // Keep any legacy slot that sits on a day which is now a weekly holiday visible.
+    const extra = (routineData?.weeklySchedule ?? [])
+      .filter((d) => !schoolDays.includes(d.day as WeekDay) && (d.classes?.length ?? 0) > 0)
+      .map((d) => d.day as WeekDay);
+    return [...schoolDays, ...extra];
+  }, [schoolDays, routineData?.weeklySchedule]);
 
   const classMap = useMemo(() => {
     const map = new Map<string, (typeof allClasses)[number]>();
@@ -165,11 +167,11 @@ export function TeacherDashboardPage() {
 
   const totalWeeklyPeriods = useMemo(
     () =>
-      SCHOOL_DAYS_ORDER.reduce((sum, day) => {
+      chartDays.reduce((sum, day) => {
         const entry = weeklySchedule.find((d) => d.day === day);
         return sum + (entry?.classes?.length ?? 0);
       }, 0),
-    [weeklySchedule]
+    [weeklySchedule, chartDays]
   );
 
   const todayRoutines = useMemo(() => {
@@ -178,14 +180,14 @@ export function TeacherDashboardPage() {
   }, [weeklySchedule, todayDay]);
 
   const weeklyChartData = useMemo(() => {
-    return SCHOOL_DAYS_ORDER.map((day) => {
+    return chartDays.map((day) => {
       const entry = weeklySchedule.find((d) => d.day === day);
       return {
         day: ENUM_LABELS.WeekDay?.[day]?.bn ?? day,
         classes: entry?.classes?.length ?? 0,
       };
     });
-  }, [weeklySchedule]);
+  }, [weeklySchedule, chartDays]);
 
   const uniqueSubjectCount = useMemo(
     () =>
@@ -220,7 +222,9 @@ export function TeacherDashboardPage() {
     );
   }
 
-  const teacherName = meData?.name || auth.user?.name || routineData?.teacher?.name || 'শিক্ষক';
+  // Same source as /teacher/profile: the Staff record (admin edits it at /admin/staff/[id]).
+  const teacherName =
+    meData?.staff?.name || meData?.name || auth.user?.name || routineData?.teacher?.name || 'শিক্ষক';
   const teacherDesignation =
     meData?.staff?.designation || routineData?.teacher?.designation || 'শিক্ষক';
   const teacherEmployeeId =

@@ -22,15 +22,9 @@ import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 import { useLiveSchoolProfile } from '@/src/features/institution/hooks/useSchoolProfile';
+import { useSchoolSchedule } from '@/src/features/institution/hooks/useSchoolSchedule';
 import { WeekDay } from '@/src/types/enums';
 
-const SCHOOL_DAYS_ORDER: WeekDay[] = [
-  WeekDay.SUNDAY,
-  WeekDay.MONDAY,
-  WeekDay.TUESDAY,
-  WeekDay.WEDNESDAY,
-  WeekDay.THURSDAY,
-];
 
 
 
@@ -105,6 +99,8 @@ function ChildSwitcherBar({
 
 export function ParentRoutinesPage() {
   const auth = useAppSelector((s) => s.auth);
+  // Working days from the admin-managed school schedule.
+  const { schoolDays } = useSchoolSchedule();
   const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
 
@@ -158,10 +154,10 @@ export function ParentRoutinesPage() {
     const extraDays = rawTimetable
       .filter(
         (d) =>
-          !SCHOOL_DAYS_ORDER.includes(d.day) && d.periods && d.periods.length > 0
+          !schoolDays.includes(d.day) && d.periods && d.periods.length > 0
       )
       .map((d) => d.day);
-    const ordered = [...SCHOOL_DAYS_ORDER, ...extraDays];
+    const ordered = [...schoolDays, ...extraDays];
 
     return ordered.map((day) => {
       const found = rawTimetable.find((d) => d.day === day);
@@ -182,7 +178,7 @@ export function ParentRoutinesPage() {
         periods: filteredPeriods,
       };
     });
-  }, [routineData?.timetable, childGroupId]);
+  }, [routineData?.timetable, childGroupId, schoolDays]);
 
   type RoutineColumn =
     | {

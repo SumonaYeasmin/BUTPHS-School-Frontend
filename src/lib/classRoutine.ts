@@ -1,6 +1,157 @@
 import { WeekDay } from '@/src/types/enums';
 
-export const PERIOD_META = [
+/**
+ * Display metadata for one class period. The live values come from the
+ * school-wide schedule (`GET /institution/schedule`, managed by admins at
+ * `/admin/academic/school-schedule`) via `useSchoolSchedule()`; `PERIOD_META`
+ * below is only the fallback used before that request resolves.
+ */
+export interface PeriodMeta {
+  period: number;
+  labelBn: string;
+  labelEn: string;
+  timeBn: string;
+  timeEn: string;
+  startTime: string;
+  endTime: string;
+}
+
+/** Shape returned by `GET /institution/schedule`. */
+export interface SchoolScheduleSettings {
+  weeklyHolidays: WeekDay[];
+  schoolDays: WeekDay[];
+  periods: Array<{ period: number; startTime: string; endTime: string }>;
+  breakAfterPeriod: number | null;
+  breakStartTime: string | null;
+  breakEndTime: string | null;
+}
+
+export interface SchoolScheduleView {
+  periods: PeriodMeta[];
+  schoolDays: WeekDay[];
+  weeklyHolidays: WeekDay[];
+  breakAfterPeriod: number | null;
+  breakStartTime: string | null;
+  breakEndTime: string | null;
+  /** e.g. "০১:০০ – ০২:০০", or null when the school has no tiffin break. */
+  breakTimeBn: string | null;
+}
+
+/** Week order used across the school (Bangladesh calendar starts on Saturday). */
+export const WEEK_ORDER: WeekDay[] = [
+  WeekDay.SATURDAY,
+  WeekDay.SUNDAY,
+  WeekDay.MONDAY,
+  WeekDay.TUESDAY,
+  WeekDay.WEDNESDAY,
+  WeekDay.THURSDAY,
+  WeekDay.FRIDAY,
+];
+
+const BN_DIGITS = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+const toBn = (value: string) => value.replace(/\d/g, (d) => BN_DIGITS[Number(d)]);
+
+const BN_ORDINALS: Record<number, string> = {
+  1: '১ম',
+  2: '২য়',
+  3: '৩য়',
+  4: '৪র্থ',
+  5: '৫ম',
+  6: '৬ষ্ঠ',
+  7: '৭ম',
+  8: '৮ম',
+  9: '৯ম',
+  10: '১০ম',
+};
+
+export function periodLabelBn(period: number): string {
+  return `${BN_ORDINALS[period] ?? `${toBn(String(period))}তম`} পিরিয়ড`;
+}
+
+function to12h(hhmm: string): { clock: string; suffix: 'AM' | 'PM' } {
+  const [h, m] = hhmm.split(':').map(Number);
+  const hour12 = h % 12 === 0 ? 12 : h % 12;
+  return {
+    clock: `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+    suffix: h < 12 ? 'AM' : 'PM',
+  };
+}
+
+/** "13:00","14:00" → "০১:০০ – ০২:০০" (12-hour, Bangla digits — same style as before). */
+export function formatTimeRangeBn(startTime: string, endTime: string): string {
+  return `${toBn(to12h(startTime).clock)} – ${toBn(to12h(endTime).clock)}`;
+}
+
+export function formatTimeRangeEn(startTime: string, endTime: string): string {
+  const s = to12h(startTime);
+  const e = to12h(endTime);
+  return s.suffix === e.suffix
+    ? `${s.clock} – ${e.clock} ${e.suffix}`
+    : `${s.clock} ${s.suffix} – ${e.clock} ${e.suffix}`;
+}
+
+export function buildPeriodMeta(
+  periods: Array<{ period: number; startTime: string; endTime: string }>
+): PeriodMeta[] {
+  return [...periods]
+    .sort((a, b) => a.period - b.period)
+    .map((p) => ({
+      period: p.period,
+      labelBn: periodLabelBn(p.period),
+      labelEn: `Period ${p.period}`,
+      timeBn: formatTimeRangeBn(p.startTime, p.endTime),
+      timeEn: formatTimeRangeEn(p.startTime, p.endTime),
+      startTime: p.startTime,
+      endTime: p.endTime,
+    }));
+}
+
+export function buildScheduleView(settings?: SchoolScheduleSettings | null): SchoolScheduleView {
+  if (!settings) {
+    return {
+      periods: [...PERIOD_META],
+      schoolDays: [...SCHOOL_DAYS],
+      weeklyHolidays: [WeekDay.FRIDAY, WeekDay.SATURDAY],
+      breakAfterPeriod: 3,
+      breakStartTime: '13:00',
+      breakEndTime: '14:00',
+      breakTimeBn: formatTimeRangeBn('13:00', '14:00'),
+    };
+  }
+  const weeklyHolidays = WEEK_ORDER.filter((d) => settings.weeklyHolidays.includes(d));
+  const hasBreak =
+    settings.breakAfterPeriod !== null &&
+    Boolean(settings.breakStartTime && settings.breakEndTime);
+  return {
+    periods: buildPeriodMeta(settings.periods),
+    schoolDays: WEEK_ORDER.filter((d) => !weeklyHolidays.includes(d)),
+    weeklyHolidays,
+    breakAfterPeriod: hasBreak ? settings.breakAfterPeriod : null,
+    breakStartTime: hasBreak ? settings.breakStartTime : null,
+    breakEndTime: hasBreak ? settings.breakEndTime : null,
+    breakTimeBn: hasBreak
+      ? formatTimeRangeBn(settings.breakStartTime as string, settings.breakEndTime as string)
+      : null,
+  };
+}
+
+/**
+ * Splits periods around the tiffin break. With no break every period is in
+ * `before` and `after` is empty.
+ */
+export function splitPeriodsAtBreak<T extends { period: number }>(
+  periods: readonly T[],
+  breakAfterPeriod: number | null
+): { before: T[]; after: T[] } {
+  if (breakAfterPeriod === null) return { before: [...periods], after: [] };
+  return {
+    before: periods.filter((p) => p.period <= breakAfterPeriod),
+    after: periods.filter((p) => p.period > breakAfterPeriod),
+  };
+}
+
+/** Fallback only (see `useSchoolSchedule`). Mirrors the migration defaults. */
+export const PERIOD_META: readonly PeriodMeta[] = [
   {
     period: 1,
     labelBn: '১ম পিরিয়ড',
@@ -46,18 +197,33 @@ export const PERIOD_META = [
     startTime: '15:00',
     endTime: '16:00',
   },
-] as const;
+];
 
-export const SCHOOL_DAYS = [
+/** Fallback only (see `useSchoolSchedule`). */
+export const SCHOOL_DAYS: readonly WeekDay[] = [
   WeekDay.SUNDAY,
   WeekDay.MONDAY,
   WeekDay.TUESDAY,
   WeekDay.WEDNESDAY,
   WeekDay.THURSDAY,
-] as const;
+];
 
-export function periodClock(period: number) {
-  return PERIOD_META.find((item) => item.period === period) ?? PERIOD_META[0];
+/**
+ * Metadata for a period number. Pass the live `periods` from `useSchoolSchedule()`.
+ * Unknown numbers get a generated label (never another period's label/time).
+ */
+export function periodClock(period: number, periods: readonly PeriodMeta[] = PERIOD_META): PeriodMeta {
+  return (
+    periods.find((item) => item.period === period) ?? {
+      period,
+      labelBn: periodLabelBn(period),
+      labelEn: `Period ${period}`,
+      timeBn: '',
+      timeEn: '',
+      startTime: '',
+      endTime: '',
+    }
+  );
 }
 
 export function getTodayWeekDay(): WeekDay | null {

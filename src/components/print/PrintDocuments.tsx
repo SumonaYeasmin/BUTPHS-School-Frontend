@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
+import { SchoolEmblem } from '@/src/components/shared/Feedback';
 import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { TestimonialType } from '@/src/types/enums';
 import type {
@@ -27,7 +27,7 @@ export function SchoolLetterhead({
   return (
     <div className="border-b-2 border-[#102A78] pb-4 mb-5">
       <div className="flex items-center justify-center gap-4 text-center">
-        <SchoolEmblem size={68} />
+        <SchoolEmblem size={68} src={resolved.logo} />
         <div>
           <h2 className="text-xl font-bold text-[#102A78] tracking-tight">
             {resolved.name}
@@ -115,7 +115,7 @@ export function PrintableAdmissionAdmitCard({
               className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
             >
               <img
-                src={SCHOOL_LOGO_SRC}
+                src={resolved.logo}
                 alt=""
                 referrerPolicy="no-referrer"
                 className="w-[260px] h-[260px] object-contain opacity-[0.07]"
@@ -126,7 +126,7 @@ export function PrintableAdmissionAdmitCard({
               {/* Institutional Letterhead */}
               <div className="border-b-[3px] border-double border-[#102A78] pb-4 flex flex-row items-center justify-between gap-4">
                 <div className="shrink-0 w-[82px] flex items-center justify-start">
-                  <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" />
+                  <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" src={resolved.logo} />
                 </div>
                 <div className="flex-1 text-center space-y-0.5">
                   <h1 className="text-[25px] font-bold tracking-tight text-[#102A78] leading-tight">
@@ -476,7 +476,7 @@ function FormalCertificateShell({
             className="pointer-events-none select-none absolute inset-0 flex items-center justify-center z-0"
           >
             <img
-              src={SCHOOL_LOGO_SRC}
+              src={resolved.logo}
               alt=""
               referrerPolicy="no-referrer"
               className="w-[300px] h-[300px] sm:w-[340px] sm:h-[340px] object-contain opacity-[0.08]"
@@ -488,7 +488,7 @@ function FormalCertificateShell({
             <div className="border-b-[3px] border-double border-[#102A78] pb-4">
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-5 text-center">
                 <div className="shrink-0">
-                  <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" />
+                  <SchoolEmblem size={68} className="ring-0 bg-transparent p-0" src={resolved.logo} />
                 </div>
                 <div className="space-y-0.5">
                   <h1 className="text-2xl sm:text-[26px] font-bold tracking-tight text-[#102A78] leading-tight">
@@ -895,7 +895,7 @@ export function PrintableIdCardSheet({
               {/* Institutional Header */}
               <div className="bg-[#102A78] text-white px-4 py-3 border-b-2 border-[#C4A449] flex items-center gap-3">
                 <div className="shrink-0 bg-white rounded-full p-0.5 shadow-sm">
-                  <SchoolEmblem size={36} />
+                  <SchoolEmblem size={36} src={resolvedIdSchool.logo} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-base font-bold leading-snug tracking-tight truncate">

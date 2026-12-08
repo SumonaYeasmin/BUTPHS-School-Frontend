@@ -172,8 +172,15 @@ export function TeacherAttendancePage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [students, draftStatuses]);
 
+  // Mirrors the server rules on POST /attendance/batch: no future dates, and
+  // teachers cannot save on a closed day (weekly holiday / calendar holiday).
+  const today = localToday();
+  const isFutureDate = Boolean(date) && date > today;
+  const isClosedDay = Boolean(dailyData?.isClosedDay);
+  const saveBlocked = isFutureDate || isClosedDay;
+
   const handleSave = async () => {
-    if (!academicYearId || students.length === 0) return;
+    if (!academicYearId || students.length === 0 || saveBlocked) return;
 
     const entriesToSave = students
       .filter(
@@ -268,11 +275,18 @@ export function TeacherAttendancePage() {
             />
           </div>
 
-          {dailyData?.isClosedDay && (
+          {isFutureDate && (
+            <div className="p-3.5 rounded-[var(--radius)] border border-destructive/40 bg-destructive/10 text-sm flex items-start gap-2.5">
+              <AlertTriangle className="w-4 h-4 text-destructive shrink-0 mt-0.5" />
+              <p>{'আগামী তারিখের হাজিরা নেওয়া যায় না। আজকের বা আগের কোনো তারিখ নির্বাচন করুন।'}</p>
+            </div>
+          )}
+
+          {!isFutureDate && dailyData?.isClosedDay && (
             <div className="p-3.5 rounded-[var(--radius)] border border-warning/40 bg-warning/10 text-sm flex items-start gap-2.5">
               <AlertTriangle className="w-4 h-4 text-warning shrink-0 mt-0.5" />
               <p>
-                {`নির্বাচিত তারিখটি বিদ্যালয়ের ছুটির দিন / বন্ধ দিবস (${dailyData.closedReason || 'বন্ধ'})।`}
+                {`নির্বাচিত তারিখটি বিদ্যালয়ের ছুটির দিন / বন্ধ দিবস (${dailyData.closedReason || 'বন্ধ'})। এই দিনের হাজিরা সংরক্ষণ করা যাবে না।`}
               </p>
             </div>
           )}
@@ -313,6 +327,7 @@ export function TeacherAttendancePage() {
                   id="teacher-attendance-date"
                   name="date"
                   type="date"
+                  max={today}
                   value={date}
                   onChange={(e) => {
                     setDate(e.target.value);
@@ -326,7 +341,7 @@ export function TeacherAttendancePage() {
                   variant="primary"
                   size="md"
                   className="w-full"
-                  disabled={saving || students.length === 0}
+                  disabled={saving || students.length === 0 || saveBlocked}
                   onClick={handleSave}
                 >
                   <Save className="w-4 h-4" />

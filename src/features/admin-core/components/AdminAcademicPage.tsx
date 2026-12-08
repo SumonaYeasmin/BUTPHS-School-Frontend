@@ -14,6 +14,7 @@ import { AcademicRoutine } from '@/src/views/admin/AcademicRoutine';
 import { AcademicRooms } from '@/src/views/admin/AcademicRooms';
 import { SyllabusPanel } from '@/src/features/academic/components/admin/SyllabusPanel';
 import { AcademicStaffing } from '@/src/views/admin/AcademicStaffing';
+import { AcademicSchoolSchedule } from '@/src/features/academic/components/admin/AcademicSchoolSchedule';
 
 type AcademicTab =
   | 'years'
@@ -26,6 +27,7 @@ type AcademicTab =
   | 'class-teachers'
   | 'assignments'
   | 'rooms'
+  | 'schedule'
   | 'routines'
   | 'events'
   | 'documents';
@@ -96,6 +98,13 @@ const PAGE_COPY: Record<
     descBn: 'একই জায়গা থেকে প্রতিটি শাখার শ্রেণি শিক্ষক ও বিষয় শিক্ষক নির্ধারণ করুন।',
     descEn: 'Assign class teachers and subject teachers for each section in one place.',
     year: true,
+  },
+  schedule: {
+    titleBn: 'পিরিয়ড ও কর্মদিবস',
+    titleEn: 'Periods & working days',
+    descBn: 'সাপ্তাহিক ছুটির দিন, প্রতিটি ক্লাস পিরিয়ডের সময় ও টিফিন বিরতি নির্ধারণ করুন। রুটিন ও হাজিরা এই সময়সূচি অনুসরণ করে।',
+    descEn: 'Weekly holidays, class period timings and the tiffin break used by routines and attendance.',
+    year: false,
   },
   routines: {
     titleBn: 'ক্লাস রুটিন',
@@ -168,6 +177,8 @@ export function AdminAcademicPage({
       {tab === 'events' && selectedYear && <AcademicCalendar year={selectedYear} />}
 
       {tab === 'rooms' && <AcademicRooms />}
+
+      {tab === 'schedule' && <AcademicSchoolSchedule />}
 
       {tab === 'routines' && selectedYear && <AcademicRoutine year={selectedYear} />}
 

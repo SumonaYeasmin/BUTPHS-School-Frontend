@@ -23,7 +23,7 @@ import {
 } from '@/src/services/academic';
 import { useAppSelector } from '@/src/store/hooks';
 import {
-  useGetExamsQuery,
+  useGetAllExamsQuery,
   useGetTabulationSheetQuery,
   type TabulationRow,
 } from '@/src/features/examinations/api/examinations.api';
@@ -64,7 +64,7 @@ export function TeacherResultsPage() {
     data: examsData,
     isLoading: loadingExams,
     isError: errorExams,
-  } = useGetExamsQuery({ limit: 100 });
+  } = useGetAllExamsQuery();
 
   const [selectedYearId, setSelectedYearId] = useState<string | null>(null);
   const effectiveYearId = selectedYearId ?? currentAcademicYear?.id ?? 'ALL';

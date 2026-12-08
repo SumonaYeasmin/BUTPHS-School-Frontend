@@ -206,13 +206,16 @@ export function getNewsPhoto(image?: string | null, itemId?: string | null): str
 export function SchoolEmblem({
   size = 44,
   className,
+  src,
 }: {
   size?: number;
   className?: string;
+  /** Logo from the institution profile; falls back to the bundled crest. */
+  src?: string | null;
 }) {
   return (
     <img
-      src={SCHOOL_LOGO_SRC}
+      src={src || SCHOOL_LOGO_SRC}
       alt="বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় (BUTPHS) মনোগ্রাম"
       width={size}
       height={size}

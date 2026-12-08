@@ -20,7 +20,8 @@ import {
 } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Modal, Select } from '@/src/components/ui/primitives';
 import { FormalExamDocumentShell } from '@/src/components/print/ExamPrintDocuments';
-import { getTodayWeekDay, PERIOD_META, SCHOOL_DAYS } from '@/src/lib/classRoutine';
+import { getTodayWeekDay, periodLabelBn, splitPeriodsAtBreak } from '@/src/lib/classRoutine';
+import { useSchoolSchedule } from '@/src/features/institution/hooks/useSchoolSchedule';
 import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
@@ -67,21 +68,27 @@ export function TeacherRoutinesPage() {
     { skip: !staffId }
   );
 
+  // Working days, period clock and tiffin break are managed by the admin at
+  // /admin/academic/school-schedule (GET /institution/schedule).
+  const schoolSchedule = useSchoolSchedule();
+
   const [dayFilter, setDayFilter] = useState<'ALL' | WeekDay>('ALL');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const todayDay = getTodayWeekDay();
 
   const scheduleByDay = useMemo(() => {
     const rawSchedule = routineData?.weeklySchedule ?? [];
+    const schoolDays = schoolSchedule.schoolDays;
+    // Legacy slots on a day that is now a weekly holiday are still shown, never hidden.
     const extraDays = rawSchedule
       .filter(
         (d) =>
-          !SCHOOL_DAYS.includes(d.day as (typeof SCHOOL_DAYS)[number]) &&
+          !schoolDays.includes(d.day as WeekDay) &&
           d.classes &&
           d.classes.length > 0
       )
-      .map((d) => d.day);
-    const ordered = [...SCHOOL_DAYS, ...extraDays];
+      .map((d) => d.day as WeekDay);
+    const ordered = [...schoolDays, ...extraDays];
 
     return ordered.map((day) => {
       const found = rawSchedule.find((d) => d.day === day);
@@ -92,9 +99,9 @@ export function TeacherRoutinesPage() {
         ),
       };
     });
-  }, [routineData?.weeklySchedule]);
+  }, [routineData?.weeklySchedule, schoolSchedule.schoolDays]);
 
-  const { beforeBreakPeriods, afterBreakPeriods, breakTimeLabel } = useMemo(() => {
+  const { beforeBreakPeriods, afterBreakPeriods, breakTimeLabel, hasBreak } = useMemo(() => {
     const sampleByPeriod = new Map<number, TeacherWeeklyRoutineClass>();
     for (const dayEntry of scheduleByDay) {
       for (const cls of dayEntry.classes) {
@@ -104,43 +111,37 @@ export function TeacherRoutinesPage() {
       }
     }
 
-    const basePeriods: PeriodColumnMeta[] = PERIOD_META.map((p) => {
-      const sample = sampleByPeriod.get(p.period);
-      return {
-        period: p.period,
-        labelBn: sample?.periodName || p.labelBn,
-        timeBn: sample?.time?.displayTime || p.timeBn,
-      };
-    });
+    // Column headers come from the school schedule (the server keeps every
+    // active-year slot's time in sync with it), so empty periods show the
+    // real clock too.
+    const basePeriods: PeriodColumnMeta[] = schoolSchedule.periods.map((p) => ({
+      period: p.period,
+      labelBn: sampleByPeriod.get(p.period)?.periodName || p.labelBn,
+      timeBn: p.timeBn,
+    }));
 
-    const extraMap = new Map<number, PeriodColumnMeta>();
-    const maxBasePeriod = PERIOD_META[PERIOD_META.length - 1]?.period ?? 5;
-    for (const [period, cls] of sampleByPeriod.entries()) {
-      if (period > maxBasePeriod) {
-        extraMap.set(period, {
-          period,
-          labelBn: cls.periodName || `${formatNumber(period, 'bn')}ম পিরিয়ড`,
-          timeBn: cls.time?.displayTime || null,
-        });
-      }
-    }
+    // Slots on a period that no longer exists in the schedule are still shown.
+    const knownPeriods = new Set(schoolSchedule.periods.map((p) => p.period));
+    const extraPeriods: PeriodColumnMeta[] = Array.from(sampleByPeriod.entries())
+      .filter(([period]) => !knownPeriods.has(period))
+      .map(([period, cls]) => ({
+        period,
+        labelBn: cls.periodName || periodLabelBn(period),
+        timeBn: cls.time?.displayTime || null,
+      }))
+      .sort((a, b) => a.period - b.period);
 
-    const p3 = sampleByPeriod.get(3);
-    const p4 = sampleByPeriod.get(4);
-    let computedBreak: string | null = null;
-    if (p3?.time?.endTime && p4?.time?.startTime) {
-      computedBreak = `${p3.time.endTime}–${p4.time.startTime}`;
-    } else if (sampleByPeriod.size === 0) {
-      computedBreak = '০১:০০–০২:০০';
-    }
-
-    const extraPeriods = Array.from(extraMap.values()).sort((a, b) => a.period - b.period);
+    const { before, after } = splitPeriodsAtBreak(
+      [...basePeriods, ...extraPeriods],
+      schoolSchedule.breakAfterPeriod
+    );
     return {
-      beforeBreakPeriods: basePeriods.slice(0, 3),
-      afterBreakPeriods: [...basePeriods.slice(3), ...extraPeriods],
-      breakTimeLabel: computedBreak,
+      beforeBreakPeriods: before,
+      afterBreakPeriods: after,
+      breakTimeLabel: schoolSchedule.breakTimeBn,
+      hasBreak: schoolSchedule.breakAfterPeriod !== null,
     };
-  }, [scheduleByDay]);
+  }, [scheduleByDay, schoolSchedule]);
 
   const visibleDays = useMemo(
     () =>
@@ -260,7 +261,13 @@ export function TeacherRoutinesPage() {
     );
   };
 
-  if (loadingMe || loadingAssignments || loadingRoutine || fetchingRoutine) {
+  if (
+    loadingMe ||
+    loadingAssignments ||
+    loadingRoutine ||
+    fetchingRoutine ||
+    schoolSchedule.isLoading
+  ) {
     return <LoadingSkeleton rows={6} />;
   }
 
@@ -382,6 +389,7 @@ export function TeacherRoutinesPage() {
                       )}
                     </th>
                   ))}
+                  {hasBreak && (
                   <th className="p-2.5 border-x border-border text-center bg-surface-muted/80 w-24 lg:w-28">
                     <div className="text-sm lg:text-base font-semibold text-primary">{'টিফিন'}</div>
                     {breakTimeLabel && (
@@ -390,6 +398,7 @@ export function TeacherRoutinesPage() {
                       </div>
                     )}
                   </th>
+                  )}
                   {afterBreakPeriods.map((col) => (
                     <th
                       key={col.period}
@@ -439,7 +448,7 @@ export function TeacherRoutinesPage() {
                         renderScreenPeriodCell(byPeriod, col.period)
                       )}
 
-                      {dayIndex === 0 && (
+                      {hasBreak && dayIndex === 0 && (
                         <td
                           rowSpan={visibleDays.length}
                           className="p-2.5 border-x border-border bg-surface-muted/40 text-center align-middle"
@@ -514,6 +523,7 @@ export function TeacherRoutinesPage() {
                         )}
                       </th>
                     ))}
+                    {hasBreak && (
                     <th className="border border-[#18181B] px-2 py-1.5 text-center w-20 bg-[#FAFAFA]">
                       <div className="font-bold">{'টিফিন'}</div>
                       {breakTimeLabel && (
@@ -522,6 +532,7 @@ export function TeacherRoutinesPage() {
                         </div>
                       )}
                     </th>
+                    )}
                     {afterBreakPeriods.map((col) => (
                       <th
                         key={col.period}
@@ -549,7 +560,7 @@ export function TeacherRoutinesPage() {
                         {beforeBreakPeriods.map((col) =>
                           renderPrintPeriodCell(byPeriod, col.period)
                         )}
-                        {dayIndex === 0 && (
+                        {hasBreak && dayIndex === 0 && (
                           <td
                             rowSpan={visibleDays.length}
                             className="border border-[#52525B] px-2 py-2 text-center align-middle font-bold bg-[#FAFAFA] text-[#3F3F46]"
