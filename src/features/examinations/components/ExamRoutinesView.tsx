@@ -6,17 +6,21 @@ import {
   Edit3,
   Plus,
   Printer,
+  Send,
   Trash2,
+  Undo2,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   useCreateExamRoutineMutation,
   useCreateExamSubjectMutation,
-  useGetExamRoutinesByExamQuery,
-  useGetExamRoutinesQuery,
+  useGetAdminExamRoutinesByExamQuery,
+  useGetAdminExamRoutinesQuery,
   useGetExamsQuery,
   useGetExamSubjectsQuery,
+  usePublishExamRoutineMutation,
   useRemoveExamRoutineMutation,
+  useUnpublishExamRoutineMutation,
   useUpdateExamRoutineMutation,
   type ExamRoutineSlotResponse,
 } from '@/src/features/examinations/api/examinations.api';
@@ -34,11 +38,16 @@ import {
   PageHeader,
 } from '@/src/components/shared/Feedback';
 import { DataTable } from '@/src/components/shared/DataTable';
+import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { PrintableExamRoutine } from '@/src/components/print/PrintDocuments';
 import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import { formatDateShort, formatNumber, formatTime } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
-import { ExamRoutineStatus } from '@/src/types/enums';
+import {
+  ExamRoutineStatus,
+  ResultPublicationStatus,
+  RoutinePublicationStatus,
+} from '@/src/types/enums';
 
 function timesOverlap(startA: string, endA: string, startB: string, endB: string) {
   return startA < endB && startB < endA;
@@ -55,6 +64,8 @@ export function ExamRoutinesView() {
   const [createExamSubject, { isLoading: creatingSubject }] = useCreateExamSubjectMutation();
   const [updateExamRoutine, { isLoading: updating }] = useUpdateExamRoutineMutation();
   const [removeExamRoutine] = useRemoveExamRoutineMutation();
+  const [publishExamRoutine, { isLoading: publishing }] = usePublishExamRoutineMutation();
+  const [unpublishExamRoutine, { isLoading: unpublishing }] = useUnpublishExamRoutineMutation();
   const saving = creating || updating || creatingSubject;
 
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -62,6 +73,7 @@ export function ExamRoutinesView() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<ExamRoutineSlotResponse | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ExamRoutineSlotResponse | null>(null);
+  const [publishDialog, setPublishDialog] = useState<'PUBLISH' | 'UNPUBLISH' | null>(null);
   const [printOpen, setPrintOpen] = useState(false);
 
   const [form, setForm] = useState({
@@ -135,15 +147,25 @@ export function ExamRoutinesView() {
     [examSubjectsRaw]
   );
 
-  const { data: examRoutineRes, isLoading: routinesLoading } = useGetExamRoutinesByExamQuery(
+  const { data: examRoutineRes, isLoading: routinesLoading } = useGetAdminExamRoutinesByExamQuery(
     { examId: activeExam?.id ?? '' },
     { skip: !activeExam?.id }
   );
 
-  const { data: yearRoutinesRes } = useGetExamRoutinesQuery(
+  const { data: yearRoutinesRes } = useGetAdminExamRoutinesQuery(
     { academicYearId: activeExam?.academicYearId },
     { skip: !activeExam?.academicYearId }
   );
+
+  const routineStatus =
+    examRoutineRes?.examination?.routineStatus ??
+    activeExam?.routineStatus ??
+    RoutinePublicationStatus.DRAFT;
+  const routinePublishedAt =
+    examRoutineRes?.examination?.routinePublishedAt ??
+    activeExam?.routinePublishedAt ??
+    null;
+  const isRoutinePublished = routineStatus === RoutinePublicationStatus.PUBLISHED;
 
   const routines = useMemo(
     () =>
@@ -405,6 +427,23 @@ export function ExamRoutinesView() {
     setDeleteTarget(null);
   };
 
+  const handlePublishAction = async () => {
+    if (!activeExam || !publishDialog) return;
+    try {
+      if (publishDialog === 'PUBLISH') {
+        await publishExamRoutine({ examId: activeExam.id }).unwrap();
+        toast.success('পরীক্ষার রুটিন সফলভাবে প্রকাশিত হয়েছে। এখন সবাই দেখতে পাবে।');
+      } else {
+        await unpublishExamRoutine({ examId: activeExam.id }).unwrap();
+        toast.success('পরীক্ষার রুটিন খসড়া (Draft) অবস্থায় ফিরিয়ে নেওয়া হয়েছে।');
+      }
+    } catch (err: any) {
+      const msg = err?.data?.message || err?.message;
+      toast.error(Array.isArray(msg) ? msg.join(', ') : msg || 'রুটিন প্রকাশনার অবস্থা পরিবর্তন ব্যর্থ হয়েছে।');
+    }
+    setPublishDialog(null);
+  };
+
   const resolveSubjectNameBn = (rt: ExamRoutineSlotResponse) => {
     const sub = subjectsList.find((s) => s.id === rt.subject?.id);
     return sub?.nameBn || rt.subject?.nameBn || rt.subject?.name || '—';
@@ -580,6 +619,56 @@ export function ExamRoutinesView() {
           pageSize={20}
           searchPlaceholder={'বিষয় বা রুম খুঁজুন...'}
           emptyTitle={'কোনো রুটিন যুক্ত করা হয়নি'}
+          toolbarLeftExtra={
+            activeExam ? (
+              <span
+                title={
+                  isRoutinePublished && routinePublishedAt
+                    ? `প্রকাশিত: ${formatDateShort(routinePublishedAt, 'bn')}`
+                    : undefined
+                }
+                className="inline-flex items-center"
+              >
+                <StatusBadge enumName="RoutinePublicationStatus" value={routineStatus} />
+              </span>
+            ) : undefined
+          }
+          toolbarExtra={
+            activeExam ? (
+              isRoutinePublished ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPublishDialog('UNPUBLISH')}
+                  disabled={
+                    activeExam.isLocked ||
+                    activeExam.resultStatus === ResultPublicationStatus.PUBLISHED ||
+                    publishing ||
+                    unpublishing
+                  }
+                  className="whitespace-nowrap"
+                >
+                  <Undo2 className="w-4 h-4" />
+                  {unpublishing ? 'প্রক্রিয়াধীন...' : 'খসড়ায় ফেরত নিন'}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  onClick={() => setPublishDialog('PUBLISH')}
+                  disabled={
+                    routines.length === 0 ||
+                    activeExam.isLocked ||
+                    publishing ||
+                    unpublishing
+                  }
+                  className="whitespace-nowrap"
+                >
+                  <Send className="w-4 h-4" />
+                  {publishing ? 'প্রকাশ হচ্ছে...' : 'রুটিন প্রকাশ করুন'}
+                </Button>
+              )
+            ) : undefined
+          }
           columns={[
             {
               accessorKey: 'examDate',
@@ -774,6 +863,24 @@ export function ExamRoutinesView() {
         description={'আপনি কি নিশ্চিত যে এই সময়সূচিটি মুছে ফেলতে চান?'}
         confirmLabel={'মুছে ফেলুন'}
         destructive
+      />
+
+      <ConfirmDialog
+        open={Boolean(publishDialog)}
+        onClose={() => setPublishDialog(null)}
+        onConfirm={handlePublishAction}
+        title={
+          publishDialog === 'PUBLISH'
+            ? 'পরীক্ষার রুটিন প্রকাশ করবেন?'
+            : 'রুটিন খসড়ায় ফেরত নেবেন?'
+        }
+        description={
+          publishDialog === 'PUBLISH'
+            ? `'${activeExam?.name ?? ''}' পরীক্ষার রুটিন প্রকাশ করলে প্যারেন্ট, শিক্ষক, শিক্ষার্থী ও পাবলিক ওয়েবসাইটে এটি দৃশ্যমান হবে এবং সংশ্লিষ্ট সবার কাছে নোটিফিকেশন যাবে।`
+            : `'${activeExam?.name ?? ''}' পরীক্ষার রুটিন খসড়া (Draft) অবস্থায় নিলে প্যারেন্ট, শিক্ষক ও পাবলিক ওয়েবসাইট থেকে রুটিনটি সাময়িকভাবে লুকানো থাকবে। পরে যেকোনো সময় আবার প্রকাশ করতে পারবেন।`
+        }
+        confirmLabel={publishDialog === 'PUBLISH' ? 'হ্যাঁ, প্রকাশ করুন' : 'হ্যাঁ, খসড়ায় নিন'}
+        destructive={publishDialog === 'UNPUBLISH'}
       />
     </div>
   );

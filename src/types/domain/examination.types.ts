@@ -2,6 +2,7 @@ import {
   ExamType,
   ExamStatus,
   ResultPublicationStatus,
+  RoutinePublicationStatus,
   ExamRoutineStatus,
   ResultStatus,
 } from '../enums';
@@ -50,6 +51,8 @@ export interface Exam {
   weightagePercentage?: number | null;
   resultStatus: ResultPublicationStatus;
   publishedAt?: string | null;
+  routineStatus?: RoutinePublicationStatus;
+  routinePublishedAt?: string | null;
   isLocked: boolean;
   isDeleted: boolean;
   deletedAt?: string | null;

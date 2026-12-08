@@ -8,6 +8,8 @@ import {
   useDeleteExamMutation,
   useGetExamsQuery,
   useGetGradingScalesQuery,
+  useHardDeleteExamMutation,
+  useRestoreExamMutation,
   useUpdateExamMutation,
 } from '@/src/store/api';
 import {
@@ -26,10 +28,15 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
   const [createExam, { isLoading: creating }] = useCreateExamMutation();
   const [updateExam, { isLoading: updating }] = useUpdateExamMutation();
   const [deleteExam, { isLoading: deleting }] = useDeleteExamMutation();
+  const [restoreExam, { isLoading: restoring }] = useRestoreExamMutation();
+  const [hardDeleteExam, { isLoading: hardDeleting }] = useHardDeleteExamMutation();
 
   const [classFilter, setClassFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const showDeleted = statusFilter === 'DELETED';
   const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
+  const [hardDeleteTarget, setHardDeleteTarget] = useState<Exam | null>(null);
+  const [restoreConflictTarget, setRestoreConflictTarget] = useState<Exam | null>(null);
 
   const {
     data: liveExamsData,
@@ -37,7 +44,8 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
     refetch: refetchExams,
   } = useGetExamsQuery({
     classId: classFilter !== 'ALL' ? classFilter : undefined,
-    limit: 200,
+    isDeleted: showDeleted,
+    limit: 100,
   });
 
   const { data: classesData, isLoading: classesLoading } = useGetSchoolClassesQuery();
@@ -89,9 +97,11 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
     const classOrder = new Map(classesList.map((c) => [c.id, c.numericValue]));
     return rawExams
       .filter((e) => {
-        if (e.isDeleted) return false;
+        if (Boolean(e.isDeleted) !== showDeleted) return false;
         if (classFilter !== 'ALL' && e.classId !== classFilter) return false;
-        if (statusFilter !== 'ALL' && resolveDynamicExamStatus(e) !== statusFilter) return false;
+        if (!showDeleted && statusFilter !== 'ALL' && resolveDynamicExamStatus(e) !== statusFilter) {
+          return false;
+        }
         return true;
       })
       .sort((a, b) => {
@@ -100,7 +110,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
         if (numA !== numB) return numA - numB;
         return a.name.localeCompare(b.name);
       });
-  }, [rawExams, classesList, classFilter, statusFilter]);
+  }, [rawExams, classesList, classFilter, statusFilter, showDeleted]);
 
   if (examsLoading || classesLoading || yearsLoading || scalesLoading) {
     return <LoadingSkeleton rows={6} />;
@@ -246,12 +256,62 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
     try {
-      await deleteExam(deleteTarget.id).unwrap();
-      toast.success('পরীক্ষাটি সফলভাবে মুছে ফেলা হয়েছে।');
+      const res = await deleteExam(deleteTarget.id).unwrap();
+      if (res?.deletionMode === 'HARD') {
+        toast.success('পরীক্ষাটি ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+      } else {
+        toast.success(
+          'পরীক্ষাটি সফট ডিলিট হয়েছে। প্রয়োজনে "সকল অবস্থা → মুছে ফেলা" থেকে পুনরুদ্ধার করতে পারবেন।'
+        );
+      }
       setDeleteTarget(null);
       refetchExams?.();
     } catch (err: any) {
       const errMsg = err?.data?.message || err?.message || 'অপারেশন ব্যর্থ হয়েছে।';
+      toast.error(Array.isArray(errMsg) ? errMsg.join(', ') : errMsg);
+    }
+  };
+
+  const handleRestoreExam = async (exam: Exam) => {
+    try {
+      await restoreExam({ id: exam.id, replaceExisting: false }).unwrap();
+      toast.success('পরীক্ষা ও এর রুটিন সফলভাবে পুনরুদ্ধার করা হয়েছে।');
+      refetchExams?.();
+    } catch (err: any) {
+      if (err?.status === 409) {
+        setRestoreConflictTarget(exam);
+        return;
+      }
+      const errMsg = err?.data?.message || err?.message || 'পুনরুদ্ধার করা সম্ভব হয়নি।';
+      toast.error(Array.isArray(errMsg) ? errMsg.join(', ') : errMsg);
+    }
+  };
+
+  const handleConfirmReplaceRestore = async () => {
+    if (!restoreConflictTarget) return;
+    try {
+      await restoreExam({
+        id: restoreConflictTarget.id,
+        replaceExisting: true,
+      }).unwrap();
+      toast.success('বর্তমান সক্রিয় পরীক্ষা প্রতিস্থাপন করে পুরোনো পরীক্ষাটি পুনরুদ্ধার করা হয়েছে।');
+      setRestoreConflictTarget(null);
+      refetchExams?.();
+    } catch (err: any) {
+      const errMsg = err?.data?.message || err?.message || 'প্রতিস্থাপন ও পুনরুদ্ধার সম্ভব হয়নি।';
+      toast.error(Array.isArray(errMsg) ? errMsg.join(', ') : errMsg);
+    }
+  };
+
+  const handleConfirmHardDelete = async () => {
+    if (!hardDeleteTarget) return;
+    try {
+      await hardDeleteExam(hardDeleteTarget.id).unwrap();
+      toast.success('পরীক্ষাটি ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+      setHardDeleteTarget(null);
+      refetchExams?.();
+    } catch (err: any) {
+      const errMsg = err?.data?.message || err?.message || 'স্থায়ীভাবে মুছা সম্ভব হয়নি।';
       toast.error(Array.isArray(errMsg) ? errMsg.join(', ') : errMsg);
     }
   };
@@ -280,6 +340,9 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
         onCreateClick={openCreateModal}
         onEditClick={openEditModal}
         onDeleteClick={(exam) => setDeleteTarget(exam)}
+        showDeleted={showDeleted}
+        onRestoreClick={handleRestoreExam}
+        onHardDeleteClick={(exam) => setHardDeleteTarget(exam)}
       />
 
       <ExamFormModal
@@ -303,10 +366,40 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
         title="পরীক্ষা মুছে ফেলুন"
         description={
           deleteTarget
-            ? `আপনি কি নিশ্চিত যে "${deleteTarget.name}" পরীক্ষাটি মুছে ফেলতে চান?`
+            ? `আপনি কি নিশ্চিত যে "${deleteTarget.name}" পরীক্ষাটি মুছে ফেলতে চান? কোনো রুটিন বা নম্বর বণ্টন যুক্ত না থাকলে এটি স্থায়ীভাবে মুছে যাবে; অন্যথায় "সকল অবস্থা → মুছে ফেলা" তালিকায় সংরক্ষিত থাকবে।`
             : ''
         }
         confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={Boolean(hardDeleteTarget)}
+        onClose={() => setHardDeleteTarget(null)}
+        onConfirm={handleConfirmHardDelete}
+        loading={hardDeleting}
+        title="স্থায়ীভাবে পরীক্ষা মুছে ফেলুন"
+        description={
+          hardDeleteTarget
+            ? `"${hardDeleteTarget.name.replace(/\s+\[deleted-[a-f0-9]{8}\]$/i, '').trim()}" পরীক্ষা এবং এর সব অপ্রকাশিত বিষয়/রুটিন ডাটাবেস থেকে স্থায়ীভাবে মুছে যাবে। আর ফেরত আনা যাবে না।`
+            : ''
+        }
+        confirmLabel="স্থায়ীভাবে মুছুন"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={Boolean(restoreConflictTarget)}
+        onClose={() => setRestoreConflictTarget(null)}
+        onConfirm={handleConfirmReplaceRestore}
+        loading={restoring}
+        title="সক্রিয় পরীক্ষা প্রতিস্থাপন করে পুনরুদ্ধার করবেন?"
+        description={
+          restoreConflictTarget
+            ? `একই শ্রেণি ও শিক্ষাবর্ষে "${restoreConflictTarget.name.replace(/\s+\[deleted-[a-f0-9]{8}\]$/i, '').trim()}" নামে বর্তমানে আরেকটি সক্রিয় পরীক্ষা রয়েছে। আপনি কি বর্তমান সক্রিয় পরীক্ষাটি সরিয়ে এই পুরোনো পরীক্ষাটিকে এর রুটিনসহ পুনরুদ্ধার করতে চান?`
+            : ''
+        }
+        confirmLabel="প্রতিস্থাপন করে পুনরুদ্ধার করুন"
         destructive
       />
     </div>

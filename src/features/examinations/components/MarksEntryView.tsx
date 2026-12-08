@@ -103,7 +103,7 @@ export function MarksEntryView() {
   const urlSubjectId = searchParams.get('subjectId') ?? '';
 
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
-    limit: 200,
+    limit: 100,
     isDeleted: false,
   });
   const { data: academicYears = [] } = useGetAcademicYearsQuery();

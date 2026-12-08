@@ -59,7 +59,7 @@ const FALLBACK_SCHOOL_PROFILE: SchoolProfile = {
 
 export function MeritAndMarksheetsView({ initialExamId }: { initialExamId?: string }) {
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
-    limit: 200,
+    limit: 100,
     isDeleted: false,
   });
   const { data: academicYears = [] } = useGetAcademicYearsQuery();

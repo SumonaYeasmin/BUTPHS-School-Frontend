@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Calendar, Clock, Coffee, DoorOpen, Layers, Printer, Users } from 'lucide-react';
+import { Coffee, DoorOpen, Printer, Users } from 'lucide-react';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetParentByIdQuery,
@@ -14,9 +14,8 @@ import { useAppSelector } from '@/src/store/hooks';
 import {
   EmptyState,
   LoadingSkeleton,
-  PageHeader,
 } from '@/src/components/shared/Feedback';
-import { Button, Card, FormField, Modal, Select } from '@/src/components/ui/primitives';
+import { Button, Card, Modal, Select } from '@/src/components/ui/primitives';
 import { FormalExamDocumentShell } from '@/src/components/print/ExamPrintDocuments';
 import { formatNumber } from '@/src/lib/formatters';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
@@ -112,7 +111,7 @@ export function ParentRoutinesPage() {
   } = useGetParentByIdQuery(parentId, { skip: !parentId });
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
-  const [dayFilter, setDayFilter] = useState<'ALL' | WeekDay>('ALL');
+  const [dayFilter, setDayFilter] = useState<'' | 'ALL' | WeekDay>('');
   const [showPrintModal, setShowPrintModal] = useState(false);
   const todayDay = getTodayWeekDay();
 
@@ -264,22 +263,17 @@ export function ParentRoutinesPage() {
 
   const visibleDays = useMemo(
     () =>
-      dayFilter === 'ALL'
+      dayFilter === '' || dayFilter === 'ALL'
         ? scheduleByDay
         : scheduleByDay.filter((d) => d.day === dayFilter),
     [scheduleByDay, dayFilter]
   );
 
-  const stats = useMemo(() => {
+  const totalWeekly = useMemo(() => {
     const countNonBreak = (periods: SectionTimetablePeriod[]) =>
       periods.filter((p) => !p.isBreak && p.slots.some((s) => !s.isBreak)).length;
-
-    const totalWeekly = scheduleByDay.reduce((s, d) => s + countNonBreak(d.periods), 0);
-    const todayEntry = scheduleByDay.find((d) => d.day === todayDay);
-    const todayCount = todayEntry ? countNonBreak(todayEntry.periods) : 0;
-    const activeDays = scheduleByDay.filter((d) => countNonBreak(d.periods) > 0).length;
-    return { totalWeekly, todayCount, activeDays };
-  }, [scheduleByDay, todayDay]);
+    return scheduleByDay.reduce((s, d) => s + countNonBreak(d.periods), 0);
+  }, [scheduleByDay]);
 
   if (loadingMe || (Boolean(parentId) && loadingParent)) {
     return <LoadingSkeleton rows={6} />;
@@ -295,25 +289,28 @@ export function ParentRoutinesPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={'সাপ্তাহিক ক্লাস রুটিন'}
-        description={
-          activeChild
-            ? `${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}${activeChild.academicYear ? ` · শিক্ষাবর্ষ ${activeChild.academicYear}` : ''}`
-            : 'দিন ও পিরিয়ড অনুযায়ী শ্রেণির সাপ্তাহিক ক্লাস রুটিন'
-        }
-        actions={
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!activeChild || stats.totalWeekly === 0}
-            onClick={() => setShowPrintModal(true)}
-          >
-            <Printer className="w-4 h-4" />
-            {'প্রিন্ট / PDF (A4)'}
-          </Button>
-        }
-      />
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-5 border-b border-border">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight font-bn">
+            {'সাপ্তাহিক ক্লাস রুটিন'}
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5 leading-relaxed font-bn">
+            {activeChild
+              ? `${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}`
+              : 'দিন ও পিরিয়ড অনুযায়ী শ্রেণির সাপ্তাহিক ক্লাস রুটিন'}
+          </p>
+        </div>
+        <Button
+          variant="primary"
+          size="sm"
+          disabled={!activeChild || totalWeekly === 0}
+          onClick={() => setShowPrintModal(true)}
+          className="self-end sm:self-auto shrink-0"
+        >
+          <Printer className="w-4 h-4" />
+          {'প্রিন্ট প্রিভিউ'}
+        </Button>
+      </div>
 
       {!parentId ? (
         <Card className="p-8">
@@ -337,7 +334,7 @@ export function ParentRoutinesPage() {
             classNameMap={classNameMap}
             onChange={(id) => {
               setSelectedStudentId(id);
-              setDayFilter('ALL');
+              setDayFilter('');
             }}
           />
 
@@ -345,78 +342,29 @@ export function ParentRoutinesPage() {
             <LoadingSkeleton rows={6} />
           ) : (
             <>
-              {/* 3-Column KPI Strip */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <Card className="p-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      {'সাপ্তাহিক মোট ক্লাস'}
-                    </p>
-                    <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-                      {formatNumber(stats.totalWeekly, 'bn')}{' '}
-                      <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <Layers className="w-5 h-5" />
-                  </div>
-                </Card>
-
-                <Card className="p-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      {`আজকের ক্লাস (${ENUM_LABELS.WeekDay?.[todayDay]?.bn ?? todayDay})`}
-                    </p>
-                    <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-                      {formatNumber(stats.todayCount, 'bn')}{' '}
-                      <span className="text-sm font-semibold text-muted-foreground">{'টি'}</span>
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-success/10 text-success flex items-center justify-center shrink-0">
-                    <Clock className="w-5 h-5" />
-                  </div>
-                </Card>
-
-                <Card className="p-5 flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold text-muted-foreground">
-                      {'কার্যকর কর্মদিবস'}
-                    </p>
-                    <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-                      {formatNumber(stats.activeDays, 'bn')}{' '}
-                      <span className="text-sm font-semibold text-muted-foreground">{'দিন'}</span>
-                    </p>
-                  </div>
-                  <div className="w-10 h-10 rounded-xl bg-warning/10 text-warning flex items-center justify-center shrink-0">
-                    <Calendar className="w-5 h-5" />
-                  </div>
-                </Card>
+              {/* Compact Inline Day Filter */}
+              <div className="w-full sm:w-56">
+                <Select
+                  id="parent-routine-day-filter"
+                  name="day"
+                  aria-label="বার নির্বাচন করুন"
+                  value={dayFilter}
+                  onChange={(e) => setDayFilter(e.target.value as '' | 'ALL' | WeekDay)}
+                >
+                  <option value="" disabled hidden>
+                    {'বার নির্বাচন করুন'}
+                  </option>
+                  <option value="ALL">{'সকল দিন'}</option>
+                  {scheduleByDay.map((d) => (
+                    <option key={d.day} value={d.day}>
+                      {ENUM_LABELS.WeekDay?.[d.day]?.bn ?? d.day}
+                    </option>
+                  ))}
+                </Select>
               </div>
 
-              {/* Day Filter Bar */}
-              <Card className="p-4">
-                <div className="w-full sm:max-w-xs">
-                  <FormField label={'বার নির্বাচন করুন'}>
-                    <Select
-                      id="parent-routine-day-filter"
-                      name="day"
-                      aria-label="বার নির্বাচন করুন"
-                      value={dayFilter}
-                      onChange={(e) => setDayFilter(e.target.value as 'ALL' | WeekDay)}
-                    >
-                      <option value="ALL">{'সকল দিন'}</option>
-                      {scheduleByDay.map((d) => (
-                        <option key={d.day} value={d.day}>
-                          {ENUM_LABELS.WeekDay?.[d.day]?.bn ?? d.day}
-                        </option>
-                      ))}
-                    </Select>
-                  </FormField>
-                </div>
-              </Card>
-
               {/* Weekly Timetable Matrix (Day x Period) */}
-              {!sectionId || stats.totalWeekly === 0 ? (
+              {!sectionId || totalWeekly === 0 ? (
                 <Card className="p-8">
                   <EmptyState
                     title={'এই শ্রেণি ও শাখার জন্য কোনো ক্লাস রুটিন পাওয়া যায়নি'}
@@ -577,32 +525,38 @@ export function ParentRoutinesPage() {
         </>
       )}
 
-      {/* Landscape A4 Print / PDF Modal */}
+      {/* Landscape A4 Print Modal */}
       <Modal
-        open={showPrintModal && Boolean(activeChild) && stats.totalWeekly > 0}
+        open={showPrintModal && Boolean(activeChild) && totalWeekly > 0}
         onClose={() => setShowPrintModal(false)}
-        title={'সাপ্তাহিক ক্লাস রুটিন (A4 প্রিন্ট / PDF)'}
+        title={'ক্লাস রুটিন (প্রিন্ট প্রিভিউ)'}
         maxWidth="max-w-6xl"
       >
         {activeChild && (
-          <div className="space-y-4">
-            <div className="flex justify-end gap-2 print:hidden">
-              <Button variant="outline" size="sm" onClick={() => setShowPrintModal(false)}>
-                {'বন্ধ করুন'}
-              </Button>
-              <Button variant="primary" size="sm" onClick={() => triggerPrint()}>
-                <Printer className="w-4 h-4" />
-                {'প্রিন্ট / PDF সংরক্ষণ'}
-              </Button>
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <p className="text-xs font-medium text-muted-foreground sm:hidden">
+                {'ডানে-বামে স্ক্রল করে পুরো রুটিন দেখুন'}
+              </p>
+              <div className="flex items-center justify-end gap-2 ml-auto">
+                <Button variant="outline" size="sm" onClick={() => setShowPrintModal(false)}>
+                  {'বন্ধ করুন'}
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => triggerPrint()}>
+                  <Printer className="w-4 h-4" />
+                  {'প্রিন্ট করুন'}
+                </Button>
+              </div>
             </div>
-            <div className="overflow-x-auto pb-2">
-              <FormalExamDocumentShell
-                school={schoolProfile}
-                titleBn={'শ্রেণির সাপ্তাহিক ক্লাস রুটিন'}
-                titleEn={'Class Weekly Routine'}
-                subtitleBn={`${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}${activeChild.academicYear ? ` · শিক্ষাবর্ষ ${activeChild.academicYear}` : ''}`}
-                orientation="landscape"
-              >
+            <div className="overflow-x-auto pb-2 print:overflow-visible">
+              <div className="min-w-[880px] xl:min-w-0 print:min-w-0">
+                <FormalExamDocumentShell
+                  school={schoolProfile}
+                  titleBn={'শ্রেণির সাপ্তাহিক ক্লাস রুটিন'}
+                  titleEn={'Class Weekly Routine'}
+                  subtitleBn={`${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}`}
+                  orientation="landscape"
+                >
                 <table className="w-full text-[11px] border border-[#18181B] border-collapse">
                   <thead>
                     <tr className="bg-[#F4F4F5] text-[#111111]">
@@ -698,7 +652,8 @@ export function ParentRoutinesPage() {
                     })}
                   </tbody>
                 </table>
-              </FormalExamDocumentShell>
+                </FormalExamDocumentShell>
+              </div>
             </div>
           </div>
         )}
