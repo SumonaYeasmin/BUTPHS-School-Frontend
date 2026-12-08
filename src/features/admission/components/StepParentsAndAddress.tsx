@@ -7,7 +7,6 @@ import type { SchoolClass } from '@/src/types/entities';
 import type { PrimaryGuardianType } from '@/src/types/proposed/future';
 import {
   cleanNumericInput,
-  formatStructuredAddress,
   getClassAdmissionRules,
   toBlockLetters,
 } from '../rules';
@@ -21,16 +20,19 @@ import {
 interface StepParentsAndAddressProps {
   form: UseFormReturn<UnifiedAdmissionFormValues>;
   selectedClass?: SchoolClass;
+  numberedHeadings?: boolean;
 }
 
 export function StepParentsAndAddress({
   form,
   selectedClass,
+  numberedHeadings = true,
 }: StepParentsAndAddressProps) {
   const {
     register,
     watch,
     setValue,
+    getValues,
     formState: { errors },
   } = form;
 
@@ -47,6 +49,13 @@ export function StepParentsAndAddress({
     primaryGuardianType === 'LEGAL_GUARDIAN';
   const sameAsPermanent = watch('sameAsPermanent');
   const permanentAddressParts = watch('permanentAddressParts');
+  const permanentAddressFields = [
+    { label: 'গ্রাম / মহল্লা / বাসা', value: permanentAddressParts.village },
+    { label: 'ডাকঘর', value: permanentAddressParts.postOffice },
+    { label: 'পোস্ট কোড', value: permanentAddressParts.postCode },
+    { label: 'উপজেলা / থানা', value: permanentAddressParts.upazila },
+    { label: 'জেলা', value: permanentAddressParts.district },
+  ];
 
   const handleFatherAliveChange = (alive: boolean) => {
     setValue('fatherAlive', alive, { shouldValidate: true });
@@ -74,10 +83,14 @@ export function StepParentsAndAddress({
   };
 
   const handleToggleSameAddress = (checked: boolean) => {
-    setValue('sameAsPermanent', checked, { shouldValidate: true });
-    if (checked) {
-      setValue('presentAddressParts', { ...permanentAddressParts }, { shouldValidate: true });
+    if (checked || sameAsPermanent) {
+      setValue(
+        'presentAddressParts',
+        { ...getValues('permanentAddressParts') },
+        { shouldValidate: false }
+      );
     }
+    setValue('sameAsPermanent', checked, { shouldValidate: true });
   };
 
   const primaryOptions: Array<{
@@ -107,7 +120,7 @@ export function StepParentsAndAddress({
       {/* 1. Father's Information */}
       <div className="space-y-4">
         <AdmissionSectionHeader
-          title={'১. পিতার তথ্য'}
+          title={numberedHeadings ? '১. পিতার তথ্য' : 'পিতার তথ্য'}
           rightSlot={
             <div className="inline-flex border border-border/80 rounded-xl overflow-hidden divide-x divide-border/80 text-sm font-semibold">
               <button
@@ -231,7 +244,7 @@ export function StepParentsAndAddress({
       {/* 2. Mother's Information (Strictly Mother's own fields — NO household income mixed in) */}
       <div className="space-y-4">
         <AdmissionSectionHeader
-          title={'২. মাতার তথ্য'}
+          title={numberedHeadings ? '২. মাতার তথ্য' : 'মাতার তথ্য'}
           rightSlot={
             <div className="inline-flex border border-border/80 rounded-xl overflow-hidden divide-x divide-border/80 text-sm font-semibold">
               <button
@@ -355,7 +368,11 @@ export function StepParentsAndAddress({
       {/* 3. Primary Contact, Household Income & Legal Guardian */}
       <div className="space-y-4">
         <AdmissionSectionHeader
-          title={'৩. প্রাথমিক যোগাযোগকারী অভিভাবক ও পারিবারিক তথ্য'}
+          title={
+            numberedHeadings
+              ? '৩. প্রাথমিক যোগাযোগকারী অভিভাবক ও পারিবারিক তথ্য'
+              : 'প্রাথমিক যোগাযোগকারী অভিভাবক ও পারিবারিক তথ্য'
+          }
           subtitle={'জরুরি প্রয়োজন, উপস্থিতি এসএমএস ও বিদ্যালয়ের নোটিশের জন্য প্রাথমিক অভিভাবক নির্ধারণ করুন।'}
         />
 
@@ -529,7 +546,7 @@ export function StepParentsAndAddress({
       <div className="space-y-5">
         <div className="space-y-4">
           <AdmissionSectionHeader
-            title={'৪. স্থায়ী ঠিকানা'}
+            title={numberedHeadings ? '৪. স্থায়ী ঠিকানা' : 'স্থায়ী ঠিকানা'}
           />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <AdmissionField
@@ -603,7 +620,7 @@ export function StepParentsAndAddress({
 
         <div className="space-y-4">
           <AdmissionSectionHeader
-            title={'৫. বর্তমান ঠিকানা'}
+            title={numberedHeadings ? '৫. বর্তমান ঠিকানা' : 'বর্তমান ঠিকানা'}
             rightSlot={
               <label className="inline-flex items-center gap-2 text-sm text-foreground cursor-pointer select-none">
                 <input
@@ -618,9 +635,20 @@ export function StepParentsAndAddress({
           />
 
           {sameAsPermanent ? (
-            <div className="px-4 py-3 rounded-2xl border border-border/80 bg-surface-muted/30 text-base text-muted-foreground">
-              {formatStructuredAddress(permanentAddressParts) ||
-                'স্থায়ী ঠিকানা পূরণ করলে এখানে স্বয়ংক্রিয়ভাবে যুক্ত হবে।'}
+            <div className="px-4 py-3 rounded-2xl border border-border/80 bg-surface-muted/30">
+              <p className="text-sm font-semibold text-foreground">
+                {'স্থায়ী ঠিকানার তথ্যই বর্তমান ঠিকানা হিসেবে ব্যবহৃত হবে'}
+              </p>
+              <dl className="mt-2 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
+                {permanentAddressFields.map((field) => (
+                  <div key={field.label}>
+                    <dt className="text-xs text-muted-foreground">{field.label}</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {field.value.trim() || '—'}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

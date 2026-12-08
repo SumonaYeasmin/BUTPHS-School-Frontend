@@ -44,6 +44,7 @@ import { StepStudentIdentity } from './StepStudentIdentity';
 import { StepParentsAndAddress } from './StepParentsAndAddress';
 import { StepFinalPublic } from './StepFinalPublic';
 import { StepFinalAdmin } from './StepFinalAdmin';
+import { AdminStudentEntryPreview } from './AdminStudentEntryPreview';
 
 export interface AdminAdmissionResult {
   student: Student;
@@ -74,6 +75,7 @@ export function UnifiedAdmissionForm({
   const [maxVisitedStep, setMaxVisitedStep] = useState<1 | 2 | 3 | 4>(
     prefillApplication ? 4 : 1
   );
+  const [adminPreview, setAdminPreview] = useState(false);
 
   const [submitPublicApp, { isLoading: submittingPublic }] =
     useSubmitAdmissionApplicationMutation();
@@ -217,6 +219,26 @@ export function UnifiedAdmissionForm({
     }
   };
 
+  const handleAdminPreview = async () => {
+    if (duplicates.birthCertConflict || duplicates.boardRegConflict) {
+      toast.error(
+        duplicates.birthCertConflict || duplicates.boardRegConflict
+      );
+      return;
+    }
+
+    const valid = await form.trigger(undefined, { shouldFocus: true });
+    if (!valid) {
+      toast.error('চিহ্নিত আবশ্যক ঘরগুলো সঠিকভাবে পূরণ করুন।');
+      return;
+    }
+
+    setAdminPreview(true);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   const handleStepClick = async (target: 1 | 2 | 3 | 4) => {
     if (target === step) return;
     if (target < step) {
@@ -287,12 +309,14 @@ export function UnifiedAdmissionForm({
   };
 
   const onInvalid = (errors: Record<string, unknown>) => {
-    const errorKeys = Object.keys(errors);
-    const stepOrder: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
-    for (const s of stepOrder) {
-      if (ADMISSION_STEP_FIELDS[s].some((field) => errorKeys.includes(field))) {
-        setStep(s);
-        break;
+    if (mode === 'public') {
+      const errorKeys = Object.keys(errors);
+      const stepOrder: Array<1 | 2 | 3 | 4> = [1, 2, 3, 4];
+      for (const s of stepOrder) {
+        if (ADMISSION_STEP_FIELDS[s].some((field) => errorKeys.includes(field))) {
+          setStep(s);
+          break;
+        }
       }
     }
     toast.error(
@@ -312,7 +336,7 @@ export function UnifiedAdmissionForm({
               {`অনলাইন আবেদন (${prefillApplication.applicationNumber}) থেকে ভর্তি প্রক্রিয়াকরণ`}
             </p>
             <p className="text-sm text-muted-foreground mt-0.5">
-              {'আবেদনকারীর তথ্য প্রি-ফিল করা আছে। প্রয়োজনে সংশোধন করে ধাপ ৪-এ শাখা ও রোল নিশ্চিত করুন।'}
+              {'আবেদনকারীর তথ্য প্রি-ফিল করা আছে। প্রয়োজনে সংশোধন করে ভর্তি নিশ্চিত করুন।'}
             </p>
           </div>
           {onCancel && (
@@ -332,52 +356,54 @@ export function UnifiedAdmissionForm({
       {/* Official Single-Container Institutional Form Frame */}
       <div className="border border-border/80 rounded-3xl bg-surface overflow-hidden shadow-[0_2px_16px_-4px_rgba(28,100,64,0.08)]">
         {/* Crisp Official Top Step Navigation Bar */}
-        <nav
-          aria-label={'ভর্তি ফরমের ধাপসমূহ'}
-          className="grid grid-cols-2 lg:grid-cols-4 border-b border-border/80 bg-surface-muted/30 divide-y lg:divide-y-0 divide-x divide-border/80"
-        >
-          {steps.map((s) => {
-            const isCurrent = step === s.num;
-            const isCompleted = step > s.num;
-            const clickable = s.num <= maxVisitedStep || s.num < step;
-            return (
-              <button
-                key={s.num}
-                type="button"
-                disabled={!clickable && !isCurrent}
-                onClick={() => handleStepClick(s.num)}
-                className={`relative flex items-center gap-3 px-5 py-4 text-left transition-colors duration-150 ${
-                  isCurrent
-                    ? 'bg-surface text-foreground font-semibold shadow-xs'
-                    : isCompleted
-                      ? 'bg-surface-muted/20 text-foreground hover:bg-surface cursor-pointer'
-                      : clickable
-                        ? 'text-foreground/80 hover:bg-surface cursor-pointer'
-                        : 'text-muted-foreground/60 cursor-not-allowed'
-                }`}
-              >
-                {isCurrent && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute inset-x-0 bottom-0 h-1 bg-primary rounded-t-full"
-                  />
-                )}
-                <span
-                  className={`w-8 h-8 rounded-xl text-sm font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors ${
+        {mode === 'public' && (
+          <nav
+            aria-label={'ভর্তি ফরমের ধাপসমূহ'}
+            className="grid grid-cols-2 lg:grid-cols-4 border-b border-border/80 bg-surface-muted/30 divide-y lg:divide-y-0 divide-x divide-border/80"
+          >
+            {steps.map((s) => {
+              const isCurrent = step === s.num;
+              const isCompleted = step > s.num;
+              const clickable = s.num <= maxVisitedStep || s.num < step;
+              return (
+                <button
+                  key={s.num}
+                  type="button"
+                  disabled={!clickable && !isCurrent}
+                  onClick={() => handleStepClick(s.num)}
+                  className={`relative flex items-center gap-3 px-5 py-4 text-left transition-colors duration-150 ${
                     isCurrent
-                      ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/30'
+                      ? 'bg-surface text-foreground font-semibold shadow-xs'
                       : isCompleted
-                        ? 'bg-primary/15 text-primary'
-                        : 'bg-surface border border-border text-muted-foreground'
+                        ? 'bg-surface-muted/20 text-foreground hover:bg-surface cursor-pointer'
+                        : clickable
+                          ? 'text-foreground/80 hover:bg-surface cursor-pointer'
+                          : 'text-muted-foreground/60 cursor-not-allowed'
                   }`}
                 >
-                  {isCompleted ? <Check className="w-4 h-4 stroke-[2.5]" /> : formatNumber(s.num, 'bn')}
-                </span>
-                <span className="text-base font-semibold truncate">{s.title}</span>
-              </button>
-            );
-          })}
-        </nav>
+                  {isCurrent && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-x-0 bottom-0 h-1 bg-primary rounded-t-full"
+                    />
+                  )}
+                  <span
+                    className={`w-8 h-8 rounded-xl text-sm font-bold flex items-center justify-center shrink-0 tabular-nums transition-colors ${
+                      isCurrent
+                        ? 'bg-primary text-primary-foreground shadow-sm shadow-primary/30'
+                        : isCompleted
+                          ? 'bg-primary/15 text-primary'
+                          : 'bg-surface border border-border text-muted-foreground'
+                    }`}
+                  >
+                    {isCompleted ? <Check className="w-4 h-4 stroke-[2.5]" /> : formatNumber(s.num, 'bn')}
+                  </span>
+                  <span className="text-base font-semibold truncate">{s.title}</span>
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Form Body */}
         <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} noValidate>
@@ -392,102 +418,197 @@ export function UnifiedAdmissionForm({
               </div>
             )}
 
-            {step === 1 && (
-              <StepClassAndAcademic
-                form={form}
-                db={db}
-                mode={mode}
-                boardRegDuplicate={duplicates.boardRegConflict}
-              />
-            )}
+            {mode === 'admin' ? (
+              adminPreview ? (
+                <AdminStudentEntryPreview
+                  values={form.getValues()}
+                  db={db}
+                  showDocumentChecklist={Boolean(prefillApplication)}
+                />
+              ) : (
+                <div className="divide-y divide-border/80">
+                  <section className="pb-7">
+                    <StepClassAndAcademic
+                      form={form}
+                      db={db}
+                      mode={mode}
+                      boardRegDuplicate={duplicates.boardRegConflict}
+                      section="class-and-admission"
+                      numberedHeadings={false}
+                    />
+                  </section>
+                  <section className="py-7">
+                    <StepStudentIdentity
+                      form={form}
+                      mode={mode}
+                      selectedClass={selectedClass}
+                      birthCertDuplicate={duplicates.birthCertConflict}
+                    />
+                  </section>
+                  <section className="py-7">
+                    <StepParentsAndAddress
+                      form={form}
+                      selectedClass={selectedClass}
+                      numberedHeadings={false}
+                    />
+                  </section>
+                  <section className="py-7">
+                    <StepClassAndAcademic
+                      form={form}
+                      db={db}
+                      mode={mode}
+                      boardRegDuplicate={duplicates.boardRegConflict}
+                      section="previous-academic"
+                      numberedHeadings={false}
+                    />
+                  </section>
+                  <section className="pt-7">
+                    <StepFinalAdmin
+                      form={form}
+                      db={db}
+                      showInlinePreview={false}
+                      numberedHeadings={false}
+                      showDocumentChecklist={Boolean(prefillApplication)}
+                    />
+                  </section>
+                </div>
+              )
+            ) : (
+              <>
+                {step === 1 && (
+                  <StepClassAndAcademic
+                    form={form}
+                    db={db}
+                    mode={mode}
+                    boardRegDuplicate={duplicates.boardRegConflict}
+                  />
+                )}
 
-            {step === 2 && (
-              <StepStudentIdentity
-                form={form}
-                mode={mode}
-                selectedClass={selectedClass}
-                birthCertDuplicate={duplicates.birthCertConflict}
-              />
-            )}
+                {step === 2 && (
+                  <StepStudentIdentity
+                    form={form}
+                    mode={mode}
+                    selectedClass={selectedClass}
+                    birthCertDuplicate={duplicates.birthCertConflict}
+                  />
+                )}
 
-            {step === 3 && (
-              <StepParentsAndAddress form={form} selectedClass={selectedClass} />
-            )}
+                {step === 3 && (
+                  <StepParentsAndAddress form={form} selectedClass={selectedClass} />
+                )}
 
-            {step === 4 && mode === 'public' && (
-              <StepFinalPublic
-                form={form}
-                db={db as unknown as import('@/src/mocks/seed').MockDatabase}
-                onJumpToStep={(target) => setStep(target)}
-              />
-            )}
-
-            {step === 4 && mode === 'admin' && (
-              <StepFinalAdmin
-                form={form}
-                db={db}
-                onJumpToStep={(target) => setStep(target)}
-              />
+                {step === 4 && (
+                  <StepFinalPublic
+                    form={form}
+                    db={db as unknown as import('@/src/mocks/seed').MockDatabase}
+                    onJumpToStep={(target) => setStep(target)}
+                  />
+                )}
+              </>
             )}
 
             {/* Formal Footer Action Strip */}
             <div className="flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-border">
-              <div className="flex items-center gap-2.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="rounded-xl h-11 px-4 text-sm font-semibold"
-                  disabled={step === 1}
-                  onClick={() => setStep((s) => Math.max(1, s - 1) as 1 | 2 | 3 | 4)}
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  {'পূর্ববর্তী ধাপ'}
-                </Button>
-                {onCancel && (
+              {mode === 'admin' ? (
+                <>
+                  <div className="flex items-center gap-2.5">
+                    {onCancel && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="rounded-xl h-11 px-4 text-sm font-semibold"
+                        onClick={onCancel}
+                      >
+                        {'বাতিল'}
+                      </Button>
+                    )}
+                    {adminPreview && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="rounded-xl h-11 px-4 text-sm font-semibold"
+                        onClick={() => setAdminPreview(false)}
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                        {'ফর্মে ফিরে যান'}
+                      </Button>
+                    )}
+                  </div>
                   <Button
-                    type="button"
-                    variant="ghost"
-                    className="rounded-xl h-11 px-4 text-sm font-semibold"
-                    onClick={onCancel}
-                  >
-                    {'বাতিল'}
-                  </Button>
-                )}
-              </div>
-
-              <div className="flex items-center gap-3.5">
-                <span className="text-sm text-muted-foreground font-medium tabular-nums hidden sm:inline">
-                  {`ধাপ ${formatNumber(step, 'bn')} / ৪`}
-                </span>
-
-                {step < 4 ? (
-                  <Button
-                    key="next-step-btn"
-                    type="button"
-                    variant="primary"
-                    className="rounded-xl h-11 px-5 text-base font-semibold shadow-sm"
-                    onClick={handleNext}
-                  >
-                    {'পরবর্তী ধাপ'}
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                ) : (
-                  <Button
-                    key="submit-admission-btn"
-                    type="submit"
+                    type={adminPreview ? 'submit' : 'button'}
                     variant="primary"
                     className="rounded-xl h-11 px-6 text-base font-semibold shadow-sm"
                     disabled={submitting}
+                    onClick={adminPreview ? undefined : handleAdminPreview}
                   >
-                    <CheckCircle2 className="w-4 h-4" />
+                    {adminPreview ? (
+                      <CheckCircle2 className="w-4 h-4" />
+                    ) : (
+                      <ArrowRight className="w-4 h-4" />
+                    )}
                     {submitting
                       ? 'সংরক্ষণ হচ্ছে...'
-                      : mode === 'public'
-                        ? 'আবেদন চূড়ান্ত জমা দিন'
-                        : 'ভর্তি নিশ্চিত করুন'}
+                      : adminPreview
+                        ? 'ভর্তি নিশ্চিত করুন'
+                        : 'তথ্য যাচাই করুন'}
                   </Button>
-                )}
-              </div>
+                </>
+              ) : (
+                <>
+                  <div className="flex items-center gap-2.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="rounded-xl h-11 px-4 text-sm font-semibold"
+                      disabled={step === 1}
+                      onClick={() => setStep((s) => Math.max(1, s - 1) as 1 | 2 | 3 | 4)}
+                    >
+                      <ArrowLeft className="w-4 h-4" />
+                      {'পূর্ববর্তী ধাপ'}
+                    </Button>
+                    {onCancel && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="rounded-xl h-11 px-4 text-sm font-semibold"
+                        onClick={onCancel}
+                      >
+                        {'বাতিল'}
+                      </Button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-3.5">
+                    <span className="text-sm text-muted-foreground font-medium tabular-nums hidden sm:inline">
+                      {`ধাপ ${formatNumber(step, 'bn')} / ৪`}
+                    </span>
+
+                    {step < 4 ? (
+                      <Button
+                        key="next-step-btn"
+                        type="button"
+                        variant="primary"
+                        className="rounded-xl h-11 px-5 text-base font-semibold shadow-sm"
+                        onClick={handleNext}
+                      >
+                        {'পরবর্তী ধাপ'}
+                        <ArrowRight className="w-4 h-4" />
+                      </Button>
+                    ) : (
+                      <Button
+                        key="submit-admission-btn"
+                        type="submit"
+                        variant="primary"
+                        className="rounded-xl h-11 px-6 text-base font-semibold shadow-sm"
+                        disabled={submitting}
+                      >
+                        <CheckCircle2 className="w-4 h-4" />
+                        {'আবেদন চূড়ান্ত জমা দিন'}
+                      </Button>
+                    )}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </form>

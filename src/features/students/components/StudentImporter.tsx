@@ -20,66 +20,21 @@ import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import { useGetAcademicGroupsQuery } from '@/src/services/academic/group.api';
+import { useGetClassSubjectsQuery } from '@/src/services/academic/class-subject.api';
 import { formatNumber } from '@/src/lib/formatters';
 import { Button, Card, Input } from '@/src/components/ui/primitives';
+import {
+  prepareStudentImportRow,
+  STUDENT_IMPORT_HEADERS,
+  type StudentImportCatalog,
+  type StudentImportRow,
+} from '@/src/features/students/utils/student-import';
 import { errorMessage } from './admin/studentShared';
 
-interface ParsedRow {
-  rowNumber: number;
-  studentId: string;
-  nameEn: string;
-  nameBn: string;
-  gender: string;
-  dateOfBirth: string;
-  birthCertificateNo: string;
-  religion: string;
-  bloodGroup: string;
-  nationality: string;
-  studentPhone: string;
-  boardRegistrationNo: string;
-  boardRegistrationSession: string;
-  rfidCardNo: string;
-  admissionDate: string;
-  className: string;
-  sectionName: string;
-  groupName: string;
-  roll: string;
-  admissionType: string;
-  formSerialNo: string;
-  admissionFeePaid: string;
-  receiptNo: string;
-  presentAddress: string;
-  permanentAddress: string;
-  fatherNameEn: string;
-  fatherNameBn: string;
-  fatherPhone: string;
-  fatherNid: string;
-  fatherOccupation: string;
-  fatherAlive: string;
-  motherNameEn: string;
-  motherNameBn: string;
-  motherPhone: string;
-  motherNid: string;
-  motherOccupation: string;
-  motherAlive: string;
-  primaryGuardianType: string;
-  legalGuardianNameEn: string;
-  legalGuardianNameBn: string;
-  legalGuardianPhone: string;
-  legalGuardianNid: string;
-  legalGuardianRelation: string;
-  legalGuardianAddress: string;
-  parentName: string;
-  parentPhone: string;
-  parentRelation: string;
-  previousSchoolName: string;
-  previousSchoolEiin: string;
-  previousClass: string;
-  previousGpa: string;
-  prevExamPassingYear: string;
-  prevExamRoll: string;
-  transferCertificateNo: string;
-  remarks: string;
+interface ValidatedRow extends StudentImportRow {
+  issues: string[];
+  isValid: boolean;
+  payload?: Record<string, unknown>;
 }
 
 interface ImportReport {
@@ -150,32 +105,15 @@ function parseCsvRows(text: string): string[][] {
   return rows;
 }
 
-function toSheetData(records: Record<string, string>[]): { data: SheetData; headers: string[] } {
-  const headers = Object.keys(records[0] ?? {});
+function toSheetData(
+  headers: string[],
+  records: Record<string, string>[]
+): { data: SheetData; headers: string[] } {
   const data: SheetData = [
     headers.map((h) => ({ value: h, fontWeight: 'bold' as const })),
     ...records.map((rec) => headers.map((h) => ({ value: rec[h] ?? '' }))),
   ];
   return { data, headers };
-}
-
-function isValidGender(val: string): boolean {
-  const upper = val.trim().toUpperCase();
-  return [
-    'MALE',
-    'FEMALE',
-    'OTHER',
-    'M',
-    'F',
-    'ছাত্র',
-    'ছেলে',
-    'পুরুষ',
-    'ছাত্রী',
-    'মেয়ে',
-    'মেয়ে',
-    'নারী',
-    'অন্যান্য',
-  ].includes(upper === 'M' || upper === 'F' || upper === 'MALE' || upper === 'FEMALE' || upper === 'OTHER' ? upper : val.trim());
 }
 
 export function StudentImporter({ yearId }: { yearId: string }) {
@@ -186,7 +124,7 @@ export function StudentImporter({ yearId }: { yearId: string }) {
   const { data: sections = [] } = useGetSectionsQuery();
   const { data: groups = [] } = useGetAcademicGroupsQuery();
 
-  const [rows, setRows] = useState<ParsedRow[]>([]);
+  const [rows, setRows] = useState<StudentImportRow[]>([]);
   const [fileName, setFileName] = useState('');
   const [isDragging, setIsDragging] = useState(false);
   const [filterTab, setFilterTab] = useState<'all' | 'valid' | 'invalid'>('all');
@@ -194,72 +132,78 @@ export function StudentImporter({ yearId }: { yearId: string }) {
   const [report, setReport] = useState<ImportReport | null>(null);
 
   const activeYear = years.find((y) => y.id === yearId) ?? years.find((y) => y.isActive);
+  const importYearId = yearId || activeYear?.id || '';
+  const { data: classSubjects = [] } = useGetClassSubjectsQuery(
+    importYearId ? { academicYearId: importYearId, isActive: true } : undefined,
+    { skip: !importYearId }
+  );
+  const importCatalog = useMemo<StudentImportCatalog>(
+    () => ({
+      academicYears: years,
+      classes,
+      sections,
+      academicGroups: groups,
+      classSubjects,
+    }),
+    [years, classes, sections, groups, classSubjects]
+  );
 
   const validatedRows = useMemo(() => {
     const seenRollKeys = new Set<string>();
-    return rows.map((row) => {
-      const issues: string[] = [];
-      if (!row.nameEn) issues.push('ইংরেজি নাম (nameEn) নেই');
-      if (!row.gender || !isValidGender(row.gender)) {
-        issues.push('সঠিক লিঙ্গ (MALE/FEMALE) দিন');
+    const seenUniqueValues = {
+      studentId: new Set<string>(),
+      birthCertificateNo: new Set<string>(),
+      boardRegistrationNo: new Set<string>(),
+      rfidCardNo: new Set<string>(),
+    };
+
+    return rows.map((row): ValidatedRow => {
+      const prepared = prepareStudentImportRow(row, importCatalog, importYearId);
+      const issues = [...prepared.issues];
+      const rollNumber = Number(normalizeDigits(row.roll));
+      const rollKey =
+        prepared.className && prepared.sectionName && Number.isInteger(rollNumber)
+          ? `${prepared.className.toLocaleLowerCase()}:${prepared.sectionName.toLocaleLowerCase()}:${rollNumber}`
+          : '';
+      if (rollKey && seenRollKeys.has(rollKey)) {
+        issues.push(`একই ফাইলে রোল ${formatNumber(rollNumber, 'bn')} ডুপ্লিকেট`);
+      } else if (rollKey) {
+        seenRollKeys.add(rollKey);
       }
 
-      const classKey = row.className.toLowerCase();
-      const schoolClass = classes.find(
-        (c) =>
-          c.name.trim().toLowerCase() === classKey ||
-          (c.nameBn ?? '').trim().toLowerCase() === classKey
-      );
-      if (!schoolClass) {
-        issues.push(`শ্রেণি '${row.className || '—'}' ডাটাবেজে নেই`);
-      }
-
-      const secKey = row.sectionName.toLowerCase();
-      const section = schoolClass
-        ? sections.find(
-            (s) => s.classId === schoolClass.id && s.name.trim().toLowerCase() === secKey
-          )
-        : undefined;
-      if (schoolClass && !section) {
-        issues.push(`শাখা '${row.sectionName || '—'}' পাওয়া যায়নি`);
-      }
-
-      if (row.groupName) {
-        const grpKey = row.groupName.toLowerCase();
-        const grp = groups.find(
-          (g) =>
-            g.name.trim().toLowerCase() === grpKey ||
-            (g.nameBn ?? '').trim().toLowerCase() === grpKey
-        );
-        if (!grp) issues.push(`বিভাগ '${row.groupName}' ডাটাবেজে নেই`);
-      }
-
-      const rollNum = Number(normalizeDigits(row.roll));
-      if (!Number.isInteger(rollNum) || rollNum < 1) {
-        issues.push('সঠিক রোল নম্বর দিন');
-      } else if (schoolClass && section) {
-        const key = `${schoolClass.id}:${section.id}:${rollNum}`;
-        if (seenRollKeys.has(key)) {
-          issues.push(`একই ফাইলে রোল ${formatNumber(rollNum, 'bn')} ডুপ্লিকেট`);
+      const uniqueValues: Array<{ key: keyof typeof seenUniqueValues; value: string; label: string }> = [
+        { key: 'studentId', value: row.studentId.trim().toLocaleLowerCase(), label: 'Student ID' },
+        {
+          key: 'birthCertificateNo',
+          value: normalizeDigits(row.birthCertificateNo.trim()),
+          label: 'জন্ম নিবন্ধন নম্বর',
+        },
+        {
+          key: 'boardRegistrationNo',
+          value: normalizeDigits(row.boardRegistrationNo.trim()),
+          label: 'বোর্ড রেজিস্ট্রেশন নম্বর',
+        },
+        { key: 'rfidCardNo', value: row.rfidCardNo.trim().toLocaleLowerCase(), label: 'RFID নম্বর' },
+      ];
+      for (const item of uniqueValues) {
+        if (!item.value) continue;
+        if (seenUniqueValues[item.key].has(item.value)) {
+          issues.push(`একই ফাইলে ${item.label} ডুপ্লিকেট`);
+        } else {
+          seenUniqueValues[item.key].add(item.value);
         }
-        seenRollKeys.add(key);
-      }
-
-      const hasFather = Boolean(row.fatherNameEn || row.fatherNameBn || row.fatherPhone);
-      const hasMother = Boolean(row.motherNameEn || row.motherNameBn || row.motherPhone);
-      const hasLegal = Boolean(row.legalGuardianNameEn || row.legalGuardianNameBn || row.legalGuardianPhone);
-      const hasLegacyParent = Boolean(row.parentName && row.parentPhone);
-      if (!hasFather && !hasMother && !hasLegal && !hasLegacyParent) {
-        issues.push('পিতা, মাতা বা অভিভাবকের নাম ও মোবাইল দিন');
       }
 
       return {
         ...row,
-        issues,
+        className: prepared.className ?? row.className,
+        sectionName: prepared.sectionName ?? row.sectionName,
+        issues: [...new Set(issues)],
         isValid: issues.length === 0,
+        payload: prepared.payload,
       };
     });
-  }, [rows, classes, sections, groups]);
+  }, [rows, importCatalog, importYearId]);
 
   const validCount = useMemo(
     () => validatedRows.filter((r) => r.isValid).length,
@@ -280,188 +224,105 @@ export function StudentImporter({ yearId }: { yearId: string }) {
         r.fatherNameEn.toLowerCase().includes(q) ||
         r.fatherPhone.toLowerCase().includes(q) ||
         r.motherPhone.toLowerCase().includes(q) ||
-        r.parentPhone.toLowerCase().includes(q) ||
         r.roll.toLowerCase().includes(q)
       );
     });
   }, [validatedRows, filterTab, search]);
 
-  const handleDownloadDemo = async () => {
-    const firstClass = classes[0];
-    const firstSection = firstClass
-      ? sections.find((s) => s.classId === firstClass.id) ?? sections[0]
-      : sections[0];
-    const secondClass = classes[1] ?? firstClass;
-    const secondSection = secondClass
-      ? sections.find((s) => s.classId === secondClass.id) ?? firstSection
-      : firstSection;
-    const firstGroup = groups[0];
+  const handleDownloadTemplate = async () => {
+    const textFields = new Set([
+      'studentId',
+      'birthCertificateNo',
+      'studentPhone',
+      'boardRegistrationNo',
+      'boardRegistrationSession',
+      'rfidCardNo',
+      'permanentPostCode',
+      'presentPostCode',
+      'fatherPhone',
+      'fatherNid',
+      'motherPhone',
+      'motherNid',
+      'legalGuardianPhone',
+      'legalGuardianNid',
+    ]);
+    const guideRows = STUDENT_IMPORT_HEADERS.map((field) => {
+      let instruction = 'ম্যানুয়াল অ্যাডমিন ফর্মের নিয়ম অনুযায়ী পূরণ করুন; খালি বা ভুল হলে প্রিভিউতে ত্রুটি দেখাবে।';
+      if (field === 'gender') instruction = 'আবশ্যক: MALE, FEMALE অথবা OTHER।';
+      if (field === 'religion') instruction = 'আবশ্যক: ISLAM, HINDUISM, BUDDHISM, CHRISTIANITY অথবা OTHER।';
+      if (field === 'nameEn' || field === 'nameBn') instruction = 'আবশ্যক: শিক্ষার্থীর নথিতে থাকা পূর্ণ নাম দিন।';
+      if (field === 'dateOfBirth') instruction = 'আবশ্যক: YYYY-MM-DD ফরম্যাটে দিন।';
+      if (field === 'birthCertificateNo') instruction = 'আবশ্যক: ১৭ ডিজিটের নম্বর দিন।';
+      if (field === 'className') {
+        instruction = classes.length
+          ? `ডাটাবেজের শ্রেণির নাম: ${classes.map((item) => item.name).join(', ')}`
+          : 'ডাটাবেজে থাকা শ্রেণির নাম হুবহু দিন।';
+      }
+      if (field === 'sectionName') {
+        instruction = sections.length
+          ? `শাখার নাম: ${Array.from(new Set(sections.map((item) => item.name))).join(', ')}`
+          : 'নির্বাচিত শ্রেণির ডাটাবেজে থাকা শাখার নাম দিন।';
+      }
+      if (field === 'groupName') {
+        instruction = groups.length
+          ? `বিভাগের নাম: ${groups.map((item) => item.name).join(', ')}`
+          : 'শ্রেণিতে বিভাগ প্রযোজ্য হলে ডাটাবেজের নাম দিন।';
+      }
+      if (field === 'optionalSubjectName') {
+        instruction = '৯ম/১০ম শ্রেণিতে প্রযোজ্য ঐচ্ছিক বিষয়ের ডাটাবেজে থাকা নাম দিন।';
+      }
+      if (field === 'roll') instruction = 'আবশ্যক: নির্বাচিত শিক্ষাবর্ষে শ্রেণি ও শাখার অনন্য রোল।';
+      if (field === 'admissionType') instruction = 'NEW, TRANSFER অথবা READMISSION; ফাঁকা থাকলে শ্রেণির ডিফল্ট প্রযোজ্য হবে।';
+      if (field === 'photo') instruction = 'ঐচ্ছিক: ছবি URL দিন; স্থানীয় কম্পিউটারের path ব্যবহার করবেন না।';
+      if (field === 'sameAsPermanent') instruction = 'TRUE হলে বর্তমান ঠিকানা স্থায়ী ঠিকানা থেকে নেওয়া হবে; অন্যথায় FALSE দিন।';
+      if (field === 'fatherAlive' || field === 'motherAlive' || field === 'hasSeparateGuardian') {
+        instruction = 'TRUE অথবা FALSE দিন।';
+      }
+      if (field.startsWith('permanent')) {
+        instruction = 'ম্যানুয়াল ফর্মের স্থায়ী ঠিকানার একই অংশের সাথে হুবহু মিলিয়ে দিন।';
+      }
+      if (field.startsWith('present')) {
+        instruction = 'sameAsPermanent=FALSE হলে ম্যানুয়াল ফর্মের বর্তমান ঠিকানার একই অংশ পূরণ করুন।';
+      }
+      if (field === 'prevExamGpa') {
+        instruction = '০ থেকে ৫-এর মধ্যে প্রকৃত GPA দিন; একই মান দুই GPA field-এ পাঠানো হবে।';
+      }
+      if (field === 'admissionDate' || field === 'transferCertificateDate') {
+        instruction = 'ঐচ্ছিক: YYYY-MM-DD ফরম্যাটে প্রকৃত তারিখ দিন।';
+      }
+      if (textFields.has(field)) {
+        instruction += ' Excel-এ এই কলাম Text format করে তথ্য দিন, যাতে শুরুর শূন্য বা সব ডিজিট অক্ষত থাকে।';
+      }
+      return {
+        'কলাম': field,
+        'নির্দেশনা': instruction,
+      };
+    });
 
-    const demoRows = [
-      {
-        studentId: '',
-        nameEn: 'Md. Tariqul Islam',
-        nameBn: 'মোঃ তারিকুল ইসলাম',
-        gender: 'MALE',
-        dateOfBirth: '2012-03-14',
-        birthCertificateNo: '20121910123456001',
-        religion: 'ISLAM',
-        bloodGroup: 'O_POSITIVE',
-        nationality: 'বাংলাদেশি',
-        studentPhone: '',
-        boardRegistrationNo: '',
-        boardRegistrationSession: '',
-        rfidCardNo: '',
-        admissionDate: '2026-01-15',
-        className: firstClass?.name ?? 'Class 6',
-        sectionName: firstSection?.name ?? 'A',
-        groupName: '',
-        roll: '101',
-        admissionType: 'NEW',
-        formSerialNo: 'FRM-2026-101',
-        admissionFeePaid: '1500',
-        receiptNo: 'RCP-101',
-        presentAddress: 'গ্রাম: উপসী, নড়িয়া, শরীয়তপুর',
-        permanentAddress: 'গ্রাম: উপসী, নড়িয়া, শরীয়তপুর',
-        fatherNameEn: 'Md. Shafiqul Islam',
-        fatherNameBn: 'মোঃ শফিকুল ইসলাম',
-        fatherPhone: '01711000901',
-        fatherNid: '19821910123456701',
-        fatherOccupation: 'ব্যবসায়ী',
-        fatherAlive: 'true',
-        motherNameEn: 'Taslima Begum',
-        motherNameBn: 'তাসলিমা বেগম',
-        motherPhone: '01811000901',
-        motherNid: '19861910123456702',
-        motherOccupation: 'গৃহিণী',
-        motherAlive: 'true',
-        primaryGuardianType: 'FATHER',
-        legalGuardianNameEn: '',
-        legalGuardianNameBn: '',
-        legalGuardianPhone: '',
-        legalGuardianNid: '',
-        legalGuardianRelation: '',
-        legalGuardianAddress: '',
-        previousSchoolName: 'উপসী সরকারি প্রাথমিক বিদ্যালয়',
-        previousSchoolEiin: '108456',
-        previousClass: '৫ম শ্রেণি',
-        previousGpa: '4.85',
-        prevExamPassingYear: '2025',
-        prevExamRoll: '5012',
-        transferCertificateNo: 'TC-2025-101',
-        remarks: 'নতুন ভর্তি',
-      },
-      {
-        studentId: '',
-        nameEn: 'Nusrat Jahan Mim',
-        nameBn: 'নুসরাত জাহান মিম',
-        gender: 'FEMALE',
-        dateOfBirth: '2010-08-22',
-        birthCertificateNo: '20101910123456002',
-        religion: 'ISLAM',
-        bloodGroup: 'A_POSITIVE',
-        nationality: 'বাংলাদেশি',
-        studentPhone: '',
-        boardRegistrationNo: '',
-        boardRegistrationSession: '2025-26',
-        rfidCardNo: '',
-        admissionDate: '2026-01-15',
-        className: secondClass?.name ?? 'Class 9',
-        sectionName: secondSection?.name ?? 'A',
-        groupName: firstGroup?.name ?? '',
-        roll: '102',
-        admissionType: 'NEW',
-        formSerialNo: 'FRM-2026-102',
-        admissionFeePaid: '1800',
-        receiptNo: 'RCP-102',
-        presentAddress: 'উপসী বাজার, শরীয়তপুর',
-        permanentAddress: 'উপসী বাজার, শরীয়তপুর',
-        fatherNameEn: 'Md. Delwar Hossain',
-        fatherNameBn: 'মোঃ দেলোয়ার হোসেন',
-        fatherPhone: '01711000902',
-        fatherNid: '',
-        fatherOccupation: 'চাকরি',
-        fatherAlive: 'true',
-        motherNameEn: 'Rashida Begum',
-        motherNameBn: 'রাশিদা বেগম',
-        motherPhone: '01811000902',
-        motherNid: '',
-        motherOccupation: 'গৃহিণী',
-        motherAlive: 'true',
-        primaryGuardianType: 'MOTHER',
-        legalGuardianNameEn: '',
-        legalGuardianNameBn: '',
-        legalGuardianPhone: '',
-        legalGuardianNid: '',
-        legalGuardianRelation: '',
-        legalGuardianAddress: '',
-        previousSchoolName: '',
-        previousSchoolEiin: '',
-        previousClass: '',
-        previousGpa: '',
-        prevExamPassingYear: '',
-        prevExamRoll: '',
-        transferCertificateNo: '',
-        remarks: '',
-      },
-    ];
-
-    const guideRows = [
-      { 'কলাম (Header)': 'studentId (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': 'খালি রাখলে অটো-জেনারেট হবে (যেমন: STU20260001)' },
-      { 'কলাম (Header)': 'nameEn (আবশ্যক)', 'বিবরণ ও উদাহরণ': 'শিক্ষার্থীর ইংরেজি নাম — যেমন: Md. Tariqul Islam' },
-      { 'কলাম (Header)': 'nameBn (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': 'শিক্ষার্থীর বাংলা নাম — যেমন: মোঃ তারিকুল ইসলাম' },
-      { 'কলাম (Header)': 'gender (আবশ্যক)', 'বিবরণ ও উদাহরণ': 'MALE, FEMALE, অথবা OTHER' },
-      { 'কলাম (Header)': 'dateOfBirth (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': 'YYYY-MM-DD ফরম্যাট — যেমন: 2012-03-14' },
-      { 'কলাম (Header)': 'birthCertificateNo (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': '১৭ সংখ্যার জন্ম নিবন্ধন নম্বর (অনন্য হতে হবে)' },
-      { 'কলাম (Header)': 'religion (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': 'ISLAM, HINDUISM, CHRISTIANITY, BUDDHISM, OTHER' },
-      { 'কলাম (Header)': 'bloodGroup (ঐচ্ছিক)', 'বিবরণ ও উদাহরণ': 'A_POSITIVE, A_NEGATIVE, B_POSITIVE, B_NEGATIVE, O_POSITIVE, O_NEGATIVE, AB_POSITIVE, AB_NEGATIVE (অথবা A+, O+ ইত্যাদি)' },
-      {
-        'কলাম (Header)': 'className (আবশ্যক)',
-        'বিবরণ ও উদাহরণ': classes.length
-          ? `ডাটাবেজের শ্রেণিসমূহ: ${classes.map((c) => c.name).join(', ')}`
-          : 'Class 6, Class 7, Class 8, Class 9, Class 10',
-      },
-      {
-        'কলাম (Header)': 'sectionName (আবশ্যক)',
-        'বিবরণ ও উদাহরণ': sections.length
-          ? `উপলব্ধ শাখাসমূহ: ${Array.from(new Set(sections.map((s) => s.name))).join(', ')}`
-          : 'A, B',
-      },
-      {
-        'কলাম (Header)': 'groupName (ঐচ্ছিক)',
-        'বিবরণ ও উদাহরণ': groups.length
-          ? `বিভাগসমূহ: ${groups.map((g) => g.name).join(', ')}`
-          : 'Science, Humanities, Business Studies',
-      },
-      { 'কলাম (Header)': 'roll (আবশ্যক)', 'বিবরণ ও উদাহরণ': 'শ্রেণি ও শাখায় অনন্য রোল নম্বর (যেমন: 101)' },
-      { 'কলাম (Header)': 'admissionType, formSerialNo, admissionFeePaid, receiptNo', 'বিবরণ ও উদাহরণ': 'ভর্তির ধরন (NEW/READMISSION/TRANSFER), ফরম নং, ফি ও রসিদ নং (ঐচ্ছিক)' },
-      { 'কলাম (Header)': 'presentAddress, permanentAddress', 'বিবরণ ও উদাহরণ': 'বর্তমান ও স্থায়ী ঠিকানা (ঐচ্ছিক)' },
-      { 'কলাম (Header)': 'fatherNameEn, fatherNameBn, fatherPhone, fatherNid, fatherOccupation, fatherAlive', 'বিবরণ ও উদাহরণ': 'পিতার পূর্ণ তথ্য (স্বয়ংক্রিয়ভাবে অভিভাবক প্রোফাইল তৈরি ও সংযুক্ত হবে)' },
-      { 'কলাম (Header)': 'motherNameEn, motherNameBn, motherPhone, motherNid, motherOccupation, motherAlive', 'বিবরণ ও উদাহরণ': 'মাতার পূর্ণ তথ্য (স্বয়ংক্রিয়ভাবে অভিভাবক প্রোফাইল তৈরি ও সংযুক্ত হবে)' },
-      { 'কলাম (Header)': 'primaryGuardianType', 'বিবরণ ও উদাহরণ': 'FATHER, MOTHER, অথবা LEGAL_GUARDIAN (ডিফল্ট: FATHER)' },
-      { 'কলাম (Header)': 'legalGuardianNameEn, legalGuardianPhone, ...', 'বিবরণ ও উদাহরণ': 'পিতা/মাতা ব্যতীত অন্য আইনগত অভিভাবক হলে পূরণ করুন (ঐচ্ছিক)' },
-      { 'কলাম (Header)': 'previousSchoolName, previousSchoolEiin, previousClass, previousGpa, prevExamPassingYear, prevExamRoll, transferCertificateNo', 'বিবরণ ও উদাহরণ': 'পূর্ববর্তী বিদ্যালয় ও পরীক্ষার রেকর্ড (ঐচ্ছিক)' },
-    ];
-
-    const dataSheet = toSheetData(demoRows);
-    const guideSheet = toSheetData(guideRows);
+    const templateSheet = toSheetData([...STUDENT_IMPORT_HEADERS], []);
+    const guideSheet = toSheetData(['কলাম', 'নির্দেশনা'], guideRows);
 
     await writeXlsxFile([
       {
         sheet: 'শিক্ষার্থী_তথ্য',
-        data: dataSheet.data,
-        columns: dataSheet.headers.map((k) => ({ width: Math.max(k.length + 4, 18) })),
+        data: templateSheet.data,
+        columns: templateSheet.headers.map((header) => ({
+          width: Math.max(header.length + 4, 18),
+        })),
       },
       {
         sheet: 'নির্দেশিকা',
         data: guideSheet.data,
-        columns: [{ width: 42 }, { width: 76 }],
+        columns: [{ width: 32 }, { width: 88 }],
       },
-    ]).toFile('butphs-student-import-demo.xlsx');
-    toast.success('পূর্ণাঙ্গ অ্যাডমিশন ডেমো এক্সেল ফাইল ডাউনলোড হয়েছে।');
+    ]).toFile('butphs-student-import-template.xlsx');
+    toast.success('খালি শিক্ষার্থী আমদানি টেমপ্লেট ডাউনলোড হয়েছে।');
   };
 
   const handleFile = async (file: File) => {
+    setRows([]);
+    setFileName('');
+    setReport(null);
     try {
       const isCsv = file.name.toLowerCase().endsWith('.csv');
       const rawRows: unknown[][] = isCsv
@@ -490,63 +351,45 @@ export function StudentImporter({ yearId }: { yearId: string }) {
         return;
       }
 
-      const mapped: ParsedRow[] = rawJson.map((r, idx) => ({
-        rowNumber: idx + 1,
-        studentId: formatCellValue(r.studentId),
-        nameEn: formatCellValue(r.nameEn ?? r['ইংরেজি নাম']),
-        nameBn: formatCellValue(r.nameBn ?? r['বাংলা নাম']),
-        gender: formatCellValue(r.gender ?? r['লিঙ্গ']),
-        dateOfBirth: parseExcelDate(r.dateOfBirth ?? r['জন্ম তারিখ']),
-        birthCertificateNo: formatCellValue(r.birthCertificateNo ?? r['জন্ম নিবন্ধন']),
-        religion: formatCellValue(r.religion ?? r['ধর্ম']),
-        bloodGroup: formatCellValue(r.bloodGroup ?? r['রক্তের গ্রুপ']),
-        nationality: formatCellValue(r.nationality),
-        studentPhone: formatCellValue(r.studentPhone),
-        boardRegistrationNo: formatCellValue(r.boardRegistrationNo),
-        boardRegistrationSession: formatCellValue(r.boardRegistrationSession),
-        rfidCardNo: formatCellValue(r.rfidCardNo),
-        admissionDate: parseExcelDate(r.admissionDate),
-        className: formatCellValue(r.className ?? r['শ্রেণি']),
-        sectionName: formatCellValue(r.sectionName ?? r['শাখা']),
-        groupName: formatCellValue(r.groupName ?? r['বিভাগ']),
-        roll: formatCellValue(r.roll ?? r['রোল']),
-        admissionType: formatCellValue(r.admissionType),
-        formSerialNo: formatCellValue(r.formSerialNo),
-        admissionFeePaid: formatCellValue(r.admissionFeePaid),
-        receiptNo: formatCellValue(r.receiptNo),
-        presentAddress: formatCellValue(r.presentAddress ?? r['বর্তমান ঠিকানা']),
-        permanentAddress: formatCellValue(r.permanentAddress ?? r['স্থায়ী ঠিকানা']),
-        fatherNameEn: formatCellValue(r.fatherNameEn),
-        fatherNameBn: formatCellValue(r.fatherNameBn),
-        fatherPhone: formatCellValue(r.fatherPhone),
-        fatherNid: formatCellValue(r.fatherNid),
-        fatherOccupation: formatCellValue(r.fatherOccupation),
-        fatherAlive: formatCellValue(r.fatherAlive),
-        motherNameEn: formatCellValue(r.motherNameEn),
-        motherNameBn: formatCellValue(r.motherNameBn),
-        motherPhone: formatCellValue(r.motherPhone),
-        motherNid: formatCellValue(r.motherNid),
-        motherOccupation: formatCellValue(r.motherOccupation),
-        motherAlive: formatCellValue(r.motherAlive),
-        primaryGuardianType: formatCellValue(r.primaryGuardianType),
-        legalGuardianNameEn: formatCellValue(r.legalGuardianNameEn),
-        legalGuardianNameBn: formatCellValue(r.legalGuardianNameBn),
-        legalGuardianPhone: formatCellValue(r.legalGuardianPhone),
-        legalGuardianNid: formatCellValue(r.legalGuardianNid),
-        legalGuardianRelation: formatCellValue(r.legalGuardianRelation),
-        legalGuardianAddress: formatCellValue(r.legalGuardianAddress),
-        parentName: formatCellValue(r.parentName),
-        parentPhone: formatCellValue(r.parentPhone),
-        parentRelation: formatCellValue(r.parentRelation),
-        previousSchoolName: formatCellValue(r.previousSchoolName),
-        previousSchoolEiin: formatCellValue(r.previousSchoolEiin),
-        previousClass: formatCellValue(r.previousClass),
-        previousGpa: formatCellValue(r.previousGpa),
-        prevExamPassingYear: formatCellValue(r.prevExamPassingYear),
-        prevExamRoll: formatCellValue(r.prevExamRoll),
-        transferCertificateNo: formatCellValue(r.transferCertificateNo),
-        remarks: formatCellValue(r.remarks),
-      }));
+      if (rawJson.length > 500) {
+        toast.error('একবারে সর্বোচ্চ ৫০০ জন শিক্ষার্থীর তথ্য আপলোড করা যাবে।');
+        return;
+      }
+
+      const dateFields = new Set(['dateOfBirth', 'admissionDate', 'transferCertificateDate']);
+      const mapped: StudentImportRow[] = rawJson.map((record, index) => {
+        const importValues = Object.fromEntries(
+          STUDENT_IMPORT_HEADERS.map((field) => [
+            field,
+            dateFields.has(field)
+              ? parseExcelDate(record[field])
+              : formatCellValue(record[field]),
+          ])
+        ) as Pick<StudentImportRow, (typeof STUDENT_IMPORT_HEADERS)[number]>;
+
+        return {
+          ...importValues,
+          rowNumber: index + 2,
+          nameEn: formatCellValue(record.nameEn ?? record['ইংরেজি নাম']),
+          nameBn: formatCellValue(record.nameBn ?? record['বাংলা নাম']),
+          gender: formatCellValue(record.gender ?? record['লিঙ্গ']),
+          dateOfBirth: parseExcelDate(record.dateOfBirth ?? record['জন্ম তারিখ']),
+          birthCertificateNo: formatCellValue(
+            record.birthCertificateNo ?? record['জন্ম নিবন্ধন']
+          ),
+          religion: formatCellValue(record.religion ?? record['ধর্ম']),
+          className: formatCellValue(record.className ?? record['শ্রেণি']),
+          sectionName: formatCellValue(record.sectionName ?? record['শাখা']),
+          groupName: formatCellValue(record.groupName ?? record['বিভাগ']),
+          roll: formatCellValue(record.roll ?? record['রোল']),
+          presentAddress: formatCellValue(record.presentAddress ?? record['বর্তমান ঠিকানা']),
+          permanentAddress: formatCellValue(record.permanentAddress ?? record['স্থায়ী ঠিকানা']),
+          previousGpa: formatCellValue(record.previousGpa),
+          parentName: formatCellValue(record.parentName),
+          parentPhone: formatCellValue(record.parentPhone),
+          parentRelation: formatCellValue(record.parentRelation),
+        };
+      });
 
       setRows(mapped);
       setFileName(file.name);
@@ -568,28 +411,37 @@ export function StudentImporter({ yearId }: { yearId: string }) {
   };
 
   const commit = async () => {
-    const ready = validatedRows.filter((r) => r.isValid);
+    if (invalidCount > 0) {
+      toast.error('সব সারির ত্রুটি সংশোধন না করা পর্যন্ত আমদানি করা যাবে না।');
+      return;
+    }
+    const ready = validatedRows.filter((row) => row.isValid && row.payload);
     if (!ready.length) {
       toast.error('ভর্তির জন্য কোনো বৈধ সারি পাওয়া যায়নি।');
       return;
     }
     try {
-      const payloadRows = ready.map(({ issues: _i, isValid: _v, ...rest }) => rest);
+      const payloadRows = ready.map((row) => ({
+        ...row.payload,
+        rowNumber: row.rowNumber,
+      }));
       const res = await importStudents({
-        academicYearId: yearId || activeYear?.id || '',
+        academicYearId: importYearId,
         rows: payloadRows,
       }).unwrap();
 
       setReport(res);
+      const failedRows = new Set(res.errors.map((error) => error.row));
+      const remainingRows = ready
+        .filter((row) => failedRows.has(row.rowNumber))
+        .map(({ payload: _payload, ...row }) => row);
+      setRows(remainingRows);
+      if (remainingRows.length === 0) setFileName('');
       if (res.created > 0) {
         toast.success(`${formatNumber(res.created, 'bn')} জন শিক্ষার্থী সফলভাবে ভর্তি হয়েছে।`);
       }
       if (res.failed > 0) {
         toast.error(`${formatNumber(res.failed, 'bn')}টি সারিতে ব্যাকএন্ড যাচাইয়ে ত্রুটি পাওয়া গেছে।`);
-      }
-      if (res.failed === 0) {
-        setRows([]);
-        setFileName('');
       }
     } catch (err) {
       toast.error(errorMessage(err, 'বাল্ক আমদানি সম্পন্ন করা যায়নি।'));
@@ -598,7 +450,7 @@ export function StudentImporter({ yearId }: { yearId: string }) {
 
   return (
     <div className="space-y-6">
-      {/* Top Action & Demo Download Card */}
+      {/* Top Action & Template Download Card */}
       <Card className="p-5 sm:p-6 space-y-5">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
@@ -613,14 +465,14 @@ export function StudentImporter({ yearId }: { yearId: string }) {
               )}
             </div>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {'ডেমো এক্সেল ফাইলে পূর্ণাঙ্গ ভর্তি ফরমের সব কলাম (শিক্ষার্থী, পিতা, মাতা, আইনগত অভিভাবক, ঠিকানা, ভর্তি ফি ও পূর্ববর্তী স্কুল) রয়েছে। ডাটা সাজিয়ে আপলোড করলে পিতা-মাতা উভয়ের প্রোফাইল ও এনরোলমেন্ট সহ সরাসরি ডাটাবেজে সেভ হবে।'}
+              {'খালি টেমপ্লেটে ম্যানুয়াল অ্যাডমিন ফর্মের শিক্ষার্থী, অভিভাবক, ঠিকানা, ভর্তি ও পূর্ববর্তী শিক্ষার তথ্যের কলাম রয়েছে। আপলোডের পর প্রতিটি সারি যাচাই করুন; কোনো নমুনা শিক্ষার্থীর তথ্য টেমপ্লেটে নেই।'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button type="button" variant="outline" onClick={handleDownloadDemo}>
+            <Button type="button" variant="outline" onClick={handleDownloadTemplate}>
               <Download className="w-4 h-4" />
-              <span>{'ডেমো এক্সেল ডাউনলোড (.xlsx)'}</span>
+              <span>{'খালি এক্সেল টেমপ্লেট (.xlsx)'}</span>
             </Button>
             {rows.length > 0 && (
               <Button type="button" variant="ghost" onClick={resetAll}>
@@ -659,6 +511,7 @@ export function StudentImporter({ yearId }: { yearId: string }) {
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) void handleFile(f);
+              e.currentTarget.value = '';
             }}
           />
           <div className="flex flex-col items-center gap-2.5">
@@ -799,6 +652,7 @@ export function StudentImporter({ yearId }: { yearId: string }) {
                     <th className="px-4 py-3 whitespace-nowrap">{'শ্রেণি, শাখা ও রোল'}</th>
                     <th className="px-4 py-3 whitespace-nowrap">{'পিতা ও মাতা'}</th>
                     <th className="px-4 py-3 whitespace-nowrap">{'ঠিকানা ও পূর্ববর্তী স্কুল'}</th>
+                    <th className="px-4 py-3 whitespace-nowrap">{'পূর্ণ তথ্য'}</th>
                     <th className="px-4 py-3 whitespace-nowrap">{'যাচাই অবস্থা'}</th>
                   </tr>
                 </thead>
@@ -848,10 +702,46 @@ export function StudentImporter({ yearId }: { yearId: string }) {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <p className="text-sm text-foreground line-clamp-1">{row.presentAddress || '—'}</p>
+                        <p className="text-sm text-foreground line-clamp-1">
+                          {[
+                            row.presentVillage,
+                            row.presentPostOffice,
+                            row.presentPostCode,
+                            row.presentUpazila,
+                            row.presentDistrict,
+                          ]
+                            .filter(Boolean)
+                            .join(', ') ||
+                            row.presentAddress ||
+                            row.permanentAddress ||
+                            '—'}
+                        </p>
                         {row.previousSchoolName && (
                           <p className="text-sm text-muted-foreground line-clamp-1">{row.previousSchoolName}</p>
                         )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <details className="max-w-sm">
+                          <summary className="cursor-pointer text-sm font-medium text-primary">
+                            {'সব ফিল্ড দেখুন'}
+                          </summary>
+                          <dl className="mt-2 grid grid-cols-1 gap-1 text-xs">
+                            {[
+                              ...STUDENT_IMPORT_HEADERS,
+                              'previousGpa',
+                              'parentName',
+                              'parentPhone',
+                              'parentRelation',
+                              'presentAddress',
+                              'permanentAddress',
+                            ].map((field) => (
+                              <div key={field} className="grid grid-cols-2 gap-2">
+                                <dt className="font-semibold text-muted-foreground">{field}</dt>
+                                <dd className="break-all text-foreground">{row[field] || '—'}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
                       </td>
                       <td className="px-4 py-3">
                         {row.isValid ? (
@@ -878,12 +768,12 @@ export function StudentImporter({ yearId }: { yearId: string }) {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
               <p className="text-sm text-muted-foreground">
                 {invalidCount > 0
-                  ? `${formatNumber(invalidCount, 'bn')}টি ত্রুটিপূর্ণ সারি বাদ দিয়ে শুধুমাত্র বৈধ ${formatNumber(validCount, 'bn')} জন শিক্ষার্থী ভর্তি করা হবে।`
-                  : `সকল ${formatNumber(validCount, 'bn')}টি সারি ভর্তির জন্য প্রস্তুত।`}
+                ? `${formatNumber(invalidCount, 'bn')}টি ত্রুটিপূর্ণ সারি সংশোধন না করা পর্যন্ত কোনো শিক্ষার্থী আমদানি করা যাবে না।`
+                : `সকল ${formatNumber(validCount, 'bn')}টি সারি ভর্তির জন্য প্রস্তুত।`}
               </p>
               <Button
                 variant="primary"
-                disabled={isLoading || validCount === 0}
+                disabled={isLoading || validCount === 0 || invalidCount > 0}
                 onClick={commit}
               >
                 <UploadCloud className="w-4 h-4" />
