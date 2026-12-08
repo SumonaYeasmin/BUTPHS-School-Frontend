@@ -2,7 +2,21 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  MessageSquare,
+  Users,
+} from 'lucide-react';
+import {
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+} from 'recharts';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetParentByIdQuery,
@@ -22,16 +36,19 @@ import {
   EmptyState,
   LoadingSkeleton,
   PageHeader,
-  StatCard,
 } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Card } from '@/src/components/ui/primitives';
 import {
   formatDateLong,
-  formatDateShort,
   formatNumber,
 } from '@/src/lib/formatters';
-import { ResultPublicationStatus } from '@/src/types/enums';
+import {
+  ExamStatus,
+  ExamType,
+  ResultPublicationStatus,
+  ResultStatus,
+} from '@/src/types/enums';
 
 function ChildSwitcherBar({
   childrenList,
@@ -46,9 +63,9 @@ function ChildSwitcherBar({
 }) {
   if (childrenList.length <= 1) return null;
   return (
-    <Card className="p-3.5 flex flex-wrap items-center justify-between gap-3 bg-muted/30">
-      <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-        <Users className="w-4 h-4 text-primary" />
+    <Card className="p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-2.5 bg-muted/30">
+      <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-muted-foreground">
+        <Users className="w-4 h-4 text-primary shrink-0" />
         <span>{'সন্তান নির্বাচন করুন:'}</span>
       </div>
       <div className="flex flex-wrap gap-2">
@@ -62,9 +79,9 @@ function ChildSwitcherBar({
               key={c.mappingId}
               type="button"
               onClick={() => onChange(c.studentId)}
-              className={`px-3 py-1.5 rounded-[var(--radius)] text-sm font-semibold border transition-colors cursor-pointer ${
+              className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
                 active
-                  ? 'bg-primary text-primary-foreground border-primary'
+                  ? 'bg-primary text-primary-foreground border-primary shadow-xs'
                   : 'bg-background text-foreground border-border hover:bg-muted/50'
               }`}
             >
@@ -120,7 +137,7 @@ export function ParentDashboardPage() {
   );
 
   const { data: smsData } = useGetParentSmsLogsQuery(
-    { page: 1, limit: 10 },
+    { page: 1, limit: 3 },
     { skip: !parentId }
   );
 
@@ -130,7 +147,25 @@ export function ParentDashboardPage() {
   );
 
   const childExams = useMemo(
-    () => (examsData?.items ?? []).filter((e) => !e.isDeleted && e.classId === classId),
+    () =>
+      (examsData?.items ?? [])
+        .filter(
+          (e) =>
+            !e.isDeleted &&
+            e.classId === classId &&
+            e.examType !== ExamType.CONSOLIDATED
+        )
+        .sort((a, b) => {
+          const rank = (s: ExamStatus) =>
+            s === ExamStatus.ONGOING
+              ? 0
+              : s === ExamStatus.UPCOMING
+                ? 1
+                : s === ExamStatus.COMPLETED
+                  ? 2
+                  : 3;
+          return rank(a.status) - rank(b.status);
+        }),
     [examsData, classId]
   );
 
@@ -155,10 +190,10 @@ export function ParentDashboardPage() {
 
   if (!parentId || !parentDetail) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
           title={'অভিভাবক ড্যাশবোর্ড'}
-          description={'আপনার সন্তানের হাজিরা, প্রকাশিত ফলাফল, ক্লাস রুটিন ও SMS নোটিফিকেশন এক নজরে দেখুন'}
+          description={'সন্তানের পড়াশোনা, উপস্থিতি ও পরীক্ষার সার্বিক চিত্র এক নজরে দেখুন'}
         />
         <EmptyState
           title={'অভিভাবক প্রোফাইল যুক্ত নেই'}
@@ -170,10 +205,10 @@ export function ParentDashboardPage() {
 
   if (!activeChild) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-5">
         <PageHeader
-          title={`অভিভাবক ড্যাশবোর্ড — ${parentDetail.nameBn || parentDetail.name}`}
-          description={'আপনার সন্তানের হাজিরা, প্রকাশিত ফলাফল, ক্লাস রুটিন ও SMS নোটিফিকেশন এক নজরে দেখুন'}
+          title={`স্বাগতম, ${parentDetail.nameBn || parentDetail.name}`}
+          description={'উপস্থিতি, পরীক্ষা, ফলাফল ও নোটিফিকেশনের সার্বিক বিবরণ'}
         />
         <EmptyState
           title={'কোনো সন্তান সংযুক্ত নেই'}
@@ -192,19 +227,32 @@ export function ParentDashboardPage() {
     percentage: 0,
   };
   const mySms = smsData?.items ?? [];
-  const activeClassLabel = activeChild.currentClass
-    ? classNameMap.get(activeChild.currentClass) ?? activeChild.currentClass
-    : '—';
-  const latestGpa = latestTranscript?.resultSummary?.gpa;
-  const latestMerit = latestTranscript?.resultSummary?.meritPosition;
+  const latestResult = latestTranscript?.resultSummary;
+  const isIncompleteResult = latestResult?.resultStatus === ResultStatus.INCOMPLETE;
+  const latestGpa = latestResult?.gpa;
+
+  const attendanceChartData = [
+    { name: 'উপস্থিত', value: attSummary.present, color: '#10b981' },
+    { name: 'অনুপস্থিত', value: attSummary.absent, color: '#ef4444' },
+    ...(attSummary.late > 0
+      ? [{ name: 'বিলম্ব', value: attSummary.late, color: '#f59e0b' }]
+      : []),
+    ...(attSummary.leave > 0
+      ? [{ name: 'ছুটি', value: attSummary.leave, color: '#64748b' }]
+      : []),
+  ];
+  const hasAttendanceData = attSummary.totalDays > 0;
+  const activePieSlices = attendanceChartData.filter((d) => d.value > 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
+      {/* Compact Welcome Header */}
       <PageHeader
-        title={`অভিভাবক ড্যাশবোর্ড — ${parentDetail.nameBn || parentDetail.name}`}
-        description={'আপনার সন্তানের হাজিরা, প্রকাশিত ফলাফল, ক্লাস রুটিন ও SMS নোটিফিকেশন এক নজরে দেখুন'}
+        title={`স্বাগতম, ${parentDetail.nameBn || parentDetail.name}`}
+        description={'উপস্থিতি, পরীক্ষা, ফলাফল ও নোটিফিকেশনের সার্বিক বিবরণ'}
       />
 
+      {/* Multi-Child Switcher (only shown if parent has multiple children) */}
       <ChildSwitcherBar
         childrenList={children}
         selectedStudentId={activeChild.studentId}
@@ -212,101 +260,221 @@ export function ParentDashboardPage() {
         onChange={setSelectedStudentId}
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          label={'নির্বাচিত শিক্ষার্থী'}
-          value={activeChild.studentNameBn || activeChild.studentNameEn}
-          meta={`${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''} · রোল ${activeChild.currentRoll != null ? formatNumber(activeChild.currentRoll, 'bn') : '—'}`}
-          accent="primary"
-        />
-        <StatCard
-          label={'উপস্থিতির হার'}
-          value={`${formatNumber(attSummary.percentage, 'bn')}%`}
-          meta={`${formatNumber(attSummary.present + attSummary.late, 'bn')}/${formatNumber(attSummary.totalDays, 'bn')} কার্যদিবস`}
-          accent="success"
-        />
-        <StatCard
-          label={'সর্বশেষ প্রকাশিত জিপিএ'}
-          value={latestGpa != null ? formatNumber(latestGpa, 'bn', 2) : '—'}
-          meta={
-            latestMerit
-              ? `মেধা স্থান: #${formatNumber(latestMerit, 'bn')}`
-              : 'ফলাফল অপেক্ষমাণ'
-          }
-        />
-        <StatCard
-          label={'প্রাপ্ত হাজিরা SMS'}
-          value={formatNumber(smsData?.total ?? mySms.length, 'bn')}
-          meta={parentDetail.phone}
-        />
+      {/* Balanced 4 KPI Cards (2x2 Mobile, 4-Col Desktop) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <Link href="/parent/attendance" className="block group">
+          <Card className="p-4 sm:p-5 h-full flex flex-col justify-between gap-2 transition-colors group-hover:border-primary/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 text-sm leading-snug font-semibold text-muted-foreground">
+                {'উপস্থিতির হার'}
+              </span>
+              <span className="p-1.5 rounded-lg bg-success/10 text-success shrink-0">
+                <CheckCircle2 className="w-4 h-4" />
+              </span>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-success">
+                {formatNumber(attSummary.percentage, 'bn')}%
+              </p>
+            </div>
+          </Card>
+        </Link>
+
+        <Link href="/parent/results" className="block group">
+          <Card className="p-4 sm:p-5 h-full flex flex-col justify-between gap-2 transition-colors group-hover:border-primary/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 text-sm leading-snug font-semibold text-muted-foreground">
+                {'সর্বশেষ জিপিএ'}
+              </span>
+              <span className="p-1.5 rounded-lg bg-primary/10 text-primary shrink-0">
+                <Award className="w-4 h-4" />
+              </span>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-primary">
+                {isIncompleteResult
+                  ? '—'
+                  : latestGpa != null
+                    ? formatNumber(latestGpa, 'bn', 2)
+                    : '—'}
+              </p>
+            </div>
+          </Card>
+        </Link>
+
+        <Link href="/parent/examinations" className="block group">
+          <Card className="p-4 sm:p-5 h-full flex flex-col justify-between gap-2 transition-colors group-hover:border-primary/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 text-sm leading-snug font-semibold text-muted-foreground">
+                {'মোট পরীক্ষা'}
+              </span>
+              <span className="p-1.5 rounded-lg bg-info/10 text-info shrink-0">
+                <BookOpen className="w-4 h-4" />
+              </span>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-foreground">
+                {formatNumber(childExams.length, 'bn')}
+              </p>
+            </div>
+          </Card>
+        </Link>
+
+        <Link href="/parent/sms-history" className="block group">
+          <Card className="p-4 sm:p-5 h-full flex flex-col justify-between gap-2 transition-colors group-hover:border-primary/40">
+            <div className="flex items-center justify-between gap-2">
+              <span className="min-w-0 flex-1 text-sm leading-snug font-semibold text-muted-foreground">
+                {'হাজিরা SMS'}
+              </span>
+              <span className="p-1.5 rounded-lg bg-warning/10 text-warning shrink-0">
+                <MessageSquare className="w-4 h-4" />
+              </span>
+            </div>
+            <div>
+              <p className="text-xl sm:text-2xl font-bold tabular-nums tracking-tight text-foreground">
+                {formatNumber(smsData?.total ?? mySms.length, 'bn')}
+              </p>
+            </div>
+          </Card>
+        </Link>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold">
-              {'সাম্প্রতিক হাজিরা ও SMS বার্তা'}
-            </h2>
+      {/* Bottom 2-Column Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
+        {/* Attendance Pie Chart Card */}
+        <Card className="p-4 sm:p-5 flex min-w-0 flex-col justify-between">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+            <div className="min-w-0">
+              <h2 className="min-w-0 text-sm leading-snug font-bold text-foreground">
+                {'উপস্থিতি ও অনুপস্থিতির অনুপাত'}
+              </h2>
+              <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
+                {`মোট কার্যদিবস: ${formatNumber(attSummary.totalDays, 'bn')} দিন`}
+              </p>
+            </div>
             <Link
-              href="/parent/sms-history"
-              className="text-sm font-medium text-primary hover:underline"
+              href="/parent/attendance"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline shrink-0"
             >
-              {'সব SMS দেখুন'}
+              <span>{'বিস্তারিত'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          {mySms.length === 0 ? (
-            <EmptyState title={'কোনো SMS লগ নেই'} />
+
+          {!hasAttendanceData ? (
+            <div className="py-8">
+              <EmptyState title={'এখনো কোনো হাজিরার তথ্য রেকর্ড করা হয়নি'} />
+            </div>
           ) : (
-            <div className="divide-y divide-border">
-              {mySms.slice(0, 4).map((sms) => (
-                <div key={sms.id} className="py-3 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm text-muted-foreground tabular-nums">
-                      {formatDateLong(sms.sentAt ?? sms.createdAt, 'bn')}
-                    </span>
-                    <StatusBadge enumName="SmsStatus" value={sms.status} />
-                  </div>
-                  <p className="text-sm text-foreground leading-relaxed">
-                    {sms.message}
-                  </p>
+            <div className="flex flex-col xl:flex-row items-center justify-center gap-5 xl:gap-7 py-5 my-auto min-w-0">
+              <div className="relative w-full max-w-44 aspect-square shrink-0 flex items-center justify-center">
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={activePieSlices}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={52}
+                      outerRadius={76}
+                      paddingAngle={activePieSlices.length > 1 ? 3 : 0}
+                      startAngle={90}
+                      endAngle={-270}
+                      stroke="none"
+                    >
+                      {activePieSlices.map((entry) => (
+                        <Cell key={entry.name} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip
+                      formatter={(val: unknown, name: unknown) => [
+                        `${formatNumber(Number(val ?? 0), 'bn')} দিন`,
+                        String(name ?? ''),
+                      ]}
+                      contentStyle={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        borderRadius: '0.5rem',
+                        fontSize: '0.75rem',
+                        color: 'var(--foreground)',
+                      }}
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none leading-tight">
+                  <span className="text-2xl font-bold text-foreground tracking-tight tabular-nums">
+                    {formatNumber(attSummary.percentage, 'bn')}%
+                  </span>
+                  <span className="text-sm text-muted-foreground font-medium mt-0.5">
+                    {'উপস্থিতি'}
+                  </span>
                 </div>
-              ))}
+              </div>
+
+              <div className="space-y-2.5 w-full min-w-0 xl:w-auto xl:min-w-[165px]">
+                {attendanceChartData.map((item) => {
+                  const pct = Math.round(
+                    (item.value / (attSummary.totalDays || 1)) * 100
+                  );
+                  return (
+                    <div
+                      key={item.name}
+                      className="flex items-center justify-between gap-4 text-base"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span className="font-medium text-foreground">
+                          {item.name}
+                        </span>
+                      </div>
+                      <span className="font-semibold text-foreground tabular-nums">
+                        {formatNumber(item.value, 'bn')} দিন ({formatNumber(pct, 'bn')}%)
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="text-base font-semibold">
-              {'পরীক্ষার সূচি ও ফলাফল'}
+        {/* Recent SMS Card */}
+        <Card className="p-4 sm:p-5 flex flex-col">
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
+            <h2 className="min-w-0 text-sm leading-snug font-bold text-foreground">
+              {'সাম্প্রতিক SMS বার্তা'}
             </h2>
             <Link
-              href="/parent/results"
-              className="text-sm font-medium text-primary hover:underline"
+              href="/parent/sms-history"
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline shrink-0"
             >
-              {'মার্কশিট দেখুন'}
+              <span>{'সব SMS দেখুন'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
-          {childExams.length === 0 ? (
-            <EmptyState title={'কোনো পরীক্ষা নির্ধারিত নেই'} />
+
+          {mySms.length === 0 ? (
+            <div className="py-4">
+              <EmptyState title={'কোনো SMS বার্তা পাওয়া যায়নি'} />
+            </div>
           ) : (
-            <div className="divide-y divide-border">
-              {childExams.map((ex) => (
+            <div className="space-y-3 pt-3">
+              {mySms.map((sms) => (
                 <div
-                  key={ex.id}
-                  className="py-3 flex items-center justify-between gap-3"
+                  key={sms.id}
+                  className="p-3 rounded-lg border border-border/70 bg-muted/20 space-y-1.5"
                 >
-                  <div>
-                    <p className="text-base font-semibold">{ex.name}</p>
-                    <p className="text-sm text-muted-foreground tabular-nums">
-                      {formatDateShort(ex.startDate, 'bn')} –{' '}
-                      {formatDateShort(ex.endDate, 'bn')}
-                    </p>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm text-muted-foreground tabular-nums">
+                      {formatDateLong(sms.sentAt ?? sms.createdAt, 'bn')}
+                    </span>
+                    <StatusBadge enumName="SmsStatus" value={sms.status} className="text-sm" />
                   </div>
-                  <StatusBadge
-                    enumName="ResultPublicationStatus"
-                    value={ex.resultStatus}
-                  />
+                  <p className="text-base text-foreground leading-relaxed">
+                    {sms.message}
+                  </p>
                 </div>
               ))}
             </div>
