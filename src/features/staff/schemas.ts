@@ -7,9 +7,8 @@ import {
   StaffStatus,
   StaffType,
 } from '@/src/types/enums';
-import { bdPhoneRegex } from '@/src/lib/validations/regex';
-
 const nidRegex = /^(?:\d{10}|\d{13}|\d{17})$/;
+const strictBdPhoneRegex = /^01[3-9]\d{8}$/;
 
 /**
  * Matches standard Bangladesh High School & Employee educational qualifications
@@ -71,7 +70,7 @@ const optionalEmailSchema = z
 const optionalPhoneSchema = z
   .string()
   .trim()
-  .refine((v) => v === '' || bdPhoneRegex.test(v), {
+  .refine((v) => v === '' || strictBdPhoneRegex.test(v), {
     message: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 018XXXXXXXX)',
   });
 
@@ -144,7 +143,7 @@ export const staffCreateSchema = z.object({
     .string()
     .trim()
     .min(1, 'মোবাইল নম্বর লিখুন')
-    .regex(bdPhoneRegex, 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)'),
+    .regex(strictBdPhoneRegex, 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)'),
   email: optionalEmailSchema,
   emergencyContact: optionalPhoneSchema,
   nid: z

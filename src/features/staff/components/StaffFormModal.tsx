@@ -39,6 +39,26 @@ function errorMessage(err: unknown, fallback: string) {
   return e?.data?.message || e?.message || fallback;
 }
 
+const BN_TO_EN_DIGITS: Record<string, string> = {
+  '০': '0',
+  '১': '1',
+  '২': '2',
+  '৩': '3',
+  '৪': '4',
+  '৫': '5',
+  '৬': '6',
+  '৭': '7',
+  '৮': '8',
+  '৯': '9',
+};
+
+function cleanDigits(value: string, maxLength: number): string {
+  return value
+    .replace(/[০-৯]/g, (ch) => BN_TO_EN_DIGITS[ch] ?? ch)
+    .replace(/\D/g, '')
+    .slice(0, maxLength);
+}
+
 const fieldInputClass =
   'rounded-xl text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
 const fieldSelectClass =
@@ -215,7 +235,7 @@ export function StaffFormModal({
   } = useForm<StaffFormValues>({
     resolver: zodResolver(schema) as never,
     defaultValues: buildDefaultValues(member, defaultType, defaultStatus),
-    mode: 'onSubmit',
+    mode: 'onChange',
     reValidateMode: 'onChange',
   });
 
@@ -233,7 +253,6 @@ export function StaffFormModal({
   const watchedStructureId = watch('staffStructureId');
 
   const isTypeLocked = !isEdit && lockStaffType;
-  const isStatusLocked = !isEdit && !isFormerContext;
   const activeStaffType = (
     isTypeLocked ? defaultType : watchedStaffType
   ) as StaffType;
@@ -389,7 +408,7 @@ export function StaffFormModal({
 
   const onSubmit = async (values: StaffFormValues) => {
     const effectiveStaffType = isTypeLocked ? defaultType : values.staffType;
-    const effectiveStatus = isStatusLocked ? StaffStatus.ACTIVE : values.status;
+    const effectiveStatus = values.status;
     const isFormer = effectiveStatus !== StaffStatus.ACTIVE;
 
     const body = new FormData();
@@ -437,6 +456,8 @@ export function StaffFormModal({
       if (removePhoto && !photoFile) {
         body.append('removePhoto', 'true');
       }
+    } else if (isFormer && values.leavingDate) {
+      body.append('leavingDate', values.leavingDate);
     }
 
     if (photoFile) {
@@ -444,7 +465,10 @@ export function StaffFormModal({
     }
 
     if (!member) {
-      const shouldCreateAccount = !isFormerContext && createAccount;
+      const shouldCreateAccount =
+        !isFormerContext &&
+        effectiveStatus === StaffStatus.ACTIVE &&
+        createAccount;
       body.append('createAccount', String(shouldCreateAccount));
       if (shouldCreateAccount) {
         body.append('portalRole', derivedPortalRole);
@@ -831,47 +855,41 @@ export function StaffFormModal({
 
             <StaffField
               label={'অবস্থা (Status)'}
-              required={reqMark && !isStatusLocked}
+              required={reqMark}
               error={errors.status?.message}
             >
-              {isStatusLocked ? (
-                <div className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface-muted/50 text-sm font-semibold text-foreground flex items-center select-none">
-                  {'কর্মরত (Active)'}
-                </div>
-              ) : (
-                <Controller
-                  name="status"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onChange={(event) => field.onChange(event.target.value)}
-                      triggerClassName={fieldSelectClass}
-                    >
-                      {(!isFormerContext || isEdit) && (
-                        <option value={StaffStatus.ACTIVE}>
-                          {'কর্মরত (Active)'}
-                        </option>
-                      )}
-                      <option value={StaffStatus.RETIRED}>
-                        {'অবসরপ্রাপ্ত (Retired)'}
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Select
+                    value={field.value}
+                    onChange={(event) => field.onChange(event.target.value)}
+                    triggerClassName={fieldSelectClass}
+                  >
+                    {(!isFormerContext || isEdit) && (
+                      <option value={StaffStatus.ACTIVE}>
+                        {'কর্মরত (Active)'}
                       </option>
-                      <option value={StaffStatus.RESIGNED}>
-                        {'পদত্যাগকৃত (Resigned)'}
-                      </option>
-                      <option value={StaffStatus.TRANSFERRED}>
-                        {'বদলিজনিত (Transferred)'}
-                      </option>
-                      <option value={StaffStatus.TERMINATED}>
-                        {'অব্যাহতিপ্রাপ্ত (Terminated)'}
-                      </option>
-                    </Select>
-                  )}
-                />
-              )}
+                    )}
+                    <option value={StaffStatus.RETIRED}>
+                      {'অবসরপ্রাপ্ত (Retired)'}
+                    </option>
+                    <option value={StaffStatus.RESIGNED}>
+                      {'পদত্যাগকৃত (Resigned)'}
+                    </option>
+                    <option value={StaffStatus.TRANSFERRED}>
+                      {'বদলিজনিত (Transferred)'}
+                    </option>
+                    <option value={StaffStatus.TERMINATED}>
+                      {'অব্যাহতিপ্রাপ্ত (Terminated)'}
+                    </option>
+                  </Select>
+                )}
+              />
             </StaffField>
 
-            {!isStatusLocked && watchedStatus !== StaffStatus.ACTIVE && (
+            {watchedStatus !== StaffStatus.ACTIVE && (
               <div className="sm:col-span-2">
                 <StaffField
                   label={'বিদায় / অবসরের তারিখ (ঐচ্ছিক)'}
@@ -904,10 +922,16 @@ export function StaffFormModal({
               error={errors.nid?.message}
             >
               <Input
-                placeholder={'১০ বা ১৭ সংখ্যার এনআইডি'}
+                inputMode="numeric"
+                maxLength={17}
+                placeholder={'১০, ১৩ বা ১৭ সংখ্যার এনআইডি'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.nid)}
-                {...register('nid')}
+                {...register('nid', {
+                  onChange: (e) => {
+                    e.target.value = cleanDigits(e.target.value, 17);
+                  },
+                })}
               />
             </StaffField>
 
@@ -1042,10 +1066,17 @@ export function StaffFormModal({
               error={errors.phone?.message}
             >
               <Input
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
                 placeholder={'017XXXXXXXX'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.phone)}
-                {...register('phone')}
+                {...register('phone', {
+                  onChange: (e) => {
+                    e.target.value = cleanDigits(e.target.value, 11);
+                  },
+                })}
               />
             </StaffField>
 
@@ -1067,10 +1098,17 @@ export function StaffFormModal({
               error={errors.emergencyContact?.message}
             >
               <Input
+                type="tel"
+                inputMode="numeric"
+                maxLength={11}
                 placeholder={'018XXXXXXXX'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.emergencyContact)}
-                {...register('emergencyContact')}
+                {...register('emergencyContact', {
+                  onChange: (e) => {
+                    e.target.value = cleanDigits(e.target.value, 11);
+                  },
+                })}
               />
             </StaffField>
           </div>
@@ -1104,7 +1142,7 @@ export function StaffFormModal({
           </div>
         </section>
 
-        {!member && !isFormerContext && (
+        {!member && !isFormerContext && watchedStatus === StaffStatus.ACTIVE && (
           <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
             <label className="flex items-start gap-3 cursor-pointer select-none">
               <input
