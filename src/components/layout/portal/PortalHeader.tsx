@@ -90,14 +90,16 @@ export function PortalHeader({
         {isDashboardRoot ? (
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-              <span className="text-sm font-semibold text-primary uppercase tracking-wider">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse shrink-0" />
+              <span className="text-sm font-semibold text-primary tracking-wide truncate">
                 {'সার্বিক ড্যাশবোর্ড ওভারভিউ'}
               </span>
             </div>
-            <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-1.5 truncate mt-0.5">
-              {`শুভ সকাল, ${user?.name ?? 'অ্যাডমিন'} 👋`}
-            </h1>
+            {portal !== 'parent' && (
+              <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-1.5 truncate mt-0.5">
+                {`শুভ সকাল, ${user?.name ?? 'অ্যাডমিন'} 👋`}
+              </h1>
+            )}
           </div>
         ) : (
           <div className="min-w-0 space-y-0.5">
