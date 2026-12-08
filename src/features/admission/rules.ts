@@ -357,6 +357,8 @@ export function formatStructuredAddress(parts: StructuredAddress): string {
       ? `${parts.postOffice.trim()} (${parts.postCode.trim()})`
       : parts.postOffice.trim();
     segments.push(`ডাকঘর: ${po}`);
+  } else if (parts.postCode?.trim()) {
+    segments.push(`পোস্ট কোড: ${parts.postCode.trim()}`);
   }
   if (parts.upazila.trim()) segments.push(`উপজেলা: ${parts.upazila.trim()}`);
   if (parts.district.trim()) segments.push(`জেলা: ${parts.district.trim()}`);
@@ -384,13 +386,16 @@ export function parseAddressToStructured(raw?: string | null): StructuredAddress
     return '';
   };
 
-  const poRaw = extract(['ডাকঘর:', 'পোস্ট:', 'PO:'], chunks.length >= 4 ? 1 : undefined);
+  const poRaw =
+    extract(['ডাকঘর:', 'পোস্ট:', 'PO:']) ||
+    (chunks.length >= 4 && !chunks[1].includes(':') ? chunks[1] : '');
+  const postCodeRaw = extract(['পোস্ট কোড:', 'Post Code:']);
   const poMatch = poRaw.match(/^(.+?)\s*\((\d{4})\)$/);
 
   return {
     village: extract(['গ্রাম/বাসা:', 'গ্রাম:', 'বাসা:', 'Village:'], 0),
     postOffice: poMatch ? poMatch[1].trim() : poRaw,
-    postCode: poMatch ? poMatch[2] : '',
+    postCode: poMatch ? poMatch[2] : postCodeRaw,
     upazila: extract(
       ['উপজেলা:', 'থানা:', 'Upazila:'],
       chunks.length >= 4 ? 2 : chunks.length === 3 ? 1 : undefined

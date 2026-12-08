@@ -24,9 +24,19 @@ interface StepFinalAdminProps {
   form: UseFormReturn<UnifiedAdmissionFormValues>;
   db: AdmissionCatalogData;
   onJumpToStep?: (step: 1 | 2 | 3) => void;
+  showInlinePreview?: boolean;
+  numberedHeadings?: boolean;
+  showDocumentChecklist?: boolean;
 }
 
-export function StepFinalAdmin({ form, db, onJumpToStep }: StepFinalAdminProps) {
+export function StepFinalAdmin({
+  form,
+  db,
+  onJumpToStep,
+  showInlinePreview = true,
+  numberedHeadings = true,
+  showDocumentChecklist = true,
+}: StepFinalAdminProps) {
   const [showFullPreview, setShowFullPreview] = useState(false);
 
   const {
@@ -103,8 +113,12 @@ export function StepFinalAdmin({ form, db, onJumpToStep }: StepFinalAdminProps) 
       {/* 1. Office Placement (Academic Year, Section, Roll, Form Serial, Fee Receipt) */}
       <div className="space-y-4">
         <AdmissionSectionHeader
-          title={'১. অফিসিয়াল ভর্তি প্লেসমেন্ট ও রসিদ তথ্য'}
-          rightSlot={
+          title={
+            numberedHeadings
+              ? '১. অফিসিয়াল ভর্তি প্লেসমেন্ট ও রসিদ তথ্য'
+              : 'অফিসিয়াল ভর্তি প্লেসমেন্ট ও রসিদ তথ্য'
+          }
+          rightSlot={showInlinePreview ? (
             <button
               type="button"
               onClick={() => setShowFullPreview((prev) => !prev)}
@@ -119,10 +133,10 @@ export function StepFinalAdmin({ form, db, onJumpToStep }: StepFinalAdminProps) 
                 <ChevronDown className="w-4 h-4" />
               )}
             </button>
-          }
+          ) : undefined}
         />
 
-        {showFullPreview && (
+        {showInlinePreview && showFullPreview && (
           <div className="pb-2">
             <AdmissionFormPreviewSheet
               values={values}
@@ -254,52 +268,53 @@ export function StepFinalAdmin({ form, db, onJumpToStep }: StepFinalAdminProps) 
         </AdmissionField>
       </div>
 
-      {/* 2. Physical Document Verification Checklist */}
-      <div className="space-y-3.5">
-        <AdmissionSectionHeader
-          title={'২. মূল কাগজপত্র যাচাই তালিকা'}
-          rightSlot={
-            <span className="text-sm text-muted-foreground tabular-nums">
-              {`যাচাইকৃত: ${checkedCount} / ${checklist.length}`}
-            </span>
-          }
-        />
+      {showDocumentChecklist && (
+        <div className="space-y-3.5">
+          <AdmissionSectionHeader
+            title={numberedHeadings ? '২. মূল কাগজপত্র যাচাই তালিকা' : 'মূল কাগজপত্র যাচাই তালিকা'}
+            rightSlot={
+              <span className="text-sm text-muted-foreground tabular-nums">
+                {`যাচাইকৃত: ${checkedCount} / ${checklist.length}`}
+              </span>
+            }
+          />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {checklist.map((item) => {
-            const checked = Boolean(verifiedDocuments[item.key]);
-            return (
-              <label
-                key={item.key}
-                className={`flex items-start gap-3 p-3.5 rounded-2xl border text-base cursor-pointer transition-colors ${
-                  checked
-                    ? 'border-primary/50 bg-primary/5 text-foreground ring-1 ring-primary/30'
-                    : 'border-border/80 bg-surface text-foreground/90 hover:bg-surface-muted/50'
-                }`}
-              >
-                <input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={() => toggleDoc(item.key)}
-                  className="w-5 h-5 mt-0.5 rounded-md accent-primary shrink-0 cursor-pointer"
-                />
-                <span className="text-sm sm:text-base leading-snug">
-                  {item.labelBn}
-                </span>
-              </label>
-            );
-          })}
-        </div>
-
-        {checkedCount < checklist.length && (
-          <div className="flex items-start gap-2 text-sm text-muted-foreground">
-            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-            <span>
-              {'কোনো কাগজ বাকি থাকলেও ভর্তি সম্পন্ন করা যাবে—বাকি কাগজপত্র শিক্ষার্থীর রেকর্ডে সংরক্ষিত থাকবে।'}
-            </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {checklist.map((item) => {
+              const checked = Boolean(verifiedDocuments[item.key]);
+              return (
+                <label
+                  key={item.key}
+                  className={`flex items-start gap-3 p-3.5 rounded-2xl border text-base cursor-pointer transition-colors ${
+                    checked
+                      ? 'border-primary/50 bg-primary/5 text-foreground ring-1 ring-primary/30'
+                      : 'border-border/80 bg-surface text-foreground/90 hover:bg-surface-muted/50'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleDoc(item.key)}
+                    className="w-5 h-5 mt-0.5 rounded-md accent-primary shrink-0 cursor-pointer"
+                  />
+                  <span className="text-sm sm:text-base leading-snug">
+                    {item.labelBn}
+                  </span>
+                </label>
+              );
+            })}
           </div>
-        )}
-      </div>
+
+          {checkedCount < checklist.length && (
+            <div className="flex items-start gap-2 text-sm text-muted-foreground">
+              <Info className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+              <span>
+                {'কোনো কাগজ বাকি থাকলেও ভর্তি সম্পন্ন করা যাবে—বাকি কাগজপত্র শিক্ষার্থীর রেকর্ডে সংরক্ষিত থাকবে।'}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

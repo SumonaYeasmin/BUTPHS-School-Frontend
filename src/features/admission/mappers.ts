@@ -102,7 +102,7 @@ export function buildDefaultAdmissionValues(
     previousSchoolAddress: prefillApp?.previousSchoolAddress || '',
     previousClass: prefillApp?.previousClass || rules.defaultPreviousClassBn,
     previousGrade: prefillApp?.previousGrade || '',
-    prevExamPassingYear: prefillApp?.prevExamPassingYear ? String(prefillApp.prevExamPassingYear) : '2026',
+    prevExamPassingYear: prefillApp?.prevExamPassingYear ? String(prefillApp.prevExamPassingYear) : '',
     prevExamRoll: prefillApp?.prevExamRoll || '',
     prevExamGpa: prefillApp?.prevExamGpa !== undefined && prefillApp?.prevExamGpa !== null ? String(prefillApp.prevExamGpa) : '',
     transferCertificateNo: prefillApp?.transferCertificateNo || '',
@@ -158,16 +158,16 @@ export function buildDefaultAdmissionValues(
       village: permParts.village || '',
       postOffice: permParts.postOffice || '',
       postCode: permParts.postCode || '',
-      upazila: permParts.upazila || 'নড়িয়া',
-      district: permParts.district || 'শরীয়তপুর',
+      upazila: permParts.upazila || '',
+      district: permParts.district || '',
     },
     sameAsPermanent: addressesEqual,
     presentAddressParts: {
       village: presParts.village || '',
       postOffice: presParts.postOffice || '',
       postCode: presParts.postCode || '',
-      upazila: presParts.upazila || 'নড়িয়া',
-      district: presParts.district || 'শরীয়তপুর',
+      upazila: presParts.upazila || '',
+      district: presParts.district || '',
     },
 
     attachments: prefillApp?.attachments ?? {},
@@ -307,6 +307,10 @@ export function toAdminCreateStudentPayload(
         ? toBlockLetters(values.legalGuardianNameEn.trim())
         : values.legalGuardianNameBn.trim() || undefined
       : undefined;
+  const previousGpa =
+    rules.showPreviousGpa && values.prevExamGpa.trim()
+      ? Number(normalizeDigits(values.prevExamGpa))
+      : undefined;
 
   return {
     ...(sourceApplicationId ? { sourceApplicationId } : {}),
@@ -380,10 +384,8 @@ export function toAdminCreateStudentPayload(
       ? Number(normalizeDigits(values.prevExamPassingYear))
       : undefined,
     prevExamRoll: values.prevExamRoll.trim() || undefined,
-    prevExamGpa:
-      rules.showPreviousGpa && values.prevExamGpa.trim()
-        ? Number(normalizeDigits(values.prevExamGpa))
-        : undefined,
+    previousGpa,
+    prevExamGpa: previousGpa,
     transferCertificateNo: values.transferCertificateNo.trim() || undefined,
     transferCertificateDate: values.transferCertificateDate.trim() || undefined,
 
