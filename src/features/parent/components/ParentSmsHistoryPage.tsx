@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
-import { Clock } from 'lucide-react';
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { ArrowLeft, Clock } from 'lucide-react';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import { useGetParentSmsLogsQuery } from '@/src/features/attendance/api/attendance.api';
 import {
@@ -10,18 +11,21 @@ import {
   PageHeader,
 } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { Card } from '@/src/components/ui/primitives';
-import { formatDateLong } from '@/src/lib/formatters';
+import { Button, Card } from '@/src/components/ui/primitives';
+import { formatDateLong, formatNumber } from '@/src/lib/formatters';
+
+const PAGE_SIZE = 25;
 
 export function ParentSmsHistoryPage() {
+  const [page, setPage] = useState(1);
   const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
   const {
     data: smsData,
     isLoading: loadingSms,
     isError: errorSms,
   } = useGetParentSmsLogsQuery({
-    page: 1,
-    limit: 50,
+    page,
+    limit: PAGE_SIZE,
   });
 
   if (loadingMe || loadingSms) {
@@ -30,12 +34,22 @@ export function ParentSmsHistoryPage() {
 
   const phone = smsData?.phone ?? meData?.parent?.phone ?? meData?.phone ?? '—';
   const logs = smsData?.items ?? [];
+  const total = smsData?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
     <div className="space-y-6">
       <PageHeader
         title={'হাজিরা SMS ইতিহাস'}
         description={`আপনার নিবন্ধিত নম্বর (${phone}) এ প্রেরিত স্বয়ংক্রিয় SMS তালিকা`}
+        actions={
+          <Link href="/parent/dashboard">
+            <Button variant="outline" size="sm" className="whitespace-nowrap">
+              <ArrowLeft className="w-4 h-4" />
+              <span>{'ড্যাশবোর্ডে ফিরুন'}</span>
+            </Button>
+          </Link>
+        }
       />
 
       {errorSms ? (
@@ -120,6 +134,42 @@ export function ParentSmsHistoryPage() {
               </table>
             </div>
           </Card>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-muted-foreground tabular-nums">
+                {`${formatNumber((page - 1) * PAGE_SIZE + 1, 'bn')}–${formatNumber(
+                  Math.min(page * PAGE_SIZE, total),
+                  'bn'
+                )} / ${formatNumber(total, 'bn')}`}
+              </p>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page <= 1}
+                  onClick={() => setPage((current) => Math.max(1, current - 1))}
+                >
+                  {'আগের'}
+                </Button>
+                <span className="text-sm text-muted-foreground tabular-nums">
+                  {`${formatNumber(page, 'bn')} / ${formatNumber(totalPages, 'bn')}`}
+                </span>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={page >= totalPages}
+                  onClick={() =>
+                    setPage((current) => Math.min(totalPages, current + 1))
+                  }
+                >
+                  {'পরের'}
+                </Button>
+              </div>
+            </div>
+          )}
         </>
       )}
     </div>
