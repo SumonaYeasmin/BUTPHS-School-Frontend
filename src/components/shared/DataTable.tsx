@@ -21,6 +21,7 @@ export interface DataTableProps<T extends object> {
   searchPlaceholder?: string;
   isLoading?: boolean;
   exportFilename?: string;
+  toolbarLeftExtra?: React.ReactNode;
   toolbarExtra?: React.ReactNode;
   emptyTitle?: string;
   emptyAction?: React.ReactNode;
@@ -51,6 +52,7 @@ export function DataTable<T extends object>({
   searchPlaceholder,
   isLoading,
   exportFilename,
+  toolbarLeftExtra,
   toolbarExtra,
   emptyTitle,
   emptyAction,
@@ -139,22 +141,25 @@ export function DataTable<T extends object>({
     <div className="space-y-4">
       {!hideToolbar && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="relative w-full sm:max-w-xs">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <Input
-              aria-label={searchPlaceholder ?? 'অনুসন্ধান...'}
-              maxLength={server ? 150 : undefined}
-              value={server ? server.search : globalFilter}
-              onChange={(e) => {
-                if (server) { server.onSearch(e.target.value); return; }
-                setGlobalFilter(e.target.value);
-                setPageIndex(0);
-              }}
-              placeholder={searchPlaceholder ?? 'অনুসন্ধান...'}
-              className="pl-9"
-            />
+          <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto sm:flex-1">
+            <div className="relative w-full sm:max-w-xs">
+              <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Input
+                aria-label={searchPlaceholder ?? 'অনুসন্ধান...'}
+                maxLength={server ? 150 : undefined}
+                value={server ? server.search : globalFilter}
+                onChange={(e) => {
+                  if (server) { server.onSearch(e.target.value); return; }
+                  setGlobalFilter(e.target.value);
+                  setPageIndex(0);
+                }}
+                placeholder={searchPlaceholder ?? 'অনুসন্ধান...'}
+                className="pl-9"
+              />
+            </div>
+            {toolbarLeftExtra}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
             {toolbarExtra}
             {exportFilename && (
               <Button variant="outline" size="sm" onClick={handleExport} disabled={server ? (server.exporting || !server.meta?.total) : totalFiltered === 0}>

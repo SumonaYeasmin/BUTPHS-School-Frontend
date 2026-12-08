@@ -4,8 +4,6 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import {
   Calendar,
-  CalendarClock,
-  CheckCircle2,
   Clock,
   DoorOpen,
   FileBarChart2,
@@ -22,6 +20,7 @@ import {
 } from '@/src/services/academic';
 import {
   useGetExamRoutinesByExamQuery,
+  useGetExamSubjectsQuery,
   useGetExamsQuery,
   type ExamRoutineSlotResponse,
 } from '@/src/features/examinations/api/examinations.api';
@@ -29,8 +28,6 @@ import { useAppSelector } from '@/src/store/hooks';
 import {
   EmptyState,
   LoadingSkeleton,
-  PageHeader,
-  StatCard,
 } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { FormalExamDocumentShell } from '@/src/components/print/ExamPrintDocuments';
@@ -61,22 +58,6 @@ function getDayLabelBn(dayOfWeek: string, examDate: string): string {
     }
   }
   return dayOfWeek || '—';
-}
-
-function formatMarksBreakdown(slot: ExamRoutineSlotResponse): string {
-  const md = slot.marksDistribution;
-  if (!md) return '—';
-  const parts: string[] = [];
-  if (md.hasWritten && md.writtenFullMarks != null) {
-    parts.push(`লিখিত ${formatNumber(md.writtenFullMarks, 'bn')}`);
-  }
-  if (md.hasMcq && md.mcqFullMarks != null) {
-    parts.push(`বহুনির্বাচনি ${formatNumber(md.mcqFullMarks, 'bn')}`);
-  }
-  if (md.hasPractical && md.practicalFullMarks != null) {
-    parts.push(`ব্যবহারিক ${formatNumber(md.practicalFullMarks, 'bn')}`);
-  }
-  return parts.join(' · ');
 }
 
 function ChildSwitcherBar({
@@ -174,6 +155,7 @@ export function ParentExaminationsPage() {
 
   const childClassId = activeChild?.classId ?? '';
   const childSectionId = activeChild?.sectionId ?? undefined;
+  const childGroupId = activeChild?.groupId ?? null;
   const childGroupName = activeChild?.groupName ?? null;
 
   const {
@@ -228,6 +210,10 @@ export function ParentExaminationsPage() {
     { skip: !activeExamId }
   );
 
+  const { data: examSubjects = [] } = useGetExamSubjectsQuery(activeExamId, {
+    skip: !activeExamId,
+  });
+
   const activeSchedule = useMemo(() => {
     const raw = routineResponse?.schedule ?? [];
     return raw.filter((slot) => {
@@ -240,17 +226,68 @@ export function ParentExaminationsPage() {
   }, [routineResponse, childGroupName]);
 
   const stats = useMemo(() => {
-    const upcomingOrOngoing = childExams.filter(
-      (e) => e.status === ExamStatus.UPCOMING || e.status === ExamStatus.ONGOING
-    ).length;
-    const completed = childExams.filter((e) => e.status === ExamStatus.COMPLETED).length;
+    const yearScopedExams = effectiveYearId
+      ? childExams.filter((e) => e.academicYearId === effectiveYearId)
+      : childExams;
+
+    const applicableSubjects = examSubjects.filter((es) => {
+      if (!es.groupId) return true;
+      if (childGroupId) return es.groupId === childGroupId;
+      if (childGroupName && es.group) {
+        return es.group.name === childGroupName || es.group.nameBn === childGroupName;
+      }
+      return true;
+    });
+
+    const subjectKeys = new Set<string>();
+    for (const es of applicableSubjects) {
+      subjectKeys.add(es.subjectId || es.id);
+    }
+    for (const slot of activeSchedule) {
+      subjectKeys.add(slot.subject?.id || slot.id);
+    }
+
+    // Fallback Dhaka (UTC+6) timestamp for client-side cache boundary accuracy
+    const nowDhaka = new Date(Date.now() + 6 * 60 * 60 * 1000);
+    const todayDhaka = nowDhaka.toISOString().slice(0, 10);
+    const timeDhaka = nowDhaka.toISOString().slice(11, 16);
+
+    const completedKeys = new Set<string>();
+    for (const slot of activeSchedule) {
+      if (
+        slot.status === ExamRoutineStatus.CANCELLED ||
+        slot.status === ExamRoutineStatus.POSTPONED
+      ) {
+        continue;
+      }
+      const isCompletedByTime =
+        Boolean(slot.examDate) &&
+        (slot.examDate < todayDhaka ||
+          (slot.examDate === todayDhaka && Boolean(slot.endTime) && slot.endTime <= timeDhaka));
+      if (slot.status === ExamRoutineStatus.COMPLETED || isCompletedByTime) {
+        completedKeys.add(slot.subject?.id || slot.id);
+      }
+    }
+
+    const totalSubjects = activeExam ? subjectKeys.size : 0;
+    const completedSubjects = activeExam ? Math.min(totalSubjects, completedKeys.size) : 0;
+    const remainingSubjects = Math.max(0, totalSubjects - completedSubjects);
+
     return {
-      totalExams: childExams.length,
-      upcomingOrOngoing,
-      completed,
-      routineSlots: activeSchedule.length,
+      totalExams: yearScopedExams.length,
+      totalSubjects,
+      completedSubjects,
+      remainingSubjects,
     };
-  }, [childExams, activeSchedule.length]);
+  }, [
+    childExams,
+    effectiveYearId,
+    examSubjects,
+    childGroupId,
+    childGroupName,
+    activeSchedule,
+    activeExam,
+  ]);
 
   const slotInstructions = useMemo(() => {
     return activeSchedule
@@ -276,25 +313,18 @@ export function ParentExaminationsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={'পরীক্ষার সূচি ও রুটিন'}
-        description={
-          activeChild
-            ? `${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}`
-            : 'আসন্ন ও সম্পন্ন পরীক্ষাসমূহ এবং পরীক্ষার সময়সূচি'
-        }
-        actions={
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={!activeExam || activeSchedule.length === 0}
-            onClick={() => setShowPrintModal(true)}
-          >
-            <Printer className="w-4 h-4" />
-            {'প্রিন্ট / PDF (A4)'}
-          </Button>
-        }
-      />
+      <div className="pb-5 border-b border-border">
+        <div className="min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground tracking-tight font-bn">
+            {'পরীক্ষার সূচি ও রুটিন'}
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1.5 leading-relaxed font-bn">
+            {activeChild
+              ? `${activeChildName} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}`
+              : 'আসন্ন ও সম্পন্ন পরীক্ষাসমূহ এবং পরীক্ষার সময়সূচি'}
+          </p>
+        </div>
+      </div>
 
       {!parentId ? (
         <EmptyState
@@ -319,27 +349,42 @@ export function ParentExaminationsPage() {
           />
 
           {/* Summary KPIs */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <StatCard
-              label={'মোট পরীক্ষা'}
-              value={formatNumber(stats.totalExams, 'bn')}
-              icon={<Calendar className="w-5 h-5" />}
-            />
-            <StatCard
-              label={'চলমান ও আসন্ন'}
-              value={formatNumber(stats.upcomingOrOngoing, 'bn')}
-              icon={<CalendarClock className="w-5 h-5" />}
-            />
-            <StatCard
-              label={'সম্পন্ন পরীক্ষা'}
-              value={formatNumber(stats.completed, 'bn')}
-              icon={<CheckCircle2 className="w-5 h-5" />}
-            />
-            <StatCard
-              label={'নির্বাচিত পরীক্ষার স্লট'}
-              value={formatNumber(stats.routineSlots, 'bn')}
-              icon={<Clock className="w-5 h-5" />}
-            />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <Card className="p-3.5 sm:p-5 flex flex-col justify-between">
+              <p className="text-sm sm:text-[15px] xl:text-base font-bold text-foreground whitespace-nowrap truncate">
+                {'মোট পরীক্ষা'}
+              </p>
+              <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-primary">
+                {formatNumber(stats.totalExams, 'bn')}
+              </p>
+            </Card>
+
+            <Card className="p-3.5 sm:p-5 flex flex-col justify-between">
+              <p className="text-sm sm:text-[15px] xl:text-base font-bold text-foreground whitespace-nowrap truncate">
+                {'মোট বিষয়'}
+              </p>
+              <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-foreground">
+                {formatNumber(stats.totalSubjects, 'bn')}
+              </p>
+            </Card>
+
+            <Card className="p-3.5 sm:p-5 flex flex-col justify-between">
+              <p className="text-sm sm:text-[15px] xl:text-base font-bold text-foreground whitespace-nowrap truncate">
+                {'সম্পন্ন বিষয়'}
+              </p>
+              <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-success">
+                {formatNumber(stats.completedSubjects, 'bn')}
+              </p>
+            </Card>
+
+            <Card className="p-3.5 sm:p-5 flex flex-col justify-between">
+              <p className="text-sm sm:text-[15px] xl:text-base font-bold text-foreground whitespace-nowrap truncate">
+                {'বাকি বিষয়'}
+              </p>
+              <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight text-info">
+                {formatNumber(stats.remainingSubjects, 'bn')}
+              </p>
+            </Card>
           </div>
 
           {/* Filters */}
@@ -445,19 +490,18 @@ export function ParentExaminationsPage() {
                           </span>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-between gap-2 text-xs">
-                          <StatusBadge enumName="ResultPublicationStatus" value={exam.resultStatus} />
-                          {exam.resultStatus === ResultPublicationStatus.PUBLISHED && (
+                        {exam.resultStatus === ResultPublicationStatus.PUBLISHED && (
+                          <div className="mt-3 pt-2.5 border-t border-border/70 flex items-center justify-end text-xs">
                             <Link
                               href="/parent/results"
                               onClick={(e) => e.stopPropagation()}
-                              className="inline-flex items-center gap-1 text-primary font-semibold hover:underline"
+                              className="inline-flex items-center gap-1.5 text-primary font-semibold hover:underline"
                             >
                               <FileBarChart2 className="w-3.5 h-3.5" />
-                              {'ফলাফল দেখুন'}
+                              <span>{'প্রকাশিত ফলাফল দেখুন'}</span>
                             </Link>
-                          )}
-                        </div>
+                          </div>
+                        )}
                       </button>
                     );
                   })}
@@ -468,23 +512,28 @@ export function ParentExaminationsPage() {
               <div className="lg:col-span-8 space-y-4">
                 {activeExam && (
                   <Card className="overflow-hidden">
-                    <div className="p-5 border-b border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h2 className="text-lg font-bold text-foreground">
-                            {activeExam.name} — {'পরীক্ষার রুটিন'}
-                          </h2>
-                          <StatusBadge enumName="ExamStatus" value={activeExam.status} />
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-1">
-                          {activeClassLabel}
-                          {activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}
-                          {activeGroupLabel}
-                          {activeYearName ? ` · শিক্ষাবর্ষ ${activeYearName}` : ''}
-                          {' · '}
-                          {formatDateShort(activeExam.startDate, 'bn')} – {formatDateShort(activeExam.endDate, 'bn')}
+                    <div className="p-4 sm:p-5 border-b border-border bg-muted/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                      <div className="min-w-0">
+                        <h2 className="text-lg font-bold text-foreground">
+                          {activeExam.name} — {'পরীক্ষার রুটিন'}
+                        </h2>
+                        <p className="text-sm text-muted-foreground mt-1 tabular-nums">
+                          {formatDateShort(activeExam.startDate, 'bn')} –{' '}
+                          {formatDateShort(activeExam.endDate, 'bn')}
                         </p>
                       </div>
+
+                      {activeSchedule.length > 0 && (
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => setShowPrintModal(true)}
+                          className="self-end sm:self-auto shrink-0"
+                        >
+                          <Printer className="w-4 h-4" />
+                          {'প্রিন্ট প্রিভিউ'}
+                        </Button>
+                      )}
                     </div>
 
                     {loadingRoutine || fetchingRoutine ? (
@@ -507,13 +556,11 @@ export function ParentExaminationsPage() {
                               <th className="py-3 px-4 text-left whitespace-nowrap">{'সময়'}</th>
                               <th className="py-3 px-4 text-left">{'বিষয়'}</th>
                               <th className="py-3 px-4 text-left whitespace-nowrap">{'কক্ষ নম্বর'}</th>
-                              <th className="py-3 px-4 text-left whitespace-nowrap">{'পূর্ণমান / পাস'}</th>
                               <th className="py-3 px-4 text-left whitespace-nowrap">{'অবস্থা'}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-border">
                             {activeSchedule.map((slot) => {
-                              const breakdown = formatMarksBreakdown(slot);
                               const timeText =
                                 slot.displayTime ||
                                 `${formatTime12h(slot.startTime)} – ${formatTime12h(slot.endTime)}`;
@@ -561,18 +608,6 @@ export function ParentExaminationsPage() {
                                   </td>
 
                                   <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                                    <div className="font-semibold text-foreground">
-                                      {formatNumber(slot.marksDistribution?.fullMarks ?? 0, 'bn')} /{' '}
-                                      {formatNumber(slot.marksDistribution?.passMarks ?? 0, 'bn')}
-                                    </div>
-                                    {breakdown && (
-                                      <div className="text-[11px] text-muted-foreground mt-0.5">
-                                        {breakdown}
-                                      </div>
-                                    )}
-                                  </td>
-
-                                  <td className="py-3.5 px-4 align-top whitespace-nowrap">
                                     <StatusBadge enumName="ExamRoutineStatus" value={slot.status} />
                                   </td>
                                 </tr>
@@ -606,29 +641,36 @@ export function ParentExaminationsPage() {
         </>
       )}
 
-      {/* A4 Print / PDF Modal */}
+      {/* A4 Print Preview Modal */}
       <Modal
         open={showPrintModal && Boolean(activeExam) && activeSchedule.length > 0}
         onClose={() => setShowPrintModal(false)}
-        title={'পরীক্ষার রুটিন প্রিন্ট প্রিভিউ (A4)'}
+        title={'পরীক্ষার সূচি (প্রিন্ট প্রিভিউ)'}
         size="xl"
       >
         {activeExam && activeChild && (
-          <div className="space-y-4">
-            <div className="flex justify-end gap-2 print:hidden">
-              <Button variant="outline" onClick={() => setShowPrintModal(false)}>
-                {'বন্ধ করুন'}
-              </Button>
-              <Button variant="primary" onClick={() => triggerPrint()}>
-                <Printer className="w-4 h-4" />
-                {'প্রিন্ট / PDF সেভ করুন'}
-              </Button>
+          <div className="space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+              <p className="text-xs font-medium text-muted-foreground sm:hidden">
+                {'ডানে-বামে স্ক্রল করে পুরো সূচি দেখুন'}
+              </p>
+              <div className="flex items-center justify-end gap-2 ml-auto">
+                <Button variant="outline" size="sm" onClick={() => setShowPrintModal(false)}>
+                  {'বন্ধ করুন'}
+                </Button>
+                <Button variant="primary" size="sm" onClick={() => triggerPrint()}>
+                  <Printer className="w-4 h-4" />
+                  {'প্রিন্ট করুন'}
+                </Button>
+              </div>
             </div>
-            <FormalExamDocumentShell
+            <div className="overflow-x-auto pb-2 print:overflow-visible">
+              <div className="min-w-[740px] lg:min-w-0 print:min-w-0">
+                <FormalExamDocumentShell
               school={schoolProfile}
               titleBn={'পরীক্ষার সময়সূচি'}
               titleEn={'Examination Routine'}
-              subtitleBn={`${activeExam.name} · ${activeClassLabel}${activeChild.currentSection ? ` (${activeChild.currentSection})` : ''}${activeGroupLabel}${activeYearName ? ` · শিক্ষাবর্ষ ${activeYearName}` : ''}`}
+              subtitleBn={`${activeExam.name}${activeYearName ? ` · শিক্ষাবর্ষ ${activeYearName}` : ''} · ${activeClassLabel}${activeGroupLabel}`}
               dateLabel={formatDateLong(new Date().toISOString(), 'bn')}
               orientation="portrait"
               allowFlow
@@ -665,7 +707,6 @@ export function ParentExaminationsPage() {
                       <th className="border border-[#52525B] px-2.5 py-2 text-left">{'সময়'}</th>
                       <th className="border border-[#52525B] px-2.5 py-2 text-left">{'বিষয়'}</th>
                       <th className="border border-[#52525B] px-2.5 py-2 text-center">{'কক্ষ'}</th>
-                      <th className="border border-[#52525B] px-2.5 py-2 text-center">{'পূর্ণমান / পাস'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -694,10 +735,6 @@ export function ParentExaminationsPage() {
                           <td className="border border-[#52525B] px-2.5 py-2 text-center">
                             {slot.roomNo || '—'}
                           </td>
-                          <td className="border border-[#52525B] px-2.5 py-2 text-center whitespace-nowrap">
-                            {formatNumber(slot.marksDistribution?.fullMarks ?? 0, 'bn')} /{' '}
-                            {formatNumber(slot.marksDistribution?.passMarks ?? 0, 'bn')}
-                          </td>
                         </tr>
                       );
                     })}
@@ -715,7 +752,9 @@ export function ParentExaminationsPage() {
                   </div>
                 )}
               </div>
-            </FormalExamDocumentShell>
+                </FormalExamDocumentShell>
+              </div>
+            </div>
           </div>
         )}
       </Modal>

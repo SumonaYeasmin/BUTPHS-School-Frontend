@@ -210,6 +210,11 @@ export enum ResultPublicationStatus {
   WITHHELD = 'WITHHELD',
 }
 
+export enum RoutinePublicationStatus {
+  DRAFT = 'DRAFT',
+  PUBLISHED = 'PUBLISHED',
+}
+
 export enum ResultStatus {
   PASS = 'PASS',
   FAIL = 'FAIL',

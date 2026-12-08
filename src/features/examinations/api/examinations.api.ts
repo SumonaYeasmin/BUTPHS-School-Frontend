@@ -434,12 +434,61 @@ export const examinationsApi = baseApi.injectEndpoints({
       ],
     }),
 
-    deleteExam: builder.mutation<{ message: string }, string>({
+    deleteExam: builder.mutation<
+      { deletionMode?: 'HARD' | 'SOFT'; message?: string },
+      string
+    >({
       query: (id) => ({
         url: `/examination/exams/${id}`,
         method: 'DELETE',
       }),
-      invalidatesTags: [{ type: 'Exams', id: 'LIST' }, 'Audit'],
+      transformResponse: (res: any) => (res && res.data ? res.data : res),
+      invalidatesTags: [
+        { type: 'Exams', id: 'LIST' },
+        { type: 'Exams', id: 'ROUTINES-LIST' },
+        'Audit',
+      ],
+    }),
+
+    restoreExam: builder.mutation<
+      Exam,
+      string | { id: string; replaceExisting?: boolean }
+    >({
+      query: (arg) => {
+        const id = typeof arg === 'string' ? arg : arg.id;
+        const replaceExisting =
+          typeof arg === 'string' ? false : Boolean(arg.replaceExisting);
+        return {
+          url: `/examination/exams/${id}/restore`,
+          method: 'PATCH',
+          body: replaceExisting ? { replaceExisting: true } : undefined,
+        };
+      },
+      transformResponse: (res: any) => (res && res.data ? res.data : res),
+      invalidatesTags: (_result, _error, arg) => {
+        const id = typeof arg === 'string' ? arg : arg.id;
+        return [
+          { type: 'Exams', id },
+          { type: 'Exams', id: 'LIST' },
+          { type: 'Exams', id: `ROUTINES-${id}` },
+          { type: 'Exams', id: 'ROUTINES-LIST' },
+          'Audit',
+        ];
+      },
+    }),
+
+    hardDeleteExam: builder.mutation<{ message?: string }, string>({
+      query: (id) => ({
+        url: `/examination/exams/${id}/permanent`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_result, _error, id) => [
+        { type: 'Exams', id },
+        { type: 'Exams', id: 'LIST' },
+        { type: 'Exams', id: `ROUTINES-${id}` },
+        { type: 'Exams', id: 'ROUTINES-LIST' },
+        'Audit',
+      ],
     }),
 
     getGradingScales: builder.query<{ items: GradingScale[]; meta?: any }, void>({
@@ -579,6 +628,31 @@ export const examinationsApi = baseApi.injectEndpoints({
         'Audit',
       ],
     }),
+    copyExamSubjects: builder.mutation<
+      {
+        copiedCount: number;
+        updatedCount: number;
+        createdCount: number;
+        skippedAlreadyConfiguredCount: number;
+        skippedWithMarksCount: number;
+        skippedUnconfiguredCount: number;
+        skippedNotInCurriculumCount: number;
+      },
+      { examId: string; sourceExamId: string; overwriteExisting?: boolean }
+    >({
+      query: ({ examId, sourceExamId, overwriteExisting }) => ({
+        url: `/examination/exams/${examId}/subjects/copy-from`,
+        method: 'POST',
+        body: { sourceExamId, overwriteExisting },
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      invalidatesTags: (_result, _error, { examId }) => [
+        { type: 'Exams', id: `SUBJECTS-${examId}` },
+        { type: 'Exams', id: examId },
+        { type: 'Exams', id: 'LIST' },
+        'Audit',
+      ],
+    }),
     getExamRoutinesByExam: builder.query<
       {
         examination: Exam;
@@ -609,6 +683,71 @@ export const examinationsApi = baseApi.injectEndpoints({
       }),
       transformResponse: (res: any) => res?.data ?? res,
       providesTags: [{ type: 'Exams', id: 'ROUTINES-LIST' }],
+    }),
+    getAdminExamRoutinesByExam: builder.query<
+      {
+        examination: Exam;
+        totalSlots: number;
+        schedule: ExamRoutineSlotResponse[];
+      },
+      { examId: string; sectionId?: string }
+    >({
+      query: ({ examId, sectionId }) => ({
+        url: `/examination/routines/admin/exam/${examId}`,
+        method: 'GET',
+        params: sectionId ? { sectionId } : undefined,
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      providesTags: (_result, _error, { examId }) => [
+        { type: 'Exams', id: `ROUTINES-${examId}` },
+        { type: 'Exams', id: examId },
+      ],
+    }),
+    getAdminExamRoutines: builder.query<
+      { totalSlots: number; routines: ExamRoutineSlotResponse[] },
+      QueryExamRoutineParams | void
+    >({
+      query: (params) => ({
+        url: '/examination/routines/admin',
+        method: 'GET',
+        params: params || undefined,
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      providesTags: [{ type: 'Exams', id: 'ROUTINES-LIST' }],
+    }),
+    publishExamRoutine: builder.mutation<
+      { id: string; routineStatus: string; routinePublishedAt: string | null },
+      { examId: string }
+    >({
+      query: ({ examId }) => ({
+        url: `/examination/routines/exam/${examId}/publish`,
+        method: 'PATCH',
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      invalidatesTags: (_result, _error, { examId }) => [
+        { type: 'Exams', id: `ROUTINES-${examId}` },
+        { type: 'Exams', id: 'ROUTINES-LIST' },
+        { type: 'Exams', id: examId },
+        { type: 'Exams', id: 'LIST' },
+        'Audit',
+      ],
+    }),
+    unpublishExamRoutine: builder.mutation<
+      { id: string; routineStatus: string; routinePublishedAt: string | null },
+      { examId: string }
+    >({
+      query: ({ examId }) => ({
+        url: `/examination/routines/exam/${examId}/unpublish`,
+        method: 'PATCH',
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      invalidatesTags: (_result, _error, { examId }) => [
+        { type: 'Exams', id: `ROUTINES-${examId}` },
+        { type: 'Exams', id: 'ROUTINES-LIST' },
+        { type: 'Exams', id: examId },
+        { type: 'Exams', id: 'LIST' },
+        'Audit',
+      ],
     }),
     createExamRoutine: builder.mutation<
       any,
@@ -1022,14 +1161,21 @@ export const {
   useGetExamByIdQuery,
   useUpdateExamMutation,
   useDeleteExamMutation,
+  useRestoreExamMutation,
+  useHardDeleteExamMutation,
   useGetGradingScalesQuery,
   useGetGradingScaleByIdQuery,
   useGetExamSubjectsQuery,
   useCreateExamSubjectMutation,
   useUpdateExamSubjectMutation,
   useRemoveExamSubjectMutation,
+  useCopyExamSubjectsMutation,
   useGetExamRoutinesByExamQuery,
   useGetExamRoutinesQuery,
+  useGetAdminExamRoutinesByExamQuery,
+  useGetAdminExamRoutinesQuery,
+  usePublishExamRoutineMutation,
+  useUnpublishExamRoutineMutation,
   useCreateExamRoutineMutation,
   useUpdateExamRoutineMutation,
   useRemoveExamRoutineMutation,

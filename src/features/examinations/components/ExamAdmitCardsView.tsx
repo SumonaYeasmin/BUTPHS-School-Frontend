@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { Printer, Search } from 'lucide-react';
 import {
-  useGetExamRoutinesByExamQuery,
+  useGetAdminExamRoutinesByExamQuery,
   useGetExamSubjectsQuery,
   useGetExamsQuery,
 } from '@/src/features/examinations/api/examinations.api';
@@ -109,7 +109,7 @@ export function ExamAdmitCardsView() {
   );
 
   const { data: routinesRes, isLoading: loadingRoutines } =
-    useGetExamRoutinesByExamQuery(
+    useGetAdminExamRoutinesByExamQuery(
       { examId: activeExam?.id ?? '' },
       { skip: !activeExam?.id }
     );

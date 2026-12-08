@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  useCopyExamSubjectsMutation,
   useCreateExamSubjectMutation,
   useGetExamsQuery,
   useGetExamSubjectsQuery,
@@ -45,7 +46,7 @@ import type { ExamSubject } from '@/src/types/entities';
 
 export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: string }) {
   const { data: examsData, isLoading: examsLoading } = useGetExamsQuery({
-    limit: 200,
+    limit: 100,
     isDeleted: false,
   });
   const { data: classesList = [], isLoading: classesLoading } = useGetSchoolClassesQuery();
@@ -55,6 +56,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   const [createExamSubject, { isLoading: creating }] = useCreateExamSubjectMutation();
   const [updateExamSubject, { isLoading: updating }] = useUpdateExamSubjectMutation();
   const [removeExamSubject] = useRemoveExamSubjectMutation();
+  const [copyExamSubjects, { isLoading: copying }] = useCopyExamSubjectsMutation();
   const saving = creating || updating;
 
   const [selectedClassId, setSelectedClassId] = useState('');
@@ -64,7 +66,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   const [bulkSaving, setBulkSaving] = useState(false);
   const [copyModalOpen, setCopyModalOpen] = useState(false);
   const [copySourceExamId, setCopySourceExamId] = useState('');
-  const [copying, setCopying] = useState(false);
+  const [overwriteExisting, setOverwriteExisting] = useState(false);
   const [bulkDrafts, setBulkDrafts] = useState<
     Record<
       string,
@@ -266,6 +268,20 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     : classesList.find((c) => c.id === resolvedClassId) ?? null;
   const isClassNineTen = (activeClass?.numericValue ?? 0) >= 9;
 
+  // Subjects defined in ClassSubject curriculum that are NOT yet attached to activeExam
+  const unattachedSubjects = useMemo(() => {
+    const attachedKeys = new Set(
+      examSubjects.map((es) => `${es.subjectId}::${es.groupId ?? ''}`)
+    );
+    return availableSubjects.filter((sub) => {
+      const targetGroup = isClassNineTen ? sub.defaultGroupId : '';
+      return (
+        !attachedKeys.has(`${sub.id}::${targetGroup}`) &&
+        !attachedKeys.has(`${sub.id}::`)
+      );
+    });
+  }, [availableSubjects, examSubjects, isClassNineTen]);
+
   const displayedExamSubjects = useMemo(() => {
     if (!isClassNineTen || !selectedGroupId) return examSubjects;
     if (selectedGroupId === '__common__') {
@@ -279,20 +295,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     return displayedExamSubjects.filter((es) => {
       const sub = es.subject ?? subjectsList.find((s) => s.id === es.subjectId);
       const name = sub?.nameBn || sub?.name || '';
-      const lockOrBlockReason = activeExam
-    ? activeExam.isLocked
-      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
-      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
-        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-        : activeExam.status === ExamStatus.COMPLETED
-          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
-          : activeExam.status === ExamStatus.CANCELLED
-            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-            : null
-    : null;
-  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
-
-  return (
+      return (
         sub?.paperNumber === 1 ||
         sub?.paperNumber === 2 ||
         /১ম\s*পত্র|২য়\s*পত্র|২য়\s*পত্র|1st\s*Paper|2nd\s*Paper/i.test(name)
@@ -333,7 +336,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
     (form.hasContinuousAssessment ? Number(form.continuousAssessmentFullMarks) || 0 : 0);
 
   const openCreateModal = () => {
-    const firstAvailable = availableSubjects[0];
+    const firstAvailable = unattachedSubjects[0] ?? availableSubjects[0];
     setEditingEs(null);
     setForm({
       subjectId: firstAvailable?.id ?? '',
@@ -604,70 +607,36 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   };
 
   const handleCopyFromExam = async () => {
-    if (!activeExam || copySourceSubjects.length === 0) return;
-    const usedKeys = new Set(
-      examSubjects.map((es) => `${es.subjectId}::${es.groupId ?? ''}`)
-    );
-    const toCopy = copySourceSubjects.filter(
-      (src) => !usedKeys.has(`${src.subjectId}::${isClassNineTen && src.groupId ? src.groupId : ''}`)
-    );
-    if (toCopy.length === 0) {
-      toast.info('উৎস পরীক্ষার সব বিষয় ইতিমধ্যেই এই পরীক্ষায় আছে।');
+    if (!activeExam || !resolvedCopySourceExamId) return;
+    try {
+      const result = await copyExamSubjects({
+        examId: activeExam.id,
+        sourceExamId: resolvedCopySourceExamId,
+        overwriteExisting,
+      }).unwrap();
       setCopyModalOpen(false);
-      return;
-    }
+      setOverwriteExisting(false);
 
-    setCopying(true);
-    let copied = 0;
-    let failed = 0;
-    let lastError = '';
-    for (const src of toCopy) {
-      try {
-        await createExamSubject({
-          examId: activeExam.id,
-          body: {
-            subjectId: src.subjectId,
-            groupId: isClassNineTen && src.groupId ? src.groupId : undefined,
-            fullMarks: src.fullMarks,
-            passMarks: src.passMarks,
-            hasWritten: src.hasWritten,
-            writtenFullMarks: src.hasWritten ? src.writtenFullMarks ?? 0 : 0,
-            writtenPassMarks: src.hasWritten ? src.writtenPassMarks ?? 0 : 0,
-            hasMcq: src.hasMcq,
-            mcqFullMarks: src.hasMcq ? src.mcqFullMarks ?? 0 : 0,
-            mcqPassMarks: src.hasMcq ? src.mcqPassMarks ?? 0 : 0,
-            hasPractical: src.hasPractical,
-            practicalFullMarks: src.hasPractical ? src.practicalFullMarks ?? 0 : 0,
-            practicalPassMarks: src.hasPractical ? src.practicalPassMarks ?? 0 : 0,
-            hasContinuousAssessment: src.hasContinuousAssessment,
-            continuousAssessmentFullMarks: src.hasContinuousAssessment
-              ? src.continuousAssessmentFullMarks ?? 0
-              : 0,
-            continuousAssessmentPassMarks: src.hasContinuousAssessment
-              ? src.continuousAssessmentPassMarks ?? 0
-              : 0,
-            isOptional: src.isOptional,
-          },
-        }).unwrap();
-        copied += 1;
-      } catch (err: any) {
-        failed += 1;
-        const msg = err?.data?.message || err?.message;
-        if (!lastError && msg) {
-          lastError = Array.isArray(msg) ? msg.join(', ') : String(msg);
-        }
+      if (result.copiedCount > 0) {
+        setBulkEditMode(false);
+        setBulkDrafts({});
+        const extraNote =
+          result.skippedWithMarksCount > 0
+            ? ` (নম্বর এন্ট্রি থাকায় ${formatNumber(result.skippedWithMarksCount, 'bn')}টি অপরিবর্তিত রাখা হয়েছে)`
+            : '';
+        toast.success(
+          `${formatNumber(result.copiedCount, 'bn')}টি বিষয়ের নম্বর বণ্টন কপি করা হয়েছে${extraNote}।`
+        );
+      } else if (result.skippedAlreadyConfiguredCount > 0) {
+        toast.info(
+          'বর্তমান পরীক্ষার সব বিষয়ে ইতিমধ্যেই নম্বর বণ্টন করা আছে। প্রতিস্থাপন করতে চাইলে "ইতিমধ্যে নম্বর বসানো বিষয়গুলোও প্রতিস্থাপন করুন" অপশনটি টিক দিন।'
+        );
+      } else {
+        toast.info('উৎস পরীক্ষায় কপি করার মতো কনফিগারকৃত নম্বর বণ্টন পাওয়া যায়নি।');
       }
-    }
-    setCopying(false);
-    setCopyModalOpen(false);
-    if (copied > 0 && failed === 0) {
-      toast.success(`${formatNumber(copied, 'bn')}টি বিষয় ও নম্বর বণ্টন কপি করা হয়েছে।`);
-    } else if (copied > 0 && failed > 0) {
-      toast.warning(
-        `${formatNumber(copied, 'bn')}টি কপি হয়েছে, ${formatNumber(failed, 'bn')}টি ব্যর্থ হয়েছে${lastError ? `: ${lastError}` : '।'}`
-      );
-    } else {
-      toast.error(lastError || 'বিষয়গুলো কপি করা সম্ভব হয়নি।');
+    } catch (err: any) {
+      const msg = err?.data?.message || err?.message;
+      toast.error(Array.isArray(msg) ? msg.join(', ') : msg || 'নম্বর বণ্টন কপি করা সম্ভব হয়নি।');
     }
   };
 
@@ -678,20 +647,8 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
   ) => {
     const d = bulkDrafts[esId];
     if (!d) return null;
-    const lockOrBlockReason = activeExam
-    ? activeExam.isLocked
-      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
-      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
-        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-        : activeExam.status === ExamStatus.COMPLETED
-          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
-          : activeExam.status === ExamStatus.CANCELLED
-            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-            : null
-    : null;
-  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
 
-  return (
+    return (
       <div className="flex items-center gap-1 min-w-[96px]">
         <input
           type="text"
@@ -871,27 +828,17 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             )}
           </div>
 
-          {activeExam && !isExamLockedOrImmutable && (
+          {activeExam && !isExamLockedOrImmutable && unattachedSubjects.length > 0 && (
             <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
               <Button
                 size="sm"
                 variant="outline"
                 onClick={openCreateModal}
-                disabled={availableSubjects.length === 0 || bulkEditMode}
+                disabled={bulkEditMode}
                 className="h-9 text-sm whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 {'বিষয় যুক্ত করুন'}
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setCopyModalOpen(true)}
-                disabled={copySourceExams.length === 0 || bulkEditMode}
-                className="h-9 text-sm whitespace-nowrap shrink-0"
-              >
-                <Copy className="w-3.5 h-3.5" />
-                {'আগের পরীক্ষা থেকে কপি করুন'}
               </Button>
             </div>
           )}
@@ -930,7 +877,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
         searchPlaceholder={'বিষয় বা কোড খুঁজুন...'}
         toolbarExtra={
           activeExam && !isExamLockedOrImmutable && displayedExamSubjects.length > 0 ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {bulkEditMode ? (
                 <>
                   <Button
@@ -946,6 +893,21 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                     <X className="w-4 h-4" />
                     {'বাতিল'}
                   </Button>
+                  {copySourceExams.length > 0 && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setOverwriteExisting(false);
+                        setCopyModalOpen(true);
+                      }}
+                      disabled={bulkSaving}
+                      className="whitespace-nowrap shrink-0"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      {'আগের পরীক্ষা থেকে কপি করুন'}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     onClick={handleBulkSaveAll}
@@ -1227,7 +1189,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
                   });
                 }}
               >
-                {availableSubjects.map((s) => (
+                {(editingEs ? availableSubjects : unattachedSubjects).map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.nameBn || s.name}{' '}
                     {isClassNineTen && s.officialCode ? `(${s.officialCode})` : ''}
@@ -1407,7 +1369,7 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
       <Modal
         open={copyModalOpen}
         onClose={() => setCopyModalOpen(false)}
-        title={'আগের পরীক্ষা থেকে বিষয় ও নম্বর বণ্টন কপি করুন'}
+        title={'আগের পরীক্ষা থেকে নম্বর বণ্টন কপি করুন'}
         size="md"
       >
         <div className="space-y-4">
@@ -1419,34 +1381,32 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
               value={resolvedCopySourceExamId}
               onChange={(e) => setCopySourceExamId(e.target.value)}
             >
-              {copySourceExams.map((ex) => {
-                const cls = classesList.find((c) => c.id === ex.classId);
-                const lockOrBlockReason = activeExam
-    ? activeExam.isLocked
-      ? 'এই পরীক্ষাটি লক করা অবস্থায় আছে। বিষয় বা নম্বর বণ্টন পরিবর্তন করতে হলে আগে ফলাফল প্রক্রিয়াকরণ পেজ থেকে পরীক্ষাটি আনলক করুন।'
-      : activeExam.resultStatus === ResultPublicationStatus.PUBLISHED
-        ? 'এই পরীক্ষার ফলাফল ইতিমধ্যে প্রকাশিত হওয়ায় এর বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-        : activeExam.status === ExamStatus.COMPLETED
-          ? 'এই পরীক্ষাটি সমাপ্ত (COMPLETED) অবস্থায় থাকায় বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না। পরিবর্তন করতে চাইলে পরীক্ষা তালিকা থেকে পরীক্ষার শেষ তারিখ হালনাগাদ করুন।'
-          : activeExam.status === ExamStatus.CANCELLED
-            ? 'বাতিলকৃত পরীক্ষার বিষয় বা নম্বর বণ্টন পরিবর্তন করা যাবে না।'
-            : null
-    : null;
-  const isExamLockedOrImmutable = Boolean(lockOrBlockReason);
-
-  return (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.name} {cls ? `(${cls.nameBn || cls.name})` : ''}
-                  </option>
-                );
-              })}
+              {copySourceExams.map((ex) => (
+                <option key={ex.id} value={ex.id}>
+                  {ex.name}
+                </option>
+              ))}
             </Select>
           </div>
           <p className="text-sm text-muted-foreground">
             {copySourceLoading
               ? 'উৎস পরীক্ষার বিষয়গুলো লোড হচ্ছে...'
-              : `নির্বাচিত পরীক্ষায় ${formatNumber(copySourceSubjects.length, 'bn')}টি বিষয় পাওয়া গেছে। যেগুলো বর্তমান পরীক্ষায় নেই, সেগুলো পূর্ণমান ও পাশ নম্বরসহ কপি হবে।`}
+              : `নির্বাচিত পরীক্ষায় ${formatNumber(copySourceSubjects.length, 'bn')}টি বিষয়ের মধ্যে ${formatNumber(
+                  copySourceSubjects.filter((s) => Number(s.fullMarks) > 0).length,
+                  'bn'
+                )}টিতে নম্বর বণ্টন কনফিগার করা আছে।`}
           </p>
+          <label className="flex items-start gap-2 text-sm text-foreground cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={overwriteExisting}
+              onChange={(e) => setOverwriteExisting(e.target.checked)}
+              className="mt-0.5 rounded border-border"
+            />
+            <span>
+              {'বর্তমান পরীক্ষায় যেসব বিষয়ে ইতিমধ্যে নম্বর বণ্টন করা আছে, সেগুলোও প্রতিস্থাপন করুন'}
+            </span>
+          </label>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button
               type="button"
@@ -1459,10 +1419,14 @@ export function ExamSubjectsConfigView({ initialExamId }: { initialExamId?: stri
             <Button
               type="button"
               onClick={handleCopyFromExam}
-              disabled={copying || copySourceLoading || copySourceSubjects.length === 0}
+              disabled={
+                copying ||
+                copySourceLoading ||
+                copySourceSubjects.filter((s) => Number(s.fullMarks) > 0).length === 0
+              }
             >
               <Copy className="w-4 h-4" />
-              {copying ? 'কপি হচ্ছে...' : 'কপি করুন'}
+              {copying ? 'কপি হচ্ছে...' : 'নম্বর বণ্টন কপি করুন'}
             </Button>
           </div>
         </div>
