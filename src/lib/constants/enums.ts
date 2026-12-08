@@ -182,6 +182,10 @@ export const ENUM_LABELS: Record<string, Record<string, EnumMeta>> = {
     PUBLISHED: { bn: 'প্রকাশিত', en: 'Published', tone: 'success' },
     WITHHELD: { bn: 'স্থগিত', en: 'Withheld', tone: 'destructive' },
   },
+  RoutinePublicationStatus: {
+    DRAFT: { bn: 'খসড়া (Draft)', en: 'Draft', tone: 'warning' },
+    PUBLISHED: { bn: 'প্রকাশিত', en: 'Published', tone: 'success' },
+  },
   ResultStatus: {
     PASS: { bn: 'উত্তীর্ণ (PASS)', en: 'PASS', tone: 'success' },
     FAIL: { bn: 'অনুত্তীর্ণ (FAIL)', en: 'FAIL', tone: 'destructive' },

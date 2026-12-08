@@ -6,6 +6,7 @@ import {
   Edit3,
   Lock,
   Plus,
+  RotateCcw,
   Settings2,
   Trash2,
 } from 'lucide-react';
@@ -46,6 +47,9 @@ interface ExamsTableProps {
   onCreateClick: () => void;
   onEditClick: (exam: Exam) => void;
   onDeleteClick: (exam: Exam) => void;
+  showDeleted?: boolean;
+  onRestoreClick?: (exam: Exam) => void;
+  onHardDeleteClick?: (exam: Exam) => void;
 }
 
 export function ExamsTable({
@@ -59,6 +63,9 @@ export function ExamsTable({
   onCreateClick,
   onEditClick,
   onDeleteClick,
+  showDeleted = false,
+  onRestoreClick,
+  onHardDeleteClick,
 }: ExamsTableProps) {
   return (
     <DataTable
@@ -86,12 +93,14 @@ export function ExamsTable({
         };
       })}
       searchPlaceholder="পরীক্ষার নাম, শ্রেণি বা ধরন খুঁজুন..."
-      emptyTitle="কোনো পরীক্ষা পাওয়া যায়নি"
+      emptyTitle={showDeleted ? 'মুছে ফেলা কোনো পরীক্ষা নেই' : 'কোনো পরীক্ষা পাওয়া যায়নি'}
       emptyAction={
-        <Button onClick={onCreateClick}>
-          <Plus className="w-4 h-4" />
-          নতুন পরীক্ষা তৈরি করুন
-        </Button>
+        showDeleted ? undefined : (
+          <Button onClick={onCreateClick}>
+            <Plus className="w-4 h-4" />
+            নতুন পরীক্ষা তৈরি করুন
+          </Button>
+        )
       }
       toolbarExtra={
         <div className="flex flex-wrap items-center gap-2">
@@ -124,6 +133,7 @@ export function ExamsTable({
                   </option>
                 );
               })}
+              <option value="DELETED">মুছে ফেলা</option>
             </Select>
           </div>
         </div>
@@ -134,10 +144,13 @@ export function ExamsTable({
           header: 'পরীক্ষার নাম',
           cell: ({ row }) => {
             const { exam } = row.original;
+            const displayName = exam.isDeleted
+              ? exam.name.replace(/\s+\[deleted-[a-f0-9]{8}\]$/i, '').trim()
+              : exam.name;
             return (
-              <div className={`min-w-[180px] ${exam.isDeleted ? 'opacity-60' : ''}`}>
+              <div className={`min-w-[180px] ${exam.isDeleted ? 'opacity-75' : ''}`}>
                 <div className="font-semibold text-foreground flex items-center gap-1.5 leading-snug">
-                  <span>{exam.name}</span>
+                  <span>{displayName}</span>
                   {exam.isLocked && (
                     <Lock
                       className="w-3.5 h-3.5 text-muted-foreground shrink-0"
@@ -148,6 +161,12 @@ export function ExamsTable({
                 <div className="text-xs text-muted-foreground mt-0.5">
                   শিক্ষাবর্ষ: {row.original.yearLabel} · {row.original.typeLabel}
                 </div>
+                {(exam.isDeleted || showDeleted) && (
+                  <div className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                    রুটিন: {formatNumber(exam._count?.examRoutines ?? 0, 'bn')}টি
+                    {exam.deletedAt ? ` · মুছে ফেলা: ${formatDateShort(exam.deletedAt, 'bn')}` : ''}
+                  </div>
+                )}
               </div>
             );
           },
@@ -186,9 +205,12 @@ export function ExamsTable({
         {
           accessorKey: 'status',
           header: 'অবস্থা',
-          cell: ({ row }) => (
-            <StatusBadge enumName="ExamStatus" value={row.original.status} />
-          ),
+          cell: ({ row }) =>
+            row.original.exam.isDeleted || showDeleted ? (
+              <StatusBadge value="DELETED" customLabel="মুছে ফেলা" customTone="destructive" />
+            ) : (
+              <StatusBadge enumName="ExamStatus" value={row.original.status} />
+            ),
         },
         {
           id: 'actions',
@@ -196,6 +218,30 @@ export function ExamsTable({
           enableSorting: false,
           cell: ({ row }) => {
             const { exam } = row.original;
+            if (showDeleted || exam.isDeleted) {
+              return (
+                <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onRestoreClick?.(exam)}
+                    title="পুনরুদ্ধার করুন"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                    <span>পুনরুদ্ধার</span>
+                  </Button>
+                  <button
+                    type="button"
+                    onClick={() => onHardDeleteClick?.(exam)}
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                    title="স্থায়ীভাবে মুছুন"
+                    aria-label="স্থায়ীভাবে মুছুন"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              );
+            }
             const cannotModify =
               exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED;
             return (
@@ -235,19 +281,29 @@ export function ExamsTable({
       ]}
       renderMobileCard={(row) => {
         const { exam, classLabel, typeLabel, deadlineExpired, status } = row;
+        const displayName = exam.isDeleted
+          ? exam.name.replace(/\s+\[deleted-[a-f0-9]{8}\]$/i, '').trim()
+          : exam.name;
         return (
-          <div className={`space-y-3 ${exam.isDeleted ? 'opacity-65' : ''}`}>
+          <div className={`space-y-3 ${exam.isDeleted ? 'opacity-80' : ''}`}>
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
                 <div className="font-semibold text-foreground flex items-center gap-1.5">
-                  <span className="truncate">{exam.name}</span>
+                  <span className="truncate">{displayName}</span>
                   {exam.isLocked && <Lock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />}
                 </div>
                 <p className="text-sm text-muted-foreground mt-0.5">
                   {classLabel} · {typeLabel}
+                  {(exam.isDeleted || showDeleted) && (
+                    <> · রুটিন: {formatNumber(exam._count?.examRoutines ?? 0, 'bn')}টি</>
+                  )}
                 </p>
               </div>
-              <StatusBadge enumName="ExamStatus" value={status} />
+              {showDeleted || exam.isDeleted ? (
+                <StatusBadge value="DELETED" customLabel="মুছে ফেলা" customTone="destructive" />
+              ) : (
+                <StatusBadge enumName="ExamStatus" value={status} />
+              )}
             </div>
 
             <div className="text-sm tabular-nums bg-surface-muted/50 rounded-md p-2.5">
@@ -267,35 +323,59 @@ export function ExamsTable({
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border">
-              <div className="flex items-center gap-1.5">
-                <Link href={`/admin/examinations/${exam.id}`}>
-                  <Button variant="outline" size="sm">
-                    <Settings2 className="w-3.5 h-3.5" />
-                    বিষয় ও মান
+              {showDeleted || exam.isDeleted ? (
+                <div className="flex items-center justify-end gap-2 w-full">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => onRestoreClick?.(exam)}
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-primary" />
+                    পুনরুদ্ধার করুন
                   </Button>
-                </Link>
-              </div>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
-                  onClick={() => onEditClick(exam)}
-                  aria-label="সম্পাদনা করুন"
-                >
-                  <Edit3 className="w-3.5 h-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
-                  onClick={() => onDeleteClick(exam)}
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label="মুছে ফেলুন"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </Button>
-              </div>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onHardDeleteClick?.(exam)}
+                    className="text-destructive hover:bg-destructive/10"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    স্থায়ীভাবে মুছুন
+                  </Button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center gap-1.5">
+                    <Link href={`/admin/examinations/${exam.id}`}>
+                      <Button variant="outline" size="sm">
+                        <Settings2 className="w-3.5 h-3.5" />
+                        বিষয় ও মান
+                      </Button>
+                    </Link>
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
+                      onClick={() => onEditClick(exam)}
+                      aria-label="সম্পাদনা করুন"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={exam.isLocked || exam.resultStatus === ResultPublicationStatus.PUBLISHED}
+                      onClick={() => onDeleteClick(exam)}
+                      className="text-muted-foreground hover:text-destructive"
+                      aria-label="মুছে ফেলুন"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                </>
+              )}
             </div>
           </div>
         );

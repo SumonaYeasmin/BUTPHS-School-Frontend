@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import Link from 'next/link';
-import { BookOpen, Calendar, ClipboardCheck, FileBarChart2, PhoneCall, ShieldCheck, UserCheck, Users } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetParentByIdQuery,
@@ -13,10 +13,9 @@ import {
   EmptyState,
   LoadingSkeleton,
   PageHeader,
-  StatCard,
 } from '@/src/components/shared/Feedback';
 import { Button, Card } from '@/src/components/ui/primitives';
-import { formatNumber } from '@/src/lib/formatters';
+import { formatNumber, formatYear } from '@/src/lib/formatters';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
 
 function getInitials(name: string): string {
@@ -35,6 +34,7 @@ export function ParentChildrenPage() {
   const {
     data: parentDetail,
     isLoading: loadingParent,
+    isError: errorParent,
   } = useGetParentByIdQuery(parentId, { skip: !parentId });
 
   const { data: allClasses = [] } = useGetSchoolClassesQuery();
@@ -51,6 +51,15 @@ export function ParentChildrenPage() {
     return <LoadingSkeleton />;
   }
 
+  if (errorParent) {
+    return (
+      <EmptyState
+        title={'সন্তানদের তথ্য লোড করা যায়নি'}
+        description={'সার্ভার থেকে তথ্য আনতে সমস্যা হয়েছে। অনুগ্রহ করে পেজটি রিফ্রেশ করুন।'}
+      />
+    );
+  }
+
   const children = parentDetail?.children ?? [];
 
   return (
@@ -64,27 +73,6 @@ export function ParentChildrenPage() {
         }
       />
 
-      {/* Summary KPIs */}
-      {parentDetail && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <StatCard
-            label={'মোট নিবন্ধিত সন্তান'}
-            value={formatNumber(children.length, 'bn')}
-            icon={<Users className="w-5 h-5" />}
-          />
-          <StatCard
-            label={'প্রাথমিক অভিভাবকত্ব'}
-            value={formatNumber(children.filter((c) => c.isPrimary).length, 'bn')}
-            icon={<ShieldCheck className="w-5 h-5" />}
-          />
-          <StatCard
-            label={'SMS বিজ্ঞপ্তি সক্রিয়'}
-            value={formatNumber(children.filter((c) => c.isSmsReceiver).length, 'bn')}
-            icon={<PhoneCall className="w-5 h-5" />}
-          />
-        </div>
-      )}
-
       {!parentId ? (
         <EmptyState
           title={'অভিভাবক প্রোফাইল যুক্ত নেই'}
@@ -96,124 +84,108 @@ export function ParentChildrenPage() {
           description={'আপনার অভিভাবক প্রোফাইলের সাথে এখনো কোনো শিক্ষার্থীর তথ্য যুক্ত করা হয়নি।'}
         />
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div
+          className={
+            children.length === 1
+              ? 'max-w-xl'
+              : 'grid grid-cols-1 lg:grid-cols-2 gap-5 sm:gap-6'
+          }
+        >
           {children.map((child) => {
             const displayName = child.studentNameBn || child.studentNameEn || child.studentName;
             const classDisplay = child.currentClass
               ? classNameMap.get(child.currentClass) ?? child.currentClass
               : 'ভর্তি তথ্য নেই';
-            const relationshipLabel =
-              (ENUM_LABELS.RelationshipType as Record<string, { bn: string }> | undefined)?.[
-                child.relationship
-              ]?.bn ?? child.relationship;
             const genderLabel =
               (ENUM_LABELS.Gender as Record<string, { bn: string }> | undefined)?.[
                 child.gender
               ]?.bn ?? child.gender;
 
             return (
-              <Card key={child.mappingId} className="p-5 space-y-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+              <Card
+                key={child.mappingId}
+                className="overflow-hidden border border-border/90 shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between"
+              >
+                <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary/80 to-secondary" />
+
+                <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
+                  {/* Identity Header */}
+                  <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">
                     {child.photo ? (
                       <img
                         src={child.photo}
                         alt={displayName}
-                        className="w-12 h-12 rounded-full object-cover border border-border shrink-0"
+                        className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-border shrink-0"
                       />
                     ) : (
-                      <div className="w-12 h-12 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center shrink-0">
+                      <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary/10 text-primary font-extrabold text-lg sm:text-xl flex items-center justify-center border border-primary/15 shrink-0">
                         {getInitials(child.studentNameEn || displayName)}
                       </div>
                     )}
-                    <div className="min-w-0">
-                      <h3 className="text-lg font-bold text-primary truncate">
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <h3 className="text-lg sm:text-xl font-bold text-foreground truncate">
                         {displayName}
                       </h3>
-                      <p className="text-sm text-muted-foreground mt-0.5 truncate">
-                        {child.studentNameEn} · ID:{' '}
-                        <span className="font-mono font-medium text-foreground">
-                          {child.studentCustomId}
-                        </span>
-                      </p>
+                      {child.studentNameEn && (
+                        <p className="text-xs sm:text-sm font-medium text-muted-foreground uppercase tracking-wide truncate">
+                          {child.studentNameEn}
+                        </p>
+                      )}
+                      {child.groupName && (
+                        <div className="pt-0.5">
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-md bg-surface-muted text-foreground/85 border border-border/70 text-xs font-medium">
+                            {child.groupName}
+                          </span>
+                        </div>
+                      )}
                     </div>
                   </div>
 
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary shrink-0">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    {relationshipLabel}
-                  </span>
+                  {/* Core Academic Summary Grid */}
+                  <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)] sm:grid-cols-2 gap-x-4 gap-y-3.5 bg-surface-muted/40 border border-border/70 p-4 rounded-xl tabular-nums">
+                    <div>
+                      <p className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                        {'শ্রেণি ও শাখা'}
+                      </p>
+                      <p className="text-sm font-semibold text-foreground mt-0.5">
+                        {classDisplay}
+                        {child.currentSection ? ` (${child.currentSection} শাখা)` : ''}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                        {'রোল নম্বর'}
+                      </p>
+                      <p className="text-sm font-semibold text-foreground mt-0.5">
+                        {child.currentRoll != null ? formatNumber(child.currentRoll, 'bn') : '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                        {'শিক্ষাবর্ষ'}
+                      </p>
+                      <p className="text-sm font-semibold text-foreground mt-0.5">
+                        {formatYear(child.academicYear, 'bn')}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                        {'লিঙ্গ'}
+                      </p>
+                      <p className="text-sm font-semibold text-foreground mt-0.5">
+                        {genderLabel || '—'}
+                      </p>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 text-sm bg-muted/40 p-3.5 rounded-[var(--radius)] tabular-nums">
-                  <div>
-                    <span className="text-xs text-muted-foreground">{'শ্রেণি ও শাখা'}</span>
-                    <p className="font-semibold mt-0.5 text-foreground">
-                      {classDisplay}
-                      {child.currentSection ? ` (${child.currentSection})` : ''}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">{'রোল নম্বর'}</span>
-                    <p className="font-bold mt-0.5 text-foreground text-base">
-                      {child.currentRoll != null ? formatNumber(child.currentRoll, 'bn') : '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">{'শিক্ষাবর্ষ'}</span>
-                    <p className="font-semibold mt-0.5 text-foreground">
-                      {child.academicYear || '—'}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-xs text-muted-foreground">{'লিঙ্গ'}</span>
-                    <p className="font-semibold mt-0.5 text-foreground">{genderLabel || '—'}</p>
-                  </div>
-                </div>
-
-                {(child.isPrimary || child.isEmergencyContact || child.isSmsReceiver) && (
-                  <div className="flex flex-wrap gap-1.5 text-[11px]">
-                    {child.isPrimary && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 font-semibold">
-                        {'প্রাথমিক অভিভাবক'}
-                      </span>
-                    )}
-                    {child.isEmergencyContact && (
-                      <span className="px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-700 font-semibold">
-                        {'জরুরি যোগাযোগ'}
-                      </span>
-                    )}
-                    {child.isSmsReceiver && (
-                      <span className="px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-700 font-semibold">
-                        {'SMS প্রাপক'}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                <div className="flex flex-wrap gap-2 pt-1">
-                  <Link href={`/parent/children/${child.studentId}`}>
-                    <Button variant="primary" size="sm">
+                {/* Action Footer */}
+                <div className="px-4 sm:px-6 py-3.5 bg-surface-muted/30 border-t border-border flex items-center justify-end">
+                  <Link href={`/parent/children/${child.studentId}`} className="w-full sm:w-auto">
+                    <Button variant="primary" size="sm" className="w-full sm:w-auto">
                       <BookOpen className="w-4 h-4" />
-                      {'বিস্তারিত প্রোফাইল'}
-                    </Button>
-                  </Link>
-                  <Link href="/parent/attendance">
-                    <Button variant="outline" size="sm">
-                      <ClipboardCheck className="w-4 h-4" />
-                      {'হাজিরা'}
-                    </Button>
-                  </Link>
-                  <Link href="/parent/results">
-                    <Button variant="outline" size="sm">
-                      <FileBarChart2 className="w-4 h-4" />
-                      {'ফলাফল'}
-                    </Button>
-                  </Link>
-                  <Link href="/parent/routines">
-                    <Button variant="outline" size="sm">
-                      <Calendar className="w-4 h-4" />
-                      {'রুটিন'}
+                      <span>{'বিস্তারিত দেখুন'}</span>
+                      <ArrowRight className="w-4 h-4" />
                     </Button>
                   </Link>
                 </div>
