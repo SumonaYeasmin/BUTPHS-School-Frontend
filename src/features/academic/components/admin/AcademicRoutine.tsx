@@ -47,12 +47,13 @@ import {
   getTodayWeekDay,
   groupTeachersByDepartmentForSubject,
   normalizeRoomKey,
-  PERIOD_META,
   periodClock,
-  SCHOOL_DAYS,
+  splitPeriodsAtBreak,
   type RoutineDraftEntry,
 } from '@/src/lib/classRoutine';
 import { ENUM_LABELS } from '@/src/lib/constants/enums';
+import { useSchoolSchedule } from '@/src/features/institution/hooks/useSchoolSchedule';
+import { usePortalSchoolIdentity } from '@/src/features/institution/hooks/useSchoolProfile';
 import { cn, triggerPrint } from '@/src/lib/utils/cn';
 import { ConfirmDialog, LoadingSkeleton, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
@@ -75,6 +76,18 @@ export function AcademicRoutine({
 }: {
   year: AcademicYear;
 }) {
+  // Working days, periods and tiffin break come from the admin-managed school
+  // schedule (/admin/academic/school-schedule); the server enforces the same rules.
+  const schoolSchedule = useSchoolSchedule();
+  const schedulePeriods = schoolSchedule.periods;
+  const scheduleDays = schoolSchedule.schoolDays;
+  const hasBreak = schoolSchedule.breakAfterPeriod !== null;
+  const { before: periodsBeforeBreak, after: periodsAfterBreak } = splitPeriodsAtBreak(
+    schedulePeriods,
+    schoolSchedule.breakAfterPeriod
+  );
+  const schoolIdentity = usePortalSchoolIdentity();
+
   // API Mutations
   const [createRoutine, { isLoading: adding }] = useCreateClassRoutineMutation();
   const [updateRoutine, { isLoading: updating }] = useUpdateClassRoutineMutation();
@@ -242,6 +255,14 @@ export function AcademicRoutine({
     isBreak: false,
   });
 
+  // A new slot must never default to a weekly holiday (e.g. if Sunday is made a holiday).
+  useEffect(() => {
+    if (editingRoutineId || editingGroupIds) return;
+    if (scheduleDays.length > 0 && !scheduleDays.includes(form.day)) {
+      setForm((prev) => ({ ...prev, day: scheduleDays[0] }));
+    }
+  }, [scheduleDays, form.day, editingRoutineId, editingGroupIds]);
+
   const [groupForm, setGroupForm] = useState({
     science: {
       classSubjectId: '',
@@ -277,8 +298,8 @@ export function AcademicRoutine({
 
   const firstOpenSlot = useMemo(() => {
     if (!effectiveSectionId || routinesLoading) return null;
-    for (const d of SCHOOL_DAYS) {
-      for (const p of PERIOD_META) {
+    for (const d of scheduleDays) {
+      for (const p of schedulePeriods) {
         const cell = slots.filter((s) => s.day === d && s.periodNumber === p.period);
         if (cell.length === 0) {
           return { day: d, period: p.period };
@@ -293,15 +314,15 @@ export function AcademicRoutine({
       }
     }
     return null;
-  }, [effectiveSectionId, routinesLoading, slots, usesGroup, groupList.length]);
+  }, [effectiveSectionId, routinesLoading, slots, usesGroup, groupList.length, scheduleDays, schedulePeriods]);
 
-  const schoolName = 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়';
+  const schoolName = schoolIdentity.name;
 
   // Metrics
   const uniqueTeachersInSection = new Set(
     slots.map((s) => s.teacher?.id).filter(Boolean)
   ).size;
-  const maxWeeklySlots = SCHOOL_DAYS.length * PERIOD_META.length; // 5 * 5 = 25
+  const maxWeeklySlots = scheduleDays.length * schedulePeriods.length;
   const teacherFreeSlots = Math.max(0, maxWeeklySlots - teacherSlots.length);
 
   // Group Entities
@@ -942,7 +963,7 @@ export function AcademicRoutine({
       return;
     }
 
-    const clock = periodClock(form.periodNumber);
+    const clock = periodClock(form.periodNumber, schedulePeriods);
 
     // 3-Group Electives batch create / batch update for Class 9/10
     if (usesGroup && routineType === 'group') {
@@ -1206,7 +1227,7 @@ export function AcademicRoutine({
     if (!routineId) return;
     const dayKey = (slot.day || WeekDay.SUNDAY) as keyof typeof DAY_LABEL;
     const dayLabel = DAY_LABEL[dayKey]?.[0] ?? String(slot.day || '');
-    const periodLabel = periodClock(slot.periodNumber || 1).labelBn;
+    const periodLabel = periodClock(slot.periodNumber || 1, schedulePeriods).labelBn;
     const subjectTitle = slot.isBreak
       ? slot.periodName || 'বিরতি / টিফিন'
       : resolveSubjectName(slot);
@@ -1224,7 +1245,7 @@ export function AcademicRoutine({
     if (ids.length === 0) return;
     const dayKey = (form.day || WeekDay.SUNDAY) as keyof typeof DAY_LABEL;
     const dayLabel = DAY_LABEL[dayKey]?.[0] ?? String(form.day || '');
-    const periodLabel = periodClock(form.periodNumber || 1).labelBn;
+    const periodLabel = periodClock(form.periodNumber || 1, schedulePeriods).labelBn;
     setDeleteTarget({
       ids,
       dayLabel,
@@ -1297,7 +1318,7 @@ export function AcademicRoutine({
       }
     }
 
-    const clock = periodClock(periodNumber);
+    const clock = periodClock(periodNumber, schedulePeriods);
     try {
       await updateRoutine({
         id: dragRoutineId,
@@ -1441,7 +1462,7 @@ export function AcademicRoutine({
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-1 tabular-nums">
-              {periodClock(slot.periodNumber).timeBn}
+              {periodClock(slot.periodNumber, schedulePeriods).timeBn}
             </p>
           </div>
         </td>
@@ -1979,7 +2000,7 @@ export function AcademicRoutine({
                 value={form.day}
                 onChange={(event) => setForm({ ...form, day: event.target.value as WeekDay })}
               >
-                {SCHOOL_DAYS.map((day) => (
+                {scheduleDays.map((day) => (
                   <option key={day} value={day}>
                     {DAY_LABEL[day][0]}
                   </option>
@@ -1992,7 +2013,7 @@ export function AcademicRoutine({
                 value={form.periodNumber}
                 onChange={(event) => setForm({ ...form, periodNumber: Number(event.target.value) })}
               >
-                {PERIOD_META.map((period) => (
+                {schedulePeriods.map((period) => (
                   <option key={period.period} value={period.period}>
                     {period.labelBn} · {period.timeBn}
                   </option>
@@ -2040,7 +2061,7 @@ export function AcademicRoutine({
 
                         return (
                           <option key={cs.id} value={cs.id}>
-                            {subName}{grpTag} {cs.isOptional ? `(${'ঐচ্ছিক'})` : ''}{scheduledPeriodOnDay ? ` — [এই দিনে ${periodClock(scheduledPeriodOnDay.periodNumber).labelBn}-এ যুক্ত]` : ''}
+                            {subName}{grpTag} {cs.isOptional ? `(${'ঐচ্ছিক'})` : ''}{scheduledPeriodOnDay ? ` — [এই দিনে ${periodClock(scheduledPeriodOnDay.periodNumber, schedulePeriods).labelBn}-এ যুক্ত]` : ''}
                           </option>
                         );
                       })}
@@ -2441,7 +2462,7 @@ export function AcademicRoutine({
               <th className="p-3 border-b border-r border-border text-left font-semibold w-28">
                 {'বার'}
               </th>
-              {PERIOD_META.slice(0, 3).map((period) => (
+              {periodsBeforeBreak.map((period) => (
                 <th key={period.period} className="p-3 border-b border-r border-border/50 text-left">
                   <div className="font-semibold text-foreground text-sm">{period.labelBn}</div>
                   <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
@@ -2449,13 +2470,15 @@ export function AcademicRoutine({
                   </div>
                 </th>
               ))}
+              {hasBreak && (
               <th className="p-2.5 border-b border-x border-border text-center bg-surface-muted/80 w-24">
                 <div className="text-sm font-semibold text-primary">{'টিফিন'}</div>
                 <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
-                  {'০১:০০–০২:০০'}
+                  {schoolSchedule.breakTimeBn}
                 </div>
               </th>
-              {PERIOD_META.slice(3).map((period) => (
+              )}
+              {periodsAfterBreak.map((period) => (
                 <th key={period.period} className="p-3 border-b border-r border-border/50 last:border-r-0 text-left">
                   <div className="font-semibold text-foreground text-sm">{period.labelBn}</div>
                   <div className="text-sm text-muted-foreground tabular-nums mt-0.5">
@@ -2466,7 +2489,7 @@ export function AcademicRoutine({
             </tr>
           </thead>
           <tbody className="divide-y divide-border">
-            {SCHOOL_DAYS.map((day, dayIndex) => (
+            {scheduleDays.map((day, dayIndex) => (
               <tr key={day} className={today === day ? 'bg-primary/[0.03]' : undefined}>
                 <td className="p-3 font-semibold border-r border-border bg-surface-muted/30 whitespace-nowrap align-top">
                   <div className="flex flex-col gap-1">
@@ -2478,22 +2501,22 @@ export function AcademicRoutine({
                     )}
                   </div>
                 </td>
-                {[1, 2, 3].map((p) =>
+                {periodsBeforeBreak.map(({ period: p }) =>
                   viewMode === 'section' ? renderSectionCell(day, p) : renderTeacherCell(day, p)
                 )}
-                {dayIndex === 0 && (
+                {hasBreak && dayIndex === 0 && (
                   <td
-                    rowSpan={SCHOOL_DAYS.length}
+                    rowSpan={scheduleDays.length}
                     className="p-2.5 border-x border-border bg-surface-muted/40 text-center align-middle"
                   >
                     <div className="flex flex-col items-center justify-center gap-1 text-sm font-semibold text-muted-foreground">
                       <Clock className="w-4 h-4 text-primary" />
                       <span>{'টিফিন'}</span>
-                      <span className="tabular-nums">{'১ ঘণ্টা'}</span>
+                      <span className="tabular-nums">{schoolSchedule.breakTimeBn}</span>
                     </div>
                   </td>
                 )}
-                {[4, 5].map((p) =>
+                {periodsAfterBreak.map(({ period: p }) =>
                   viewMode === 'section' ? renderSectionCell(day, p) : renderTeacherCell(day, p)
                 )}
               </tr>

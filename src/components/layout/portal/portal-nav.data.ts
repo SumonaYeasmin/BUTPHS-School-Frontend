@@ -112,6 +112,7 @@ export const ADMIN_NAV_GROUPS: NavGroup[] = [
           { to: '/admin/academic/rooms', labelBn: 'কক্ষ ব্যবস্থাপনা', labelEn: 'Rooms' },
           { to: '/admin/academic/class-subjects', labelBn: 'বিষয় ও পাঠ্যবই', labelEn: 'Subjects & books' },
           { to: '/admin/academic/teacher-assignments', labelBn: 'শিক্ষক বণ্টন', labelEn: 'Teacher allocation' },
+          { to: '/admin/academic/school-schedule', labelBn: 'পিরিয়ড ও কর্মদিবস', labelEn: 'Periods & working days' },
           { to: '/admin/academic/class-routines', labelBn: 'ক্লাস রুটিন', labelEn: 'Class timetable' },
           { to: '/admin/academic/documents', labelBn: 'সিলেবাস ও ক্যালেন্ডার', labelEn: 'Syllabus & calendar' },
         ],

@@ -12,10 +12,10 @@ import {
 import { toast } from 'sonner';
 import { useGetMyTeacherAssignmentsQuery } from '@/src/services/academic';
 import {
-  useGetExamsQuery,
+  useGetAllExamsQuery,
   useGetExamSubjectsQuery,
   useGetGradeSheetQuery,
-  useGetGradingScalesQuery,
+  useGetGradingScaleByIdQuery,
   useSaveBulkMarksMutation,
 } from '@/src/features/examinations/api/examinations.api';
 import {
@@ -79,11 +79,7 @@ export function TeacherMarksEntryPage() {
     data: examsRes,
     isLoading: loadingExams,
     isError: errorExams,
-  } = useGetExamsQuery({
-    limit: 100,
-    isDeleted: false,
-  });
-  const { data: scalesRes } = useGetGradingScalesQuery();
+  } = useGetAllExamsQuery({ isDeleted: false });
   const [saveBulkMarks, { isLoading: saving }] = useSaveBulkMarksMutation();
 
   const [selectedExamName, setSelectedExamName] = useState('');
@@ -235,19 +231,30 @@ export function TeacherMarksEntryPage() {
     }
   );
 
+  // The preview must use exactly the exam's own grading scale (the one the
+  // server grades with). No silent fallback to another scale: if it cannot be
+  // loaded the grade column shows '—' and a warning instead of a wrong grade.
+  const {
+    data: examScale,
+    isFetching: loadingExamScale,
+    isError: errorExamScale,
+  } = useGetGradingScaleByIdQuery(exam?.gradingScaleId ?? '', {
+    skip: !exam?.gradingScaleId,
+  });
+
   const scaleRanges = useMemo<GradeRange[]>(() => {
-    const scales = scalesRes?.items ?? [];
-    const matched = (scales.find((s) => s.id === exam?.gradingScaleId) ?? scales[0]) as
-      | { gradeRanges?: GradeRange[]; ranges?: GradeRange[] }
-      | undefined;
-    const rawRanges = matched?.gradeRanges ?? matched?.ranges ?? [];
+    if (!examScale || examScale.id !== exam?.gradingScaleId) return [];
+    const rawRanges = (examScale.gradeRanges ?? []).filter((r) => !r.isDeleted);
     return rawRanges.map((r) => ({
       ...r,
       minPercentage: Number(r.minPercentage),
       maxPercentage: Number(r.maxPercentage),
       gradePoint: Number(r.gradePoint),
     }));
-  }, [scalesRes?.items, exam?.gradingScaleId]);
+  }, [examScale, exam?.gradingScaleId]);
+  const hasGradeScale = scaleRanges.length > 0;
+  const showScaleWarning =
+    Boolean(exam) && !loadingExamScale && (!exam?.gradingScaleId || errorExamScale || !hasGradeScale);
 
   if (loadingAssignments || loadingExams) return <LoadingSkeleton />;
 
@@ -559,6 +566,14 @@ export function TeacherMarksEntryPage() {
             />
           ) : (
             <Card className="overflow-hidden">
+              {showScaleWarning && (
+                <div className="px-4 py-2.5 border-b border-warning/40 bg-warning/10 text-sm flex items-start gap-2">
+                  <ShieldAlert className="w-4 h-4 text-warning shrink-0 mt-0.5" />
+                  <span>
+                    {'এই পরীক্ষার গ্রেডিং স্কেল পাওয়া যায়নি, তাই গ্রেড প্রিভিউ দেখানো হচ্ছে না। নম্বর সংরক্ষণে সমস্যা নেই; চূড়ান্ত গ্রেড সার্ভার ফলাফল প্রসেসের সময় হিসাব করবে। অ্যাডমিনকে পরীক্ষার গ্রেডিং স্কেলটি যাচাই করতে বলুন।'}
+                  </span>
+                </div>
+              )}
               <div className="px-4 py-3 border-b border-border bg-surface-muted/50 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="font-semibold">
                   {(() => {
@@ -819,7 +834,7 @@ export function TeacherMarksEntryPage() {
                           </td>
                           <td
                             className={`px-3 py-2.5 text-center font-bold ${
-                              !hasEntered
+                              !hasEntered || (!hasGradeScale && !row.isAbsent)
                                 ? 'text-muted-foreground'
                                 : grade.isPassed
                                 ? 'text-success'
@@ -830,6 +845,8 @@ export function TeacherMarksEntryPage() {
                               ? '—'
                               : row.isAbsent
                               ? 'F'
+                              : !hasGradeScale
+                              ? '—'
                               : grade.letterGrade}
                           </td>
                         </tr>

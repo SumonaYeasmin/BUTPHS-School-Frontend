@@ -396,6 +396,54 @@ export const examinationsApi = baseApi.injectEndpoints({
           : [{ type: 'Exams', id: 'LIST' }],
     }),
 
+    /**
+     * Every exam matching the filters, fetched page by page (the server caps a
+     * page at 100), so long-running schools never lose older exams from lists.
+     */
+    getAllExams: builder.query<
+      { items: Exam[] },
+      {
+        academicYearId?: string;
+        classId?: string;
+        resultStatus?: string;
+        isDeleted?: boolean;
+      } | void
+    >({
+      async queryFn(params, _api, _extra, baseQuery) {
+        const PAGE_SIZE = 100;
+        const MAX_PAGES = 50;
+        const items: Exam[] = [];
+        for (let page = 1; page <= MAX_PAGES; page += 1) {
+          const res = await baseQuery({
+            url: '/examination/exams',
+            method: 'GET',
+            params: { ...(params || {}), page, limit: PAGE_SIZE },
+          });
+          if (res.error) return { error: res.error };
+          const body = res.data as {
+            data?: Exam[];
+            meta?: { totalPages?: number; hasNextPage?: boolean };
+          };
+          const pageItems = Array.isArray(body?.data) ? body.data : [];
+          items.push(...pageItems);
+          const hasNext =
+            body?.meta?.hasNextPage ??
+            (body?.meta?.totalPages !== undefined
+              ? page < body.meta.totalPages
+              : pageItems.length === PAGE_SIZE);
+          if (!hasNext) break;
+        }
+        return { data: { items } };
+      },
+      providesTags: (result) =>
+        result?.items
+          ? [
+              ...result.items.map(({ id }) => ({ type: 'Exams' as const, id })),
+              { type: 'Exams', id: 'LIST' },
+            ]
+          : [{ type: 'Exams', id: 'LIST' }],
+    }),
+
     getExamById: builder.query<Exam, string>({
       query: (id) => ({
         url: `/examination/exams/${id}`,
@@ -1158,6 +1206,7 @@ export const examinationsApi = baseApi.injectEndpoints({
 
 export const {
   useGetExamsQuery,
+  useGetAllExamsQuery,
   useGetExamByIdQuery,
   useUpdateExamMutation,
   useDeleteExamMutation,

@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import { ChevronLeft, ChevronDown, LogOut } from 'lucide-react';
 import { SchoolEmblem } from '@/src/components/shared/Feedback';
+import { usePortalSchoolIdentity } from '@/src/features/institution/hooks/useSchoolProfile';
 import { studentChildActive, type NavGroup } from './portal-nav.data';
 import { cn } from '@/src/lib/utils/cn';
 import type { AuthUser } from '@/src/store/slices/authSlice';
@@ -30,6 +31,8 @@ export function PortalSidebar({
   onToggleMenu,
   onLogout,
 }: PortalSidebarProps) {
+  // School name / EIIN / logo from the live institution profile.
+  const school = usePortalSchoolIdentity();
   return (
     <aside
       className={cn(
@@ -77,13 +80,13 @@ export function PortalSidebar({
           </button>
           {!sidebarCollapsed && (
             <Link href="/" className="min-w-0 flex items-center gap-2">
-              <SchoolEmblem size={28} />
+              <SchoolEmblem size={28} src={school.logo} />
               <div className="min-w-0 leading-tight">
                 <span className="text-sm font-bold text-white tracking-tight truncate block">
-                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+                  {school.name}
                 </span>
                 <span className="text-xs text-[#E8CF8E] truncate block">
-                  EIIN: 113585 · {portal.charAt(0).toUpperCase() + portal.slice(1)}
+                  EIIN: {school.eiin} · {portal.charAt(0).toUpperCase() + portal.slice(1)}
                 </span>
               </div>
             </Link>
