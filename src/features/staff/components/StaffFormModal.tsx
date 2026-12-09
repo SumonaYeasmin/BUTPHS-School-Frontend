@@ -14,6 +14,8 @@ import {
 import {
   staffCreateSchema,
   staffEditSchema,
+  joinStaffAddress,
+  splitStaffAddress,
   type StaffFormValues,
 } from '../schemas';
 import {
@@ -22,7 +24,6 @@ import {
   Input,
   Modal,
   Select,
-  Textarea,
 } from '@/src/components/ui/primitives';
 import {
   BloodGroup,
@@ -63,9 +64,6 @@ const fieldInputClass =
   'rounded-xl text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
 const fieldSelectClass =
   'rounded-xl text-sm border-border/90 hover:border-primary/40';
-const fieldTextareaClass =
-  'rounded-xl min-h-[78px] text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
-
 /** Must match the backend staff ID prefixes (staff-id.helper.ts). */
 const STAFF_ID_PREFIX: Record<StaffType, string> = {
   [StaffType.TEACHER]: 'T',
@@ -141,6 +139,8 @@ function buildDefaultValues(
   defaultStatus: StaffStatus = StaffStatus.ACTIVE
 ): StaffFormValues {
   if (member) {
+    const presentAddress = splitStaffAddress(member.presentAddress);
+    const permanentAddress = splitStaffAddress(member.permanentAddress);
     return {
       name: member.name,
       designation: member.designation,
@@ -165,8 +165,14 @@ function buildDefaultValues(
       fatherName: member.fatherName ?? '',
       motherName: member.motherName ?? '',
       emergencyContact: member.emergencyContact ?? '',
-      presentAddress: member.presentAddress ?? '',
-      permanentAddress: member.permanentAddress ?? '',
+      presentVillage: presentAddress.village,
+      presentPostOffice: presentAddress.postOffice,
+      presentUpazila: presentAddress.upazila,
+      presentDistrict: presentAddress.district,
+      permanentVillage: permanentAddress.village,
+      permanentPostOffice: permanentAddress.postOffice,
+      permanentUpazila: permanentAddress.upazila,
+      permanentDistrict: permanentAddress.district,
     };
   }
 
@@ -194,8 +200,14 @@ function buildDefaultValues(
     fatherName: '',
     motherName: '',
     emergencyContact: '',
-    presentAddress: '',
-    permanentAddress: '',
+    presentVillage: '',
+    presentPostOffice: '',
+    presentUpazila: '',
+    presentDistrict: '',
+    permanentVillage: '',
+    permanentPostOffice: '',
+    permanentUpazila: '',
+    permanentDistrict: '',
   };
 }
 
@@ -454,8 +466,24 @@ export function StaffFormModal({
       ['fatherName', values.fatherName.trim()],
       ['motherName', values.motherName.trim()],
       ['emergencyContact', values.emergencyContact.trim()],
-      ['presentAddress', values.presentAddress.trim()],
-      ['permanentAddress', values.permanentAddress.trim()],
+      [
+        'presentAddress',
+        joinStaffAddress({
+          village: values.presentVillage,
+          postOffice: values.presentPostOffice,
+          upazila: values.presentUpazila,
+          district: values.presentDistrict,
+        }),
+      ],
+      [
+        'permanentAddress',
+        joinStaffAddress({
+          village: values.permanentVillage,
+          postOffice: values.permanentPostOffice,
+          upazila: values.permanentUpazila,
+          district: values.permanentDistrict,
+        }),
+      ],
     ];
 
     for (const [field, val] of optionalFields) {
@@ -515,8 +543,6 @@ export function StaffFormModal({
     }
   };
 
-  const reqMark = !isEdit;
-
   const modalTitle = member
     ? 'স্টাফ প্রোফাইল সম্পাদনা'
     : isFormerContext
@@ -537,7 +563,7 @@ export function StaffFormModal({
         {/* Top Profile Photo Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-surface-muted/30 p-3.5 sm:p-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-16 h-20 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-24 aspect-[7/9] rounded-none border-2 border-white bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-border">
               {photoPreviewUrl ? (
                 <img
                   src={photoPreviewUrl}
@@ -553,7 +579,7 @@ export function StaffFormModal({
                 {'প্রোফাইল ছবি (ঐচ্ছিক)'}
               </p>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                {'JPG, PNG বা WebP ফরম্যাটে সর্বোচ্চ ৫ মেগাবাইট'}
+                {'পাসপোর্ট সাইজের পেশাদার ছবি (৩৫ × ৪৫ মিমি অনুপাত); JPG, PNG বা WebP, সর্বোচ্চ ৫ মেগাবাইট'}
               </p>
             </div>
           </div>
@@ -608,6 +634,7 @@ export function StaffFormModal({
               error={errors.name?.message}
             >
               <Input
+                placeholder={'স্টাফের পূর্ণ নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.name)}
                 {...register('name')}
@@ -632,7 +659,7 @@ export function StaffFormModal({
 
             <StaffField
               label={'ধরন'}
-              required={!isTypeLocked}
+              required
               error={errors.staffType?.message}
               hint={
                 isStaffTypeChanged
@@ -863,7 +890,7 @@ export function StaffFormModal({
 
             <StaffField
               label={'নিয়োগের ধরন'}
-              required={reqMark}
+              required
               error={errors.employmentType?.message}
             >
               <Controller
@@ -912,6 +939,7 @@ export function StaffFormModal({
                 error={errors.mpoIndexNo?.message}
               >
                 <Input
+                  placeholder={'এমপিও ইনডেক্স নম্বর লিখুন'}
                   className={fieldInputClass}
                   aria-invalid={Boolean(errors.mpoIndexNo)}
                   {...register('mpoIndexNo')}
@@ -921,7 +949,7 @@ export function StaffFormModal({
 
             <StaffField
               label={'শিক্ষাগত যোগ্যতা'}
-              required={reqMark}
+              required
               error={errors.qualification?.message}
             >
               <Input
@@ -933,8 +961,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'যোগদানের তারিখ'}
-              required={reqMark}
+              label={'যোগদানের তারিখ (ঐচ্ছিক)'}
               error={errors.joiningDate?.message}
             >
               <Input
@@ -946,8 +973,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'অবস্থা (Status)'}
-              required={reqMark}
+              label={'অবস্থা (Status) (ঐচ্ছিক)'}
               error={errors.status?.message}
             >
               <Controller
@@ -1009,8 +1035,7 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <StaffField
-              label={'জাতীয় পরিচয়পত্র (NID)'}
-              required={reqMark}
+              label={'জাতীয় পরিচয়পত্র (NID) (ঐচ্ছিক)'}
               error={errors.nid?.message}
             >
               <Input
@@ -1028,8 +1053,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'জন্ম তারিখ'}
-              required={reqMark}
+              label={'জন্ম তারিখ (ঐচ্ছিক)'}
               error={errors.dateOfBirth?.message}
             >
               <Input
@@ -1043,8 +1067,7 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <StaffField
-              label={'লিঙ্গ'}
-              required={reqMark}
+              label={'লিঙ্গ (ঐচ্ছিক)'}
               error={errors.gender?.message}
             >
               <Controller
@@ -1066,8 +1089,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'ধর্ম'}
-              required={reqMark}
+              label={'ধর্ম (ঐচ্ছিক)'}
               error={errors.religion?.message}
             >
               <Controller
@@ -1119,11 +1141,11 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <StaffField
-              label={'পিতার নাম'}
-              required={reqMark}
+              label={'পিতার নাম (ঐচ্ছিক)'}
               error={errors.fatherName?.message}
             >
               <Input
+                placeholder={'পিতার নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.fatherName)}
                 {...register('fatherName')}
@@ -1131,11 +1153,11 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'মাতার নাম'}
-              required={reqMark}
+              label={'মাতার নাম (ঐচ্ছিক)'}
               error={errors.motherName?.message}
             >
               <Input
+                placeholder={'মাতার নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.motherName)}
                 {...register('motherName')}
@@ -1154,7 +1176,7 @@ export function StaffFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <StaffField
               label={'মোবাইল নম্বর'}
-              required={reqMark}
+              required
               error={errors.phone?.message}
             >
               <Input
@@ -1206,31 +1228,77 @@ export function StaffFormModal({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <StaffField
-              label={'বর্তমান ঠিকানা'}
-              required={reqMark}
-              error={errors.presentAddress?.message}
-            >
-              <Textarea
-                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
-                className={fieldTextareaClass}
-                aria-invalid={Boolean(errors.presentAddress)}
-                {...register('presentAddress')}
-              />
-            </StaffField>
+            <div className="rounded-xl border border-border/80 bg-surface/50 p-3 space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">
+                {'বর্তমান ঠিকানা (ঐচ্ছিক)'}
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <StaffField label={'গ্রাম / রাস্তা'}>
+                  <Input
+                    placeholder={'গ্রাম বা রাস্তার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentVillage')}
+                  />
+                </StaffField>
+                <StaffField label={'ডাকঘর'}>
+                  <Input
+                    placeholder={'ডাকঘরের নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentPostOffice')}
+                  />
+                </StaffField>
+                <StaffField label={'উপজেলা'}>
+                  <Input
+                    placeholder={'উপজেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentUpazila')}
+                  />
+                </StaffField>
+                <StaffField label={'জেলা'}>
+                  <Input
+                    placeholder={'জেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentDistrict')}
+                  />
+                </StaffField>
+              </div>
+            </div>
 
-            <StaffField
-              label={'স্থায়ী ঠিকানা'}
-              required={reqMark}
-              error={errors.permanentAddress?.message}
-            >
-              <Textarea
-                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
-                className={fieldTextareaClass}
-                aria-invalid={Boolean(errors.permanentAddress)}
-                {...register('permanentAddress')}
-              />
-            </StaffField>
+            <div className="rounded-xl border border-border/80 bg-surface/50 p-3 space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">
+                {'স্থায়ী ঠিকানা (ঐচ্ছিক)'}
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <StaffField label={'গ্রাম / রাস্তা'}>
+                  <Input
+                    placeholder={'গ্রাম বা রাস্তার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentVillage')}
+                  />
+                </StaffField>
+                <StaffField label={'ডাকঘর'}>
+                  <Input
+                    placeholder={'ডাকঘরের নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentPostOffice')}
+                  />
+                </StaffField>
+                <StaffField label={'উপজেলা'}>
+                  <Input
+                    placeholder={'উপজেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentUpazila')}
+                  />
+                </StaffField>
+                <StaffField label={'জেলা'}>
+                  <Input
+                    placeholder={'জেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentDistrict')}
+                  />
+                </StaffField>
+              </div>
+            </div>
           </div>
         </section>
 

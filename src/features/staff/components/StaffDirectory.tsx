@@ -644,16 +644,28 @@ export function StaffDirectory({
                         ) : (
                           !(member as any).userId &&
                           member.status === StaffStatus.ACTIVE &&
-                          (member.email || member.phone) && (
+                          (
                             <Button
                               type="button"
                               size="sm"
                               variant="outline"
-                              disabled={creatingPortal}
+                              disabled={
+                                creatingPortal || !(member.email || member.phone)
+                              }
                               onClick={() => handleGrantPortalAccess(member)}
-                              title={'পোর্টাল অ্যাক্সেস দিন'}
+                              title={
+                                member.email || member.phone
+                                  ? 'পোর্টাল অ্যাক্সেস দিন'
+                                  : 'পোর্টাল অ্যাকাউন্ট তৈরির আগে মোবাইল নম্বর বা ইমেইল যোগ করুন'
+                              }
                             >
-                              <KeyRound className="w-4 h-4 text-emerald-600" />
+                              <KeyRound
+                                className={`w-4 h-4 ${
+                                  member.email || member.phone
+                                    ? 'text-emerald-600'
+                                    : 'text-muted-foreground'
+                                }`}
+                              />
                             </Button>
                           )
                         )}

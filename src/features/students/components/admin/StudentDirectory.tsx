@@ -33,6 +33,7 @@ import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import { useGetAcademicGroupsQuery } from '@/src/services/academic/group.api';
 import { studentInitials } from './studentShared';
+import { StudentEditModal } from './StudentEditModal';
 
 export function StudentDirectory({
   db,
@@ -53,6 +54,7 @@ export function StudentDirectory({
     name: string;
     studentId: string;
   } | null>(null);
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [deleteStudent, { isLoading: deleting }] = useDeleteStudentMutation();
 
   const confirmDelete = async () => {
@@ -133,6 +135,9 @@ export function StudentDirectory({
             nameEn: string;
             gender: Gender;
             status: StudentStatus;
+            photo?: string | null;
+            boardRegistrationNo?: string | null;
+            boardRoll?: string | null;
             enrollments?: Array<{
               id: string;
               classId: string;
@@ -194,6 +199,9 @@ export function StudentDirectory({
             guardianPhone,
             attendanceRate: null as number | null,
             attendanceDays: 0,
+            photo: student.photo ?? null,
+            boardRegistrationNo: student.boardRegistrationNo ?? null,
+            boardRoll: student.boardRoll ?? null,
             status: student.status,
           };
         })
@@ -246,6 +254,11 @@ export function StudentDirectory({
           guardianPhone,
           attendanceRate,
           attendanceDays: att?.total ?? 0,
+          photo: (student as { photo?: string | null }).photo ?? null,
+          boardRegistrationNo:
+            (student as { boardRegistrationNo?: string | null }).boardRegistrationNo ?? null,
+          boardRoll:
+            (student as { boardRoll?: string | null }).boardRoll ?? null,
           status: student.status,
         };
       })
@@ -668,13 +681,21 @@ export function StudentDirectory({
               <div className="flex items-center gap-3 min-w-[200px]">
                 <div
                   className={cn(
-                    'w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm shrink-0 border border-border',
+                    'w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm shrink-0 border border-border overflow-hidden',
                     row.original.gender === Gender.FEMALE
                       ? 'bg-secondary/10 text-secondary'
                       : 'bg-primary/10 text-primary'
                   )}
                 >
-                  {studentInitials(row.original.nameEn)}
+                  {row.original.photo ? (
+                    <img
+                      src={row.original.photo}
+                      alt={row.original.nameBn}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    studentInitials(row.original.nameEn)
+                  )}
                 </div>
                 <div className="min-w-0">
                   <Link
@@ -704,6 +725,35 @@ export function StudentDirectory({
                 )}
               </div>
             ),
+          },
+          {
+            accessorKey: 'boardRegistrationNo',
+            header: 'রেজিস্ট্রেশন ও বোর্ড রোল',
+            cell: ({ row }) => {
+              const regNo = row.original.boardRegistrationNo;
+              const boardRoll = row.original.boardRoll;
+              if (!regNo && !boardRoll) {
+                return <span className="text-sm text-muted-foreground">—</span>;
+              }
+              return (
+                <div className="whitespace-nowrap space-y-0.5 tabular-nums">
+                  <div className="text-base font-mono font-medium text-foreground leading-snug">
+                    {regNo ? (
+                      regNo
+                    ) : (
+                      <span className="text-muted-foreground font-sans">—</span>
+                    )}
+                  </div>
+                  <div className="text-sm font-mono font-medium text-foreground">
+                    {boardRoll ? (
+                      boardRoll
+                    ) : (
+                      <span className="text-muted-foreground font-sans">—</span>
+                    )}
+                  </div>
+                </div>
+              );
+            },
           },
           {
             accessorKey: 'attendanceRate',
@@ -789,14 +839,15 @@ export function StudentDirectory({
                   <Eye className="w-3.5 h-3.5" />
                   <span>{'প্রোফাইল'}</span>
                 </Link>
-                <Link
-                  href={`/admin/students/${row.original.id}/edit`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setEditingStudentId(row.original.id)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                   aria-label={'সম্পাদনা'}
                   title={'সম্পাদনা'}
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                </Link>
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -830,6 +881,13 @@ export function StudentDirectory({
                   {row.studentId} · {row.classLabel} ({row.sectionLabel}) · {'রোল'}{' '}
                   {formatNumber(row.roll, 'bn')}
                 </p>
+                {(row.boardRegistrationNo || row.boardRoll) && (
+                  <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
+                    {row.boardRegistrationNo ? `রেজি: ${row.boardRegistrationNo}` : 'রেজি: —'}
+                    {' · '}
+                    {row.boardRoll ? `বোর্ড রোল: ${row.boardRoll}` : 'বোর্ড রোল: —'}
+                  </p>
+                )}
               </div>
               <StatusBadge enumName="StudentStatus" value={row.status} />
             </div>
@@ -853,13 +911,14 @@ export function StudentDirectory({
                   <Eye className="w-3.5 h-3.5" />
                   <span>{'প্রোফাইল'}</span>
                 </Link>
-                <Link
-                  href={`/admin/students/${row.id}/edit`}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted"
+                <button
+                  type="button"
+                  onClick={() => setEditingStudentId(row.id)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted cursor-pointer"
                   aria-label={'সম্পাদনা'}
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                </Link>
+                </button>
                 <button
                   type="button"
                   onClick={() =>
@@ -919,6 +978,17 @@ export function StudentDirectory({
           </div>
         </div>
       </Modal>
+
+      <StudentEditModal
+        open={Boolean(editingStudentId)}
+        onClose={() => setEditingStudentId(null)}
+        onSaved={async () => {
+          await refetchStudents();
+        }}
+        studentId={editingStudentId}
+        yearId={yearId}
+        db={db}
+      />
     </div>
   );
 }

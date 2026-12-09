@@ -65,6 +65,7 @@ export interface Section {
   id: string;
   classId: string;
   name: string;
+  sortOrder?: number;
   isActive: boolean;
   createdAt: string;
   updatedAt: string;

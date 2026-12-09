@@ -1,16 +1,18 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Pencil, Plus } from 'lucide-react';
+import { GripVertical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import {
   useCreateSectionMutation,
+  useDeleteSectionMutation,
   useGetAcademicGroupsQuery,
   useGetClassTeachersQuery,
   useGetSchoolClassesQuery,
   useGetSectionsQuery,
+  useReorderSectionsMutation,
   useUpdateSectionMutation,
 } from '@/src/services/academic';
 import { useAppSelector } from '@/src/store/hooks';
@@ -53,10 +55,25 @@ export function ClassesPanel() {
 
   const [createSection, { isLoading: creatingSection }] = useCreateSectionMutation();
   const [updateSection, { isLoading: updatingSection }] = useUpdateSectionMutation();
+  const [deleteSection, { isLoading: deletingSection }] = useDeleteSectionMutation();
+  const [reorderSections] = useReorderSectionsMutation();
 
   const [sectionModalOpen, setSectionModalOpen] = useState(false);
   const [editingSection, setEditingSection] = useState<Section | null>(null);
   const [targetClass, setTargetClass] = useState<SchoolClass | null>(null);
+  const [deletingSectionTarget, setDeletingSectionTarget] = useState<{
+    schoolClass: SchoolClass;
+    section: Section;
+  } | null>(null);
+
+  const [dragState, setDragState] = useState<{
+    classId: string;
+    sectionId: string;
+  } | null>(null);
+  const [dragOverSectionId, setDragOverSectionId] = useState<string | null>(null);
+  const [optimisticOrderByClass, setOptimisticOrderByClass] = useState<
+    Record<string, string[]>
+  >({});
 
   const {
     register,
@@ -88,7 +105,7 @@ export function ClassesPanel() {
     setEditingSection(section);
     setTargetClass(schoolClass);
     reset({
-      classId: section.classId,
+      classId: section.classId || schoolClass.id,
       name: section.name,
       isActive: section.isActive,
     });
@@ -131,6 +148,64 @@ export function ClassesPanel() {
     }
   };
 
+  const confirmDeleteSection = async () => {
+    if (!deletingSectionTarget) return;
+    try {
+      await deleteSection(deletingSectionTarget.section.id).unwrap();
+      toast.success('শাখা সফলভাবে মুছে ফেলা হয়েছে।');
+      setDeletingSectionTarget(null);
+    } catch (err) {
+      toast.error(errorMessage(err, 'শাখাটি মুছে ফেলা যায়নি।'));
+    }
+  };
+
+  const handleDropSection = async (
+    schoolClass: SchoolClass,
+    orderedSections: Section[],
+    targetSectionId: string,
+  ) => {
+    if (!dragState || dragState.classId !== schoolClass.id) {
+      setDragState(null);
+      setDragOverSectionId(null);
+      return;
+    }
+
+    const fromIndex = orderedSections.findIndex((s) => s.id === dragState.sectionId);
+    const toIndex = orderedSections.findIndex((s) => s.id === targetSectionId);
+
+    setDragState(null);
+    setDragOverSectionId(null);
+
+    if (fromIndex === -1 || toIndex === -1 || fromIndex === toIndex) {
+      return;
+    }
+
+    const nextList = [...orderedSections];
+    const [moved] = nextList.splice(fromIndex, 1);
+    nextList.splice(toIndex, 0, moved);
+    const nextIds = nextList.map((s) => s.id);
+
+    setOptimisticOrderByClass((prev) => ({
+      ...prev,
+      [schoolClass.id]: nextIds,
+    }));
+
+    try {
+      await reorderSections({
+        classId: schoolClass.id,
+        sectionIds: nextIds,
+      }).unwrap();
+      toast.success('শাখার ক্রম সংরক্ষণ হয়েছে।');
+    } catch (err) {
+      setOptimisticOrderByClass((prev) => {
+        const copy = { ...prev };
+        delete copy[schoolClass.id];
+        return copy;
+      });
+      toast.error(errorMessage(err, 'শাখার ক্রম সংরক্ষণ করা যায়নি।'));
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -140,10 +215,28 @@ export function ClassesPanel() {
           </div>
         ) : (
           classList.map((schoolClass) => {
-            const sections =
+            const rawSections =
               schoolClass.sections && schoolClass.sections.length > 0
                 ? schoolClass.sections
                 : (realSections ?? []).filter((section) => section.classId === schoolClass.id);
+
+            const sortedSections = [...rawSections].sort((a, b) => {
+              const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+              if (orderDiff !== 0) return orderDiff;
+              return a.name.localeCompare(b.name, 'bn');
+            });
+
+            const optimisticIds = optimisticOrderByClass[schoolClass.id];
+            const sections = optimisticIds
+              ? [...sortedSections].sort((a, b) => {
+                  const idxA = optimisticIds.indexOf(a.id);
+                  const idxB = optimisticIds.indexOf(b.id);
+                  if (idxA === -1 && idxB === -1) return 0;
+                  if (idxA === -1) return 1;
+                  if (idxB === -1) return -1;
+                  return idxA - idxB;
+                })
+              : sortedSections;
 
             const displayName = schoolClass.nameBn || schoolClass.name;
             const secondaryName =
@@ -222,13 +315,62 @@ export function ClassesPanel() {
                           (ct) => ct.sectionId === section.id,
                         );
                         const teacherName = realCt?.staff?.name ?? '—';
+                        const isDragging =
+                          dragState?.classId === schoolClass.id &&
+                          dragState.sectionId === section.id;
+                        const isDragOver =
+                          dragState?.classId === schoolClass.id &&
+                          dragOverSectionId === section.id &&
+                          dragState.sectionId !== section.id;
 
                         return (
                           <div
                             key={section.id}
-                            className="flex justify-between items-center gap-2 p-2.5 bg-surface-muted/50 rounded-lg text-base"
+                            draggable
+                            onDragStart={(e) => {
+                              setDragState({
+                                classId: schoolClass.id,
+                                sectionId: section.id,
+                              });
+                              e.dataTransfer.effectAllowed = 'move';
+                              e.dataTransfer.setData('text/plain', section.id);
+                            }}
+                            onDragOver={(e) => {
+                              if (dragState?.classId !== schoolClass.id) return;
+                              e.preventDefault();
+                              e.dataTransfer.dropEffect = 'move';
+                              if (dragOverSectionId !== section.id) {
+                                setDragOverSectionId(section.id);
+                              }
+                            }}
+                            onDragLeave={() => {
+                              if (dragOverSectionId === section.id) {
+                                setDragOverSectionId(null);
+                              }
+                            }}
+                            onDrop={(e) => {
+                              e.preventDefault();
+                              void handleDropSection(schoolClass, sections, section.id);
+                            }}
+                            onDragEnd={() => {
+                              setDragState(null);
+                              setDragOverSectionId(null);
+                            }}
+                            className={`flex justify-between items-center gap-2 p-2.5 bg-surface-muted/50 rounded-lg text-base transition-all ${
+                              isDragging ? 'opacity-50 ring-1 ring-primary/40' : ''
+                            } ${
+                              isDragOver
+                                ? 'ring-2 ring-primary bg-primary/5'
+                                : ''
+                            }`}
                           >
                             <div className="flex items-center gap-2 min-w-0">
+                              <span
+                                className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground shrink-0"
+                                title={'টেনে ক্রম পরিবর্তন করুন'}
+                              >
+                                <GripVertical className="w-4 h-4" />
+                              </span>
                               <span className="font-medium text-foreground">
                                 {'শাখা'} {section.name}
                               </span>
@@ -238,8 +380,8 @@ export function ClassesPanel() {
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center gap-2">
-                              <span className="text-sm text-muted-foreground truncate max-w-[160px]">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm text-muted-foreground truncate max-w-[160px] mr-1">
                                 {teacherName}
                               </span>
                               <button
@@ -249,6 +391,16 @@ export function ClassesPanel() {
                                 title={'সম্পাদনা'}
                               >
                                 <Pencil className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setDeletingSectionTarget({ schoolClass, section })
+                                }
+                                className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors"
+                                title={'মুছে ফেলুন'}
+                              >
+                                <Trash2 className="w-4 h-4" />
                               </button>
                             </div>
                           </div>
@@ -313,6 +465,42 @@ export function ClassesPanel() {
             </Button>
           </div>
         </form>
+      </Modal>
+      <Modal
+        open={Boolean(deletingSectionTarget)}
+        onClose={() => !deletingSection && setDeletingSectionTarget(null)}
+        title={'শাখা মুছে ফেলুন'}
+        description={'এই কাজটি সম্পন্ন হলে শাখাটি স্থায়ীভাবে মুছে যাবে।'}
+        size="sm"
+      >
+        <div className="space-y-4">
+          <p className="text-base text-foreground">
+            {deletingSectionTarget
+              ? `আপনি কি নিশ্চিত যে "${
+                  deletingSectionTarget.schoolClass.nameBn ||
+                  deletingSectionTarget.schoolClass.name
+                }"-এর "শাখা ${deletingSectionTarget.section.name}" মুছে ফেলতে চান?`
+              : ''}
+          </p>
+          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deletingSection}
+              onClick={() => setDeletingSectionTarget(null)}
+            >
+              {'বাতিল'}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deletingSection}
+              onClick={confirmDeleteSection}
+            >
+              {deletingSection ? 'মুছে ফেলা হচ্ছে...' : 'মুছে ফেলুন'}
+            </Button>
+          </div>
+        </div>
       </Modal>
     </div>
   );
