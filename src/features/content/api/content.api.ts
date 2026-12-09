@@ -516,9 +516,15 @@ export const contentApi = baseApi.injectEndpoints({
         ];
 
         const results = await Promise.all(requests.map((req) => baseQuery(req)));
-        const firstErr = results.find((r) => r.error)?.error;
-        if (firstErr) {
-          return { error: firstErr as FetchBaseQueryError & ApiError };
+        const firstErrorIndex = results.findIndex((result) => result.error);
+        if (firstErrorIndex >= 0) {
+          const firstErr = results[firstErrorIndex].error;
+          return {
+            error: {
+              ...firstErr,
+              message: `CMS তথ্য লোড হয়নি: ${requests[firstErrorIndex].url}`,
+            } as FetchBaseQueryError & ApiError,
+          };
         }
 
         const galleryPayload = unwrapResponse<{ galleries: Gallery[]; media: GalleryMedia[] }>(

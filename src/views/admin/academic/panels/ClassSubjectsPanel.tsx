@@ -419,6 +419,13 @@ export function ClassSubjectsPanel({
     }
   };
 
+  const handleClassChange = (classId: string) => {
+    setSelectedClassId(classId);
+    setGroupFilter('all');
+    setValue('classId', classId);
+    setValue('groupId', '');
+  };
+
   return (
     <div className="space-y-5">
       {/* 1. Guidance & Action Buttons (no duplicate title) */}
@@ -453,34 +460,47 @@ export function ClassSubjectsPanel({
 
       {/* 2. Responsive Class Selector & Filter Bar */}
       <Card className="p-4 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-muted-foreground mr-1">
-              {'শ্রেণি'}:
-            </span>
-            {classList.map((cls) => {
-              const isSelected = cls.id === selectedClassId;
-              const clsName = cls.nameBn || cls.name;
-              return (
-                <button
-                  key={cls.id}
-                  type="button"
-                  onClick={() => {
-                    setSelectedClassId(cls.id);
-                    setGroupFilter('all');
-                    setValue('classId', cls.id);
-                    setValue('groupId', '');
-                  }}
-                  className={`px-3.5 py-1.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
-                    isSelected
-                      ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                      : 'bg-surface-muted hover:bg-surface text-foreground border border-border'
-                  }`}
-                >
-                  {clsName}
-                </button>
-              );
-            })}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <div className="space-y-1.5 sm:hidden">
+              <label htmlFor="curriculum-class-select" className="text-sm font-semibold text-muted-foreground">
+                {'শ্রেণি নির্বাচন'}
+              </label>
+              <Select
+                id="curriculum-class-select"
+                aria-label={'শ্রেণি নির্বাচন'}
+                value={selectedClassId}
+                onChange={(event) => handleClassChange(event.target.value)}
+                options={classList.map((cls) => ({
+                  value: cls.id,
+                  label: cls.nameBn || cls.name,
+                }))}
+              />
+            </div>
+
+            <div className="hidden sm:flex flex-wrap items-center gap-2">
+              <span className="text-sm font-semibold text-muted-foreground mr-1">
+                {'শ্রেণি'}:
+              </span>
+              {classList.map((cls) => {
+                const isSelected = cls.id === selectedClassId;
+                const clsName = cls.nameBn || cls.name;
+                return (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    onClick={() => handleClassChange(cls.id)}
+                    className={`px-3.5 py-1.5 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
+                        : 'bg-surface-muted hover:bg-surface text-foreground border border-border'
+                    }`}
+                  >
+                    {clsName}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <Button

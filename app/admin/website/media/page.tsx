@@ -6,6 +6,6 @@ import {
 
 export default function Page() {
   return (
-    <AdminWebsiteMediaPage defaultTab="gallery" />
+    <AdminWebsiteMediaPage defaultTab="admission" />
   );
 }

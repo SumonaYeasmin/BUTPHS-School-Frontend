@@ -53,7 +53,7 @@ export function AboutFacilitiesPage() {
       </nav>
 
       <PageHeader
-        title={'অবকাঠামো ও ক্যাম্পাস সুবিধা'}
+        title={'ক্যাম্পাস সুবিধা'}
         description={'কনফিগারকৃত বিজ্ঞানাগার, কম্পিউটার ল্যাব, গ্রন্থাগার, মাল্টিমিডিয়া শ্রেণিকক্ষ ও খেলার মাঠ।'}
       />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -76,7 +76,7 @@ export const PUBLIC_NAV: NavGroup[] = [
         icon: History,
       },
       {
-        labelBn: 'অবকাঠামো ও সুবিধা',
+        labelBn: 'সুযোগ সুবিধা',
         labelEn: 'Facilities',
         descBn: 'বিজ্ঞানাগার, কম্পিউটার ল্যাব ও মাঠ',
         descEn: 'Science labs, ICT & campus facilities',

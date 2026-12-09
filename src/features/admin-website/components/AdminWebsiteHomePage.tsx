@@ -50,6 +50,7 @@ import {
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
+import { AdminCmsLoadError } from './AdminCmsLoadError';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import {
   Button,
@@ -141,7 +142,7 @@ export function AdminWebsiteHomePage({
 }: {
   defaultTab?: 'branding' | 'banners' | 'quick-links' | 'contact' | 'stars';
 }) {
-  const { data: db, isLoading } = useGetAdminCmsBundleQuery();
+  const { data: db, isLoading, isError, error, refetch } = useGetAdminCmsBundleQuery();
   const [updateProfile, { isLoading: savingProfile }] = useUpdateCmsProfileMutation();
   const [updateContact, { isLoading: savingContact }] = useUpdateContactInfoMutation();
   const [uploadCmsMedia, { isLoading: uploadingMedia }] = useUploadCmsMediaMutation();
@@ -234,7 +235,14 @@ export function AdminWebsiteHomePage({
     }
   }, [db]);
 
-  if (isLoading || !db) return <LoadingSkeleton />;
+  if (isLoading && !db) return <LoadingSkeleton />;
+  if (!db) {
+    return isError ? (
+      <AdminCmsLoadError error={error} onRetry={refetch} />
+    ) : (
+      <LoadingSkeleton />
+    );
+  }
 
   const sortedBanners = [...db.banners].sort((a, b) => a.sortOrder - b.sortOrder);
   const sortedLinks = [...db.quickLinks].sort((a, b) => a.sortOrder - b.sortOrder);
@@ -444,138 +452,148 @@ export function AdminWebsiteHomePage({
       />
 
       {tab === 'branding' && (
-        <Card className="p-6">
-          <form onSubmit={handleSaveProfile} className="space-y-5">
-            <div className="flex items-center gap-4 pb-4 border-b border-border">
-              <SchoolEmblem size={64} />
-              <div>
+        <Card className="overflow-hidden">
+          <form onSubmit={handleSaveProfile} className="space-y-4 p-4 sm:p-5">
+            <div className="flex items-center gap-3 rounded-xl border border-border bg-gradient-to-r from-primary/5 to-transparent p-3 sm:p-4">
+              <SchoolEmblem size={48} />
+              <div className="min-w-0">
                 <p className="font-bold text-base text-foreground">{db.schoolProfile?.name ?? profileForm.name}</p>
-                <p className="text-sm text-muted-foreground">
+                <p className="mt-0.5 text-xs sm:text-sm text-muted-foreground">
                   {'অফিশিয়াল BUTPHS পরিচিতি ও প্রিন্টযোগ্য ডকুমেন্ট ব্র্যান্ডিং — পরিচিতি (/about), ইতিহাস ও প্রিন্টযোগ্য ডকুমেন্টে প্রদর্শিত হয়।'}
                 </p>
               </div>
             </div>
-            <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-foreground flex items-start gap-2.5">
-              <Lock className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-              <p>
+            <div className="flex items-start gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-3 py-2 text-xs sm:text-sm text-foreground">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+              <p className="leading-relaxed">
                 {'বিদ্যালয়ের মূল নাম, ইংরেজি নাম, EIIN, বিদ্যালয় কোড, প্রতিষ্ঠার সাল ও অফিশিয়াল মনোগ্রাম স্থায়ী (Fixed/Locked) — রুটিন CMS থেকে এগুলো পরিবর্তন করা যায় না।'}
               </p>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <FormField label={'বিদ্যালয়ের নাম (স্থায়ী)'}>
-                <Input value={profileForm.name} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
-              </FormField>
-              <FormField label={'ইংরেজি নাম (স্থায়ী)'}>
-                <Input value={profileForm.nameEn} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
-              </FormField>
-              <FormField label={'স্থাপিত সন (স্থায়ী)'}>
-                <Input value={profileForm.establishedYear} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
-              </FormField>
-              <FormField label={'EIIN ও কোড (স্থায়ী)'}>
-                <Input
-                  value={`${profileForm.eiin || '—'} · কোড: ${profileForm.schoolCode || '—'}`}
-                  readOnly
-                  disabled
-                  className="bg-surface-muted/60 opacity-80 cursor-not-allowed"
-                />
-              </FormField>
-              <div className="sm:col-span-2">
+            <section className="rounded-xl border border-border p-3 sm:p-4">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-foreground">{'স্থায়ী প্রতিষ্ঠানের তথ্য'}</h2>
+                <span className="rounded-full bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">{'পরিবর্তনযোগ্য নয়'}</span>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                <FormField label={'বিদ্যালয়ের নাম (স্থায়ী)'}>
+                  <Input value={profileForm.name} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
+                </FormField>
+                <FormField label={'ইংরেজি নাম (স্থায়ী)'}>
+                  <Input value={profileForm.nameEn} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
+                </FormField>
+                <FormField label={'স্থাপিত সন (স্থায়ী)'}>
+                  <Input value={profileForm.establishedYear} readOnly disabled className="bg-surface-muted/60 opacity-80 cursor-not-allowed" />
+                </FormField>
+                <FormField label={'EIIN ও কোড (স্থায়ী)'}>
+                  <Input
+                    value={`${profileForm.eiin || '—'} · কোড: ${profileForm.schoolCode || '—'}`}
+                    readOnly
+                    disabled
+                    className="bg-surface-muted/60 opacity-80 cursor-not-allowed"
+                  />
+                </FormField>
+              </div>
+            </section>
+
+            <section className="rounded-xl border border-border p-3 sm:p-4">
+              <h2 className="mb-3 text-sm font-bold text-foreground">{'প্রতিষ্ঠানের পরিচিতি'}</h2>
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                 <FormField
                   label={'বিদ্যালয়ের মূলমন্ত্র (Motto)'}
                   hint={'পরিচিতি (/about), ইতিহাস (/about/history) ও প্রিন্টযোগ্য ডকুমেন্ট/অ্যাডমিট কার্ডে প্রদর্শিত হয়।'}
                 >
                   <Input placeholder="বিদ্যালয়ের মূলমন্ত্র (Motto) লিখুন" value={profileForm.motto} onChange={(e) => setProfileForm({ ...profileForm, motto: e.target.value })} />
                 </FormField>
-              </div>
-              <div className="sm:col-span-2">
                 <FormField
                   label={'সংক্ষিপ্ত প্রতিষ্ঠান বিবরণ'}
                   hint={'পরিচিতি (/about) ও ইতিহাস (/about/history) পেজে প্রদর্শিত হয়।'}
                 >
-                  <Textarea rows={3} placeholder="বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি..." value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} />
+                  <Textarea rows={2} placeholder="বিদ্যালয়ের সংক্ষিপ্ত পরিচিতি..." value={profileForm.description} onChange={(e) => setProfileForm({ ...profileForm, description: e.target.value })} />
                 </FormField>
               </div>
-              <div className="sm:col-span-2 rounded-xl border border-border bg-surface-muted/35 p-4 space-y-4">
-                <div className="flex items-center gap-2">
-                  <Film className="w-4 h-4 text-primary shrink-0" />
-                  <p className="text-sm font-bold text-foreground">
-                    {'হোমপেজ পরিচিতি ভিডিও (কেন আমাদের বিদ্যালয়ে পড়বেন সেকশন)'}
-                  </p>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <FormField
-                    label={'YouTube ভিডিও লিংক'}
-                    hint={'ফাঁকা রাখলে ডিফল্ট হিসেবে বিদ্যালয়ের যাচাইকৃত YouTube প্রতিবেদন স্বয়ংক্রিয়ভাবে (Autoplay) চলবে।'}
-                  >
-                    <Input
-                      placeholder="https://www.youtube.com/watch?v=70x-TFaZ_58"
-                      value={profileForm.homeVideoUrl}
-                      onChange={(e) => setProfileForm({ ...profileForm, homeVideoUrl: e.target.value })}
-                    />
-                  </FormField>
-                  <FormField
-                    label={'ভিডিও শিরোনাম (ঐচ্ছিক)'}
-                    hint={'ডিফল্ট: ১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-                  >
-                    <Input
-                      placeholder="১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়"
-                      value={profileForm.homeVideoTitle}
-                      onChange={(e) => setProfileForm({ ...profileForm, homeVideoTitle: e.target.value })}
-                    />
-                  </FormField>
-                </div>
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="font-semibold text-muted-foreground">দ্রুত নির্বাচন:</span>
-                  {[
-                    {
-                      label: 'জাগো নিউজ প্রতিবেদন (১:২৮)',
-                      url: 'https://www.youtube.com/watch?v=70x-TFaZ_58',
-                      title: '১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-                    },
-                    {
-                      label: 'নাগরিক টিভি “আমাদের স্কুল” (৮:৪১)',
-                      url: 'https://www.youtube.com/watch?v=2yORh9nw6-s',
-                      title: 'নাগরিক টিভিতে প্রচারিত “আমাদের স্কুল অনুষ্ঠান”',
-                    },
-                    {
-                      label: 'বার্ষিক ক্রীড়া অনুষ্ঠান (২:১৫)',
-                      url: 'https://www.youtube.com/watch?v=Gv9HSPJ-k_M',
-                      title: 'বার্ষিক ক্রীড়া উদ্বোধনী অনুষ্ঠান',
-                    },
-                  ].map((preset) => (
-                    <button
-                      key={preset.url}
-                      type="button"
-                      onClick={() =>
-                        setProfileForm({
-                          ...profileForm,
-                          homeVideoUrl: preset.url,
-                          homeVideoTitle: preset.title,
-                        })
-                      }
-                      className="rounded-full border border-border bg-surface px-3 py-1 font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
-                    >
-                      {preset.label}
-                    </button>
-                  ))}
-                </div>
-                {getYouTubeEmbedUrl(profileForm.homeVideoUrl) && (
-                  <div className="max-w-md overflow-hidden rounded-xl border border-border bg-black aspect-video">
-                    <iframe
-                      src={getYouTubeEmbedUrl(profileForm.homeVideoUrl) ?? ''}
-                      title="YouTube ভিডিও প্রিভিউ"
-                      className="w-full h-full border-0"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allowFullScreen
-                    />
-                  </div>
-                )}
+            </section>
+
+            <section className="rounded-xl border border-border bg-surface-muted/20 p-3 sm:p-4">
+              <div className="mb-3 flex items-center gap-2">
+                <Film className="h-4 w-4 shrink-0 text-primary" />
+                <h2 className="text-sm font-bold text-foreground">
+                  {'হোমপেজ পরিচিতি ভিডিও (কেন আমাদের বিদ্যালয়ে পড়বেন সেকশন)'}
+                </h2>
               </div>
-            </div>
-            <fieldset className="space-y-4 rounded-2xl border border-border p-4 sm:p-5">
-              <legend className="px-2 text-sm font-semibold">ক্যাম্পাস অবকাঠামো</legend>
-              <p className="text-sm text-muted-foreground">অজানা তথ্যের ঘর খালি রাখুন। মাল্টিমিডিয়া শ্রেণিকক্ষ মোট শ্রেণিকক্ষের মধ্যে গণনা করুন।</p>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                <FormField
+                  label={'YouTube ভিডিও লিংক'}
+                  hint={'ফাঁকা রাখলে ডিফল্ট হিসেবে বিদ্যালয়ের যাচাইকৃত YouTube প্রতিবেদন স্বয়ংক্রিয়ভাবে (Autoplay) চলবে।'}
+                >
+                  <Input
+                    placeholder="https://www.youtube.com/watch?v=70x-TFaZ_58"
+                    value={profileForm.homeVideoUrl}
+                    onChange={(e) => setProfileForm({ ...profileForm, homeVideoUrl: e.target.value })}
+                  />
+                </FormField>
+                <FormField
+                  label={'ভিডিও শিরোনাম (ঐচ্ছিক)'}
+                  hint={'ডিফল্ট: ১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+                >
+                  <Input
+                    placeholder="১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়"
+                    value={profileForm.homeVideoTitle}
+                    onChange={(e) => setProfileForm({ ...profileForm, homeVideoTitle: e.target.value })}
+                  />
+                </FormField>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="mr-1 font-semibold text-muted-foreground">দ্রুত নির্বাচন:</span>
+                {[
+                  {
+                    label: 'জাগো নিউজ প্রতিবেদন (১:২৮)',
+                    url: 'https://www.youtube.com/watch?v=70x-TFaZ_58',
+                    title: '১২৫ বছরের ঐতিহ্যবাহী বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
+                  },
+                  {
+                    label: 'নাগরিক টিভি “আমাদের স্কুল” (৮:৪১)',
+                    url: 'https://www.youtube.com/watch?v=2yORh9nw6-s',
+                    title: 'নাগরিক টিভিতে প্রচারিত “আমাদের স্কুল অনুষ্ঠান”',
+                  },
+                  {
+                    label: 'বার্ষিক ক্রীড়া অনুষ্ঠান (২:১৫)',
+                    url: 'https://www.youtube.com/watch?v=Gv9HSPJ-k_M',
+                    title: 'বার্ষিক ক্রীড়া উদ্বোধনী অনুষ্ঠান',
+                  },
+                ].map((preset) => (
+                  <button
+                    key={preset.url}
+                    type="button"
+                    onClick={() =>
+                      setProfileForm({
+                        ...profileForm,
+                        homeVideoUrl: preset.url,
+                        homeVideoTitle: preset.title,
+                      })
+                    }
+                    className="rounded-full border border-border bg-surface px-2.5 py-1 font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+              {getYouTubeEmbedUrl(profileForm.homeVideoUrl) && (
+                <div className="mt-3 max-w-sm overflow-hidden rounded-lg border border-border bg-black aspect-video">
+                  <iframe
+                    src={getYouTubeEmbedUrl(profileForm.homeVideoUrl) ?? ''}
+                    title="YouTube ভিডিও প্রিভিউ"
+                    className="w-full h-full border-0"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                </div>
+              )}
+            </section>
+
+            <fieldset className="space-y-3 rounded-xl border border-border p-3 sm:p-4">
+              <legend className="px-2 text-sm font-bold text-foreground">ক্যাম্পাস অবকাঠামো</legend>
+              <p className="text-xs text-muted-foreground">অজানা তথ্যের ঘর খালি রাখুন। মাল্টিমিডিয়া শ্রেণিকক্ষ মোট শ্রেণিকক্ষের মধ্যে গণনা করুন।</p>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 {([
                   ['campusLandDecimals', 'মোট জমি (শতক)', '0.01'],
                   ['campusBuildingCount', 'ভবন', '1'],
@@ -592,16 +610,20 @@ export function AdminWebsiteHomePage({
                       step={step}
                       value={profileForm[field]}
                       onChange={(event) => setProfileForm((form) => ({ ...form, [field]: event.target.value }))}
-                      className="w-full rounded-xl border border-border bg-surface px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="w-full rounded-lg border border-border bg-surface px-3 py-2 text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     />
                   </label>
                 ))}
               </div>
             </fieldset>
-            <FormField label="হোমপেজের একাডেমিক পরিসংখ্যান" hint="চলতি শিক্ষাবর্ষের ভর্তি রেকর্ড যাচাই করে চালু করুন।">
+            <section className="flex flex-col gap-2 rounded-xl border border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+              <div>
+                <h2 className="text-sm font-bold text-foreground">{'হোমপেজের একাডেমিক পরিসংখ্যান'}</h2>
+                <p className="text-xs text-muted-foreground">{'চলতি শিক্ষাবর্ষের ভর্তি রেকর্ড যাচাই করে চালু করুন।'}</p>
+              </div>
               <Switch checked={profileForm.publishStudentCount} onChange={(publishStudentCount) => setProfileForm({ ...profileForm, publishStudentCount })} label="মোট শিক্ষার্থী ও নতুন ভর্তির সংখ্যা প্রকাশ করুন" />
-            </FormField>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+            </section>
+            <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
               <Button type="submit" variant="primary" disabled={savingProfile}>
                 <Save className="w-4 h-4" />
                 {savingProfile ? 'সংরক্ষণ হচ্ছে...' : 'হোমপেজের তথ্য সংরক্ষণ করুন'}

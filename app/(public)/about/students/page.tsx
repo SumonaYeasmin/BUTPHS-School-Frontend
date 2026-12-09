@@ -1,2 +1,5 @@
-import { PublicStudentsPage } from '@/src/features/about';
-export default function Page() { return <PublicStudentsPage />; }
+import { redirect } from 'next/navigation';
+
+export default function Page() {
+  redirect('/academics/students');
+}
