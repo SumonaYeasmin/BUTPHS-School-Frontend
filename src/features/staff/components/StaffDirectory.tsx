@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
-import { StaffStatus, StaffType } from '@/src/types/enums';
+import { EmploymentType, StaffStatus, StaffType } from '@/src/types/enums';
 import type { Staff } from '@/src/types/entities';
 import { StaffFormModal } from './StaffFormModal';
 import {
@@ -15,6 +15,7 @@ import {
   useDeleteStaffMutation,
   useGetStaffPageQuery,
   useGetStaffStatisticsQuery,
+  useGetStaffWorkspaceQuery,
   useToggleStaffPortalAccessMutation,
   type StaffQueryParams,
 } from '../api/staff.api';
@@ -28,6 +29,24 @@ export type StaffDirectoryKind =
 
 const PAGE_SIZE = 15;
 
+type StaffSortKey = 'rank' | 'employeeId' | 'name' | 'joiningDate';
+
+const SORT_OPTIONS: Array<{ value: StaffSortKey; label: string }> = [
+  { value: 'rank', label: 'সাজানো: পদ অনুযায়ী' },
+  { value: 'employeeId', label: 'সাজানো: আইডি অনুযায়ী' },
+  { value: 'name', label: 'সাজানো: নাম অনুযায়ী' },
+  { value: 'joiningDate', label: 'সাজানো: যোগদান অনুযায়ী' },
+];
+
+const STAFF_TYPE_GROUP_LABELS: Record<StaffType, string> = {
+  [StaffType.TEACHER]: 'শিক্ষক',
+  [StaffType.OFFICER]: 'কর্মকর্তা',
+  [StaffType.EMPLOYEE]: 'কর্মচারী',
+};
+
+/** Must match UNRANKED_DESIGNATION in the backend's designation-rank.helper.ts */
+const UNRANKED_POST = 999;
+
 export function StaffDirectory({
   kind = 'all',
   createOpen = false,
@@ -40,12 +59,20 @@ export function StaffDirectory({
   const [deletingMember, setDeletingMember] = useState<Staff | null>(null);
   const [filter, setFilter] = useState<StaffDirectoryKind>(kind);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
+  const [mpoFilter, setMpoFilter] = useState<'ALL' | 'MPO' | 'NON_MPO'>('ALL');
+  // Post filter value: `${staffType}:${designationRank}` or 'ALL'
+  const [postFilter, setPostFilter] = useState<string>('ALL');
+  const [departmentFilter, setDepartmentFilter] = useState<string>('ALL');
+  const [employmentFilter, setEmploymentFilter] = useState<string>('ALL');
+  const [sortBy, setSortBy] = useState<StaffSortKey>('rank');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [page, setPage] = useState(1);
 
   useEffect(() => {
     setFilter(kind);
+    // Posts belong to a staff type, so a post chosen on another tab no longer applies
+    setPostFilter('ALL');
     setPage(1);
   }, [kind]);
 
@@ -53,16 +80,19 @@ export function StaffDirectory({
     const timer = setTimeout(() => {
       setDebouncedSearch(search.trim());
       setPage(1);
-    }, 350);
+    }, 300);
     return () => clearTimeout(timer);
   }, [search]);
 
   const queryParams: StaffQueryParams = {
     page,
     limit: PAGE_SIZE,
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
+    // Default 'rank': teacher → officer → employee, highest post first, then seniority
+    sortBy,
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(mpoFilter !== 'ALL' ? { isMpo: mpoFilter === 'MPO' } : {}),
+    ...(departmentFilter !== 'ALL' ? { departmentId: departmentFilter } : {}),
+    ...(employmentFilter !== 'ALL' ? { employmentType: employmentFilter } : {}),
   };
 
   if (filter === 'teachers') {
@@ -81,11 +111,58 @@ export function StaffDirectory({
     queryParams.status = statusFilter;
   }
 
+  if (postFilter !== 'ALL') {
+    const [postType, postRank] = postFilter.split(':');
+    queryParams.staffType = postType;
+    queryParams.designationRank = Number(postRank);
+  }
+
+  const { data: workspace } = useGetStaffWorkspaceQuery();
+  const departmentOptions = workspace?.departments ?? [];
+  const postTypes: StaffType[] =
+    filter === 'teachers' || filter === 'former-teachers'
+      ? [StaffType.TEACHER]
+      : filter === 'officers'
+        ? [StaffType.OFFICER]
+        : filter === 'employees'
+          ? [StaffType.EMPLOYEE]
+          : [StaffType.TEACHER, StaffType.OFFICER, StaffType.EMPLOYEE];
+
+  const hasActiveFilters =
+    Boolean(search) ||
+    statusFilter !== 'ALL' ||
+    mpoFilter !== 'ALL' ||
+    postFilter !== 'ALL' ||
+    departmentFilter !== 'ALL' ||
+    employmentFilter !== 'ALL' ||
+    sortBy !== 'rank';
+
+  const resetFilters = () => {
+    setSearch('');
+    setDebouncedSearch('');
+    setStatusFilter('ALL');
+    setMpoFilter('ALL');
+    setPostFilter('ALL');
+    setDepartmentFilter('ALL');
+    setEmploymentFilter('ALL');
+    setSortBy('rank');
+    setPage(1);
+  };
+
+  const filterControlsDisabled = formOpen || Boolean(deletingMember);
+
   const {
     data: pageResult,
+    // currentData is undefined while a new query (search/filter/page) loads,
+    // so the table never shows rows that belong to the previous query.
+    currentData: currentPageResult,
     isLoading,
     isFetching,
   } = useGetStaffPageQuery(queryParams);
+  // The user is still typing (debounce not yet fired) or the new result is in flight.
+  const isSearchPending = search.trim() !== debouncedSearch;
+  const showLoadingRows =
+    isLoading || isSearchPending || (isFetching && !currentPageResult);
   const { data: stats } = useGetStaffStatisticsQuery();
   const [deleteStaff, { isLoading: deleting }] = useDeleteStaffMutation();
   const [createPortalAccount, { isLoading: creatingPortal }] = useCreateStaffPortalAccountMutation();
@@ -143,15 +220,18 @@ export function StaffDirectory({
     }
   };
 
-  const rows = pageResult?.items ?? [];
+  const rows = currentPageResult?.items ?? [];
   const meta = pageResult?.meta;
 
   const activeTeachers = stats?.activeTeachers ?? 0;
   const activeOfficers = stats?.activeOfficers ?? 0;
   const activeEmployees = stats?.activeEmployees ?? 0;
   const formerTeachers = stats?.formerTeachers ?? 0;
+  const activeMpoStaff = stats?.mpo?.activeStaff ?? 0;
+  const activeMpoTeachers = stats?.mpo?.activeTeachers ?? 0;
+  const activeMpoNonTeachers = stats?.mpo?.activeNonTeachers ?? 0;
   const tabs: Array<{ key: StaffDirectoryKind; label: string }> = [
-    { key: 'all', label: 'সকল স্টাফ' },
+    { key: 'all', label: 'সকল' },
     { key: 'teachers', label: 'শিক্ষক' },
     { key: 'officers', label: 'কর্মকর্তা' },
     { key: 'employees', label: 'কর্মচারী' },
@@ -192,7 +272,7 @@ export function StaffDirectory({
   return (
     <div className="space-y-5">
       {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <Card className="p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'বর্তমান শিক্ষক'}
@@ -225,6 +305,17 @@ export function StaffDirectory({
             {formatNumber(formerTeachers, numLocale)}
           </p>
         </Card>
+        <Card className="p-5 flex flex-col justify-between gap-2">
+          <p className="text-base font-bold text-foreground">
+            {'এমপিওভুক্ত (কর্মরত)'}
+          </p>
+          <p className="text-2xl sm:text-3xl font-extrabold tracking-tight text-emerald-700 tabular-nums mt-1">
+            {formatNumber(activeMpoStaff, numLocale)}
+          </p>
+          <p className="text-sm text-muted-foreground">
+            {`শিক্ষক ${formatNumber(activeMpoTeachers, numLocale)} · অন্যান্য ${formatNumber(activeMpoNonTeachers, numLocale)}`}
+          </p>
+        </Card>
       </div>
 
       {/* Category Filter Tabs + Add Button */}
@@ -238,6 +329,7 @@ export function StaffDirectory({
                 type="button"
                 onClick={() => {
                   setFilter(tab.key);
+                  setPostFilter('ALL');
                   setPage(1);
                 }}
                 className={`inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
@@ -258,48 +350,154 @@ export function StaffDirectory({
         </Button>
       </div>
 
-      {/* Backend Search & Status Filter Toolbar */}
-      <Card className="p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        <div className="relative flex-1 sm:max-w-md">
-          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          <Input
-            type="search"
-            autoComplete="off"
-            disabled={formOpen || Boolean(deletingMember)}
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={'নাম, আইডি, পদবি বা মোবাইল দিয়ে খুঁজুন...'}
-            className="pl-10 pr-9"
-          />
-          {search && (
-            <button
+      {/* Search, Sort & Filter Toolbar (all filters are applied by the backend) */}
+      <Card className="p-4 space-y-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              type="search"
+              autoComplete="off"
+              disabled={filterControlsDisabled}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={'নাম, আইডি, পদবি বা মোবাইল দিয়ে খুঁজুন...'}
+              className="pl-10 pr-9"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          <Select
+            disabled={filterControlsDisabled}
+            value={sortBy}
+            onChange={(event) => {
+              setSortBy(event.target.value as StaffSortKey);
+              setPage(1);
+            }}
+            className="w-full sm:w-56"
+            aria-label={'তালিকা সাজানোর ক্রম'}
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+
+          {hasActiveFilters && (
+            <Button
               type="button"
-              onClick={() => setSearch('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+              variant="outline"
+              size="sm"
+              disabled={filterControlsDisabled}
+              onClick={resetFilters}
+              className="shrink-0"
             >
               <X className="w-4 h-4" />
-            </button>
+              <span>{'ফিল্টার মুছুন'}</span>
+            </Button>
           )}
         </div>
 
-        {filter === 'all' && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <Select
-            disabled={formOpen || Boolean(deletingMember)}
-            value={statusFilter}
+            disabled={filterControlsDisabled}
+            value={postFilter}
             onChange={(event) => {
-              setStatusFilter(event.target.value);
+              setPostFilter(event.target.value);
               setPage(1);
             }}
-            className="w-full sm:w-48"
+            aria-label={'পদ অনুযায়ী ফিল্টার'}
           >
-            <option value="ALL">{'সকল অবস্থা'}</option>
-            <option value={StaffStatus.ACTIVE}>{'কর্মরত'}</option>
-            <option value={StaffStatus.RETIRED}>{'অবসরপ্রাপ্ত'}</option>
-            <option value={StaffStatus.RESIGNED}>{'পদত্যাগকৃত'}</option>
-            <option value={StaffStatus.TRANSFERRED}>{'বদলিজনিত'}</option>
-            <option value={StaffStatus.TERMINATED}>{'অব্যাহতিপ্রাপ্ত'}</option>
+            <option value="ALL">{'পদ: সকল'}</option>
+            {postTypes.map((type) => (
+              <optgroup key={type} label={STAFF_TYPE_GROUP_LABELS[type]}>
+                {(workspace?.designationRanks?.[type] ?? []).map((post) => (
+                  <option key={`${type}:${post.rank}`} value={`${type}:${post.rank}`}>
+                    {post.label}
+                  </option>
+                ))}
+                <option value={`${type}:${UNRANKED_POST}`}>
+                  {`অন্যান্য পদ (${STAFF_TYPE_GROUP_LABELS[type]})`}
+                </option>
+              </optgroup>
+            ))}
           </Select>
-        )}
+
+          <Select
+            disabled={filterControlsDisabled}
+            value={departmentFilter}
+            onChange={(event) => {
+              setDepartmentFilter(event.target.value);
+              setPage(1);
+            }}
+            aria-label={'বিভাগ অনুযায়ী ফিল্টার'}
+          >
+            <option value="ALL">{'বিভাগ: সকল'}</option>
+            {departmentOptions.map((department) => (
+              <option key={department.id} value={department.id}>
+                {department.name}
+              </option>
+            ))}
+          </Select>
+
+          <Select
+            disabled={filterControlsDisabled}
+            value={employmentFilter}
+            onChange={(event) => {
+              setEmploymentFilter(event.target.value);
+              setPage(1);
+            }}
+            aria-label={'নিয়োগের ধরন অনুযায়ী ফিল্টার'}
+          >
+            <option value="ALL">{'নিয়োগ: সকল'}</option>
+            <option value={EmploymentType.PERMANENT}>{'স্থায়ী'}</option>
+            <option value={EmploymentType.PROBATIONARY}>{'প্রবেশন'}</option>
+            <option value={EmploymentType.CONTRACTUAL}>{'চুক্তিভিত্তিক'}</option>
+            <option value={EmploymentType.PART_TIME}>{'খণ্ডকালীন'}</option>
+          </Select>
+
+          <Select
+            disabled={filterControlsDisabled}
+            value={mpoFilter}
+            onChange={(event) => {
+              setMpoFilter(event.target.value as 'ALL' | 'MPO' | 'NON_MPO');
+              setPage(1);
+            }}
+            aria-label={'এমপিও অনুযায়ী ফিল্টার'}
+          >
+            <option value="ALL">{'এমপিও: সকল'}</option>
+            <option value="MPO">{'এমপিওভুক্ত'}</option>
+            <option value="NON_MPO">{'নন-এমপিও'}</option>
+          </Select>
+
+          {filter === 'all' && (
+            <Select
+              disabled={filterControlsDisabled}
+              value={statusFilter}
+              onChange={(event) => {
+                setStatusFilter(event.target.value);
+                setPage(1);
+              }}
+              aria-label={'অবস্থা অনুযায়ী ফিল্টার'}
+            >
+              <option value="ALL">{'অবস্থা: সকল'}</option>
+              <option value={StaffStatus.ACTIVE}>{'কর্মরত'}</option>
+              <option value={StaffStatus.RETIRED}>{'অবসরপ্রাপ্ত'}</option>
+              <option value={StaffStatus.RESIGNED}>{'পদত্যাগকৃত'}</option>
+              <option value={StaffStatus.TRANSFERRED}>{'বদলিজনিত'}</option>
+              <option value={StaffStatus.TERMINATED}>{'অব্যাহতিপ্রাপ্ত'}</option>
+            </Select>
+          )}
+        </div>
       </Card>
 
       {/* Responsive Horizontally Scrollable Table */}
@@ -321,11 +519,13 @@ export function StaffDirectory({
                 <th className="p-3.5 text-right whitespace-nowrap">{'কার্যক্রম'}</th>
               </tr>
             </thead>
-            <tbody className={`divide-y divide-border ${isFetching && !isLoading ? 'opacity-60' : ''}`}>
-              {isLoading ? (
+            <tbody className={`divide-y divide-border ${isFetching && !showLoadingRows ? 'opacity-60' : ''}`}>
+              {showLoadingRows ? (
                 <tr>
                   <td colSpan={7} className="p-8 text-center text-base text-muted-foreground">
-                    {'তথ্য লোড হচ্ছে...'}
+                    {debouncedSearch || isSearchPending
+                      ? 'অনুসন্ধান করা হচ্ছে...'
+                      : 'তথ্য লোড হচ্ছে...'}
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
@@ -367,7 +567,21 @@ export function StaffDirectory({
                       <span className="tabular-nums">{member.phone || '—'}</span>
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
-                      <StatusBadge enumName="StaffType" value={member.staffType} />
+                      <div className="flex flex-col gap-1 items-start">
+                        <StatusBadge enumName="StaffType" value={member.staffType} />
+                        {member.isMpo ? (
+                          <span
+                            className="text-xs font-semibold text-emerald-700"
+                            title={
+                              member.mpoIndexNo
+                                ? `এমপিও ইনডেক্স: ${member.mpoIndexNo}`
+                                : undefined
+                            }
+                          >
+                            {'এমপিওভুক্ত'}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="p-3.5 whitespace-nowrap">
                       {filter === 'former-teachers' ? (
@@ -515,10 +729,7 @@ export function StaffDirectory({
         }}
         onSaved={(wasEdit) => {
           if (!wasEdit) {
-            setSearch('');
-            setDebouncedSearch('');
-            setStatusFilter('ALL');
-            setPage(1);
+            resetFilters();
           }
         }}
         member={editingMember}

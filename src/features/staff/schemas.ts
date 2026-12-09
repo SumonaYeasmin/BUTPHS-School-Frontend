@@ -92,7 +92,6 @@ const religionValues = Object.values(Religion) as string[];
 const bloodGroupValues = Object.values(BloodGroup) as string[];
 
 export const staffCreateSchema = z.object({
-  employeeId: z.string().trim().max(50, 'সর্বোচ্চ ৫০ অক্ষরের হতে পারবে'),
   name: z
     .string()
     .trim()
@@ -126,6 +125,13 @@ export const staffCreateSchema = z.object({
     .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 0), {
       message: 'প্রদর্শন ক্রম ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে',
     }),
+  isMpo: z.boolean().optional().default(false),
+  mpoIndexNo: z
+    .string()
+    .trim()
+    .max(30, 'সর্বোচ্চ ৩০ অক্ষরের হতে পারবে')
+    .optional()
+    .default(''),
   employmentType: z.nativeEnum(EmploymentType, {
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),
@@ -203,7 +209,6 @@ export const staffCreateSchema = z.object({
 });
 
 export const staffEditSchema = z.object({
-  employeeId: z.string().trim().max(50, 'সর্বোচ্চ ৫০ অক্ষরের হতে পারবে'),
   name: z
     .string()
     .trim()
@@ -236,6 +241,13 @@ export const staffEditSchema = z.object({
     .refine((v) => v === '' || (/^\d+$/.test(v) && Number(v) >= 0), {
       message: 'প্রদর্শন ক্রম ০ বা তার বেশি পূর্ণসংখ্যা হতে হবে',
     }),
+  isMpo: z.boolean().optional().default(false),
+  mpoIndexNo: z
+    .string()
+    .trim()
+    .max(30, 'সর্বোচ্চ ৩০ অক্ষরের হতে পারবে')
+    .optional()
+    .default(''),
   employmentType: z.nativeEnum(EmploymentType, {
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),

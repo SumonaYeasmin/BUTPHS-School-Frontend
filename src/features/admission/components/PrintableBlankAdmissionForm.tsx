@@ -403,6 +403,10 @@ export function PrintableBlankAdmissionForm({
                     <FilledOrDotted value={values?.boardRegistrationNo} minWidth="min-w-[85px]" />
                   </span>
                   <span>
+                    <strong>বোর্ড রোল/আইডি:</strong>{' '}
+                    <FilledOrDotted value={values?.boardRoll} minWidth="min-w-[70px]" />
+                  </span>
+                  <span>
                     <strong>প্রাপ্ত জি.পি.এ:</strong>{' '}
                     <FilledOrDotted value={values?.prevExamGpa} minWidth="min-w-[50px]" />
                   </span>

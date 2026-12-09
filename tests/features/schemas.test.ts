@@ -96,7 +96,6 @@ test('Feature runtime validation schemas', async (t) => {
 
   await t.test('staffCreateSchema enforces all non-optional fields while allowing (ঐচ্ছিক) blanks', () => {
     const emptySubmit = staffCreateSchema.safeParse({
-      employeeId: '',
       name: '',
       designation: '',
       qualification: '',
@@ -143,7 +142,6 @@ test('Feature runtime validation schemas', async (t) => {
     }
 
     const completeValid = staffCreateSchema.safeParse({
-      employeeId: '',
       name: 'মো. রফিকুল ইসলাম',
       designation: 'সহকারী শিক্ষক',
       qualification: 'M.Sc, B.Ed',
@@ -181,7 +179,6 @@ test('Feature runtime validation schemas', async (t) => {
     assert.equal(isValidAddressFormat('ঢাকা'), false);
 
     const legacyEditMissingDept = staffEditSchema.safeParse({
-      employeeId: '',
       name: 'Sujan Das',
       designation: 'Assistant Teacher',
       qualification: '',
@@ -207,7 +204,6 @@ test('Feature runtime validation schemas', async (t) => {
     assert.equal(legacyEditMissingDept.success, false);
 
     const legacyEdit = staffEditSchema.safeParse({
-      employeeId: '',
       name: 'Sujan Das',
       designation: 'Assistant Teacher',
       qualification: '',
@@ -233,7 +229,6 @@ test('Feature runtime validation schemas', async (t) => {
     assert.equal(legacyEdit.success, true);
 
     const withOrgLinks = staffEditSchema.safeParse({
-      employeeId: 'T-2026-0005',
       name: 'Sujan Das',
       designation: 'Assistant Teacher',
       qualification: 'M.Sc, B.Ed',
@@ -261,7 +256,6 @@ test('Feature runtime validation schemas', async (t) => {
     assert.equal(withOrgLinks.success, true);
 
     const badDisplayOrder = staffEditSchema.safeParse({
-      employeeId: '',
       name: 'Sujan Das',
       designation: 'Assistant Teacher',
       qualification: '',

@@ -37,6 +37,7 @@ export interface PublicStaffSummary {
   staffType: string;
   departmentId?: string | null;
   displayOrder?: number | null;
+  designationRank?: number | null;
   department?: { id: string; name: string } | null;
   bio?: string | null;
   gender?: string | null;

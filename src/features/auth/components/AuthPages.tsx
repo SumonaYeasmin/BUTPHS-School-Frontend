@@ -359,7 +359,7 @@ export function LoginPage() {
                         type={showPass ? 'text' : 'password'}
                         value={passwordInput}
                         onChange={(e) => setPasswordInput(e.target.value)}
-                        placeholder="••••••••"
+                        placeholder="পাসওয়ার্ড লিখুন"
                         className="pl-10 pr-10"
                         autoFocus
                       />
@@ -1026,7 +1026,7 @@ export function AdminGateLoginPage() {
                     <Input
                       type={showPass ? 'text' : 'password'}
                       {...form.register('password')}
-                      placeholder="••••••••"
+                      placeholder="পাসওয়ার্ড লিখুন"
                       className="pl-10 pr-10"
                     />
                     <button
@@ -1050,7 +1050,7 @@ export function AdminGateLoginPage() {
                     <Input
                       type={showGateKey ? 'text' : 'password'}
                       {...form.register('accessKey')}
-                      placeholder="••••••••••••"
+                      placeholder="নিরাপত্তা অ্যাক্সেস কী লিখুন"
                       className="pl-10 pr-10 font-mono"
                     />
                     <button
@@ -1200,7 +1200,7 @@ export function ResetPasswordPage() {
                 type={showPass ? 'text' : 'password'}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                placeholder="••••••••"
+                placeholder="নতুন পাসওয়ার্ড লিখুন"
                 className="pr-10"
                 required
               />

@@ -777,6 +777,7 @@ export function StudentAdmissionInbox({
               app.prevExamRoll ||
               app.prevExamGpa ||
               app.boardRegistrationNo ||
+              app.boardRoll ||
               app.transferCertificateNo) && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 p-3.5 rounded-lg border border-border">
                 <p className="sm:col-span-2 text-sm font-semibold text-muted-foreground uppercase mb-1">
@@ -814,6 +815,12 @@ export function StudentAdmissionInbox({
                     <span className="text-muted-foreground">{'বোর্ড রেজিস্ট্রেশন:'}</span>{' '}
                     <strong className="font-mono">{app.boardRegistrationNo}</strong>
                     {app.boardRegistrationSession ? ` (${app.boardRegistrationSession})` : ''}
+                  </p>
+                )}
+                {app.boardRoll && (
+                  <p className="tabular-nums">
+                    <span className="text-muted-foreground">{'বোর্ড রোল/আইডি:'}</span>{' '}
+                    <strong className="font-mono">{app.boardRoll}</strong>
                   </p>
                 )}
                 {app.transferCertificateNo && (

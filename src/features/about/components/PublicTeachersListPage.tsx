@@ -38,6 +38,7 @@ import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
+import { compareStaffByRank } from '@/src/lib/staff-order';
 
 export function StaffPortrait({
   photo,
@@ -155,7 +156,7 @@ export function PublicTeachersListPage({
           (s.qualification ?? '').toLowerCase().includes(q)
         );
       })
-      .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0));
+      .sort(compareStaffByRank);
   }, [tabMembers, search, deptFilter]);
 
   const showDeptFilter = departmentList.length > 0;

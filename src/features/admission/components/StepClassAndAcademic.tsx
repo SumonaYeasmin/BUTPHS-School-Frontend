@@ -10,6 +10,7 @@ import {
   cleanDecimalInput,
   cleanNumericInput,
   getClassAdmissionRules,
+  shouldShowBoardRegistration,
   getNextSuggestedRoll,
   getOptionalSubjectsForClassGroup,
   gpaToLetterGrade,
@@ -78,9 +79,10 @@ export function StepClassAndAcademic({
     : [];
 
   // Show Board Registration for Class 10 always (mandatory), and for Class 9 only on Transfer/Readmission
-  const showBoardRegFields =
-    numericClass === 10 ||
-    (numericClass === 9 && (admissionType === 'TRANSFER' || admissionType === 'READMISSION'));
+  const showBoardRegFields = shouldShowBoardRegistration(
+    numericClass,
+    admissionType,
+  );
 
   const showTcFields = admissionType === 'TRANSFER' && numericClass >= 7;
   const derivedGrade = gpaToLetterGrade(prevExamGpa);
@@ -443,6 +445,24 @@ export function StepClassAndAcademic({
                     )
                   }
                   placeholder="যেমন: 2110548790"
+                  className="font-mono tabular-nums"
+                />
+              </AdmissionField>
+
+              <AdmissionField
+                label={'বোর্ড রোল / আইডি (কার্ডের Roll No./ID)'}
+                error={errors.boardRoll?.message}
+              >
+                <AdmissionInput
+                  value={watch('boardRoll')}
+                  inputMode="numeric"
+                  maxLength={10}
+                  onChange={(e) =>
+                    setValue('boardRoll', cleanNumericInput(e.target.value, 10), {
+                      shouldValidate: true,
+                    })
+                  }
+                  placeholder="যেমন: 485019"
                   className="font-mono tabular-nums"
                 />
               </AdmissionField>

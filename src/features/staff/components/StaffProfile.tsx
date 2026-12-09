@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { ErrorState, LoadingSkeleton } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { formatDateShort, formatNumber } from '@/src/lib/formatters';
+import { formatDateShort } from '@/src/lib/formatters';
 import {
   BloodGroup,
   Gender,
@@ -177,6 +177,11 @@ export function StaffProfile({ staffId }: { staffId: string }) {
                   {staff.employeeId}
                 </span>
               )}
+              {staff.isMpo && (
+                <span className="inline-flex items-center text-sm font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  {'এমপিওভুক্ত'}
+                </span>
+              )}
             </div>
 
             {(staff.phone || staff.email) && (
@@ -237,14 +242,26 @@ export function StaffProfile({ staffId }: { staffId: string }) {
               />
               <DetailItem
                 icon={Hash}
-                label={'প্রদর্শন ক্রম'}
-                value={formatNumber(staff.displayOrder ?? 0, numLocale)}
+                label={'স্টাফ আইডি'}
+                value={staff.employeeId}
               />
               <DetailItem
                 icon={ShieldCheck}
                 label={'পোর্টাল অ্যাকাউন্ট'}
                 value={portalStatusLabel}
               />
+              <DetailItem
+                icon={ShieldCheck}
+                label={'এমপিও (MPO)'}
+                value={staff.isMpo ? 'এমপিওভুক্ত' : 'নন-এমপিও'}
+              />
+              {staff.isMpo && (
+                <DetailItem
+                  icon={Hash}
+                  label={'এমপিও ইনডেক্স নম্বর'}
+                  value={staff.mpoIndexNo}
+                />
+              )}
               {(staff.status !== StaffStatus.ACTIVE || staff.leavingDate) && (
                 <DetailItem
                   icon={Calendar}

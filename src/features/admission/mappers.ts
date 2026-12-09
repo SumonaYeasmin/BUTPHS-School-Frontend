@@ -108,6 +108,7 @@ export function buildDefaultAdmissionValues(
     transferCertificateNo: prefillApp?.transferCertificateNo || '',
     transferCertificateDate: prefillApp?.transferCertificateDate || '',
     boardRegistrationNo: prefillApp?.boardRegistrationNo || '',
+    boardRoll: prefillApp?.boardRoll || '',
     boardRegistrationSession: prefillApp?.boardRegistrationSession || (targetCls?.numericValue === 10 ? '2025-26' : ''),
 
     photoPreview: prefillApp?.photoPreview ?? null,
@@ -272,6 +273,9 @@ export function toPublicAdmissionPayload(
     boardRegistrationNo: values.boardRegistrationNo.trim()
       ? normalizeDigits(values.boardRegistrationNo.trim())
       : undefined,
+    boardRoll: values.boardRoll.trim()
+      ? normalizeDigits(values.boardRoll.trim())
+      : undefined,
     boardRegistrationSession: values.boardRegistrationSession.trim() || undefined,
 
     admissionType: values.admissionType,
@@ -326,6 +330,9 @@ export function toAdminCreateStudentPayload(
     birthCertificateNo: normalizeDigits(values.birthCertificateNo.trim()) || undefined,
     boardRegistrationNo: values.boardRegistrationNo.trim()
       ? normalizeDigits(values.boardRegistrationNo.trim())
+      : undefined,
+    boardRoll: values.boardRoll.trim()
+      ? normalizeDigits(values.boardRoll.trim())
       : undefined,
     boardRegistrationSession: values.boardRegistrationSession.trim() || undefined,
     presentAddress: presentFormatted || undefined,

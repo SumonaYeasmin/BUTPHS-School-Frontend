@@ -49,7 +49,6 @@ const catalog: AdmissionCatalogData & StudentImportCatalog = {
 function validImportRow(): StudentImportRow {
   return {
     rowNumber: 2,
-    studentId: '',
     nameEn: 'Test Student',
     nameBn: 'পরীক্ষার্থী',
     gender: Gender.FEMALE,
@@ -61,6 +60,7 @@ function validImportRow(): StudentImportRow {
     studentPhone: '',
     photo: '',
     boardRegistrationNo: '',
+    boardRoll: '',
     boardRegistrationSession: '',
     rfidCardNo: '',
     admissionDate: '',

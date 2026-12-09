@@ -24,6 +24,8 @@ export interface StaffProfileData extends Staff {
 
 export interface StaffWorkspace {
   departments: Pick<Department, 'id' | 'name' | 'status'>[];
+  /** Post hierarchy per staff type, highest post first (rank 1). */
+  designationRanks?: Partial<Record<string, { rank: number; label: string }[]>>;
   staffStructures: (Pick<
     StaffStructure,
     'id' | 'designation' | 'staffType' | 'departmentId' | 'isActive'
@@ -57,17 +59,32 @@ export interface StaffStatistics {
   activeEmployees: number;
   formerTeachers: number;
   formerStaff: number;
+  mpo?: {
+    activeStaff: number;
+    activeTeachers: number;
+    activeNonTeachers: number;
+  };
 }
 
 export interface StaffQueryParams {
   staffType?: string;
   status?: string;
   isFormer?: boolean;
+  isMpo?: boolean;
   departmentId?: string;
+  employmentType?: string;
+  /** Post rank within staffType (1 = highest); 999 = not in the hierarchy */
+  designationRank?: number;
   search?: string;
   page?: number;
   limit?: number;
-  sortBy?: 'displayOrder' | 'joiningDate' | 'name' | 'createdAt';
+  sortBy?:
+    | 'displayOrder'
+    | 'joiningDate'
+    | 'name'
+    | 'createdAt'
+    | 'rank'
+    | 'employeeId';
   sortOrder?: 'asc' | 'desc';
 }
 

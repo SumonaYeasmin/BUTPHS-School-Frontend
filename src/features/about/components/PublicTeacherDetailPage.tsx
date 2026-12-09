@@ -42,6 +42,7 @@ import { formatDateLong, formatNumber } from '@/src/lib/formatters';
 import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
 import { triggerPrint } from '@/src/lib/utils/cn';
 import { StaffPortrait } from './PublicTeachersListPage';
+import { compareStaffByRank } from '@/src/lib/staff-order';
 
 export function PublicTeacherDetailPage({
   mode = 'teachers',
@@ -108,7 +109,7 @@ export function PublicTeacherDetailPage({
         ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
         : s.staffType === StaffType.TEACHER;
     })
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+    .sort(compareStaffByRank)
     .slice(0, 4);
 
   return (

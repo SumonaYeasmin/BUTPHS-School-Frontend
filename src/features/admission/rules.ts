@@ -117,6 +117,23 @@ export const BD_NID_REGEX = /^(\d{10}|\d{13}|\d{17})$/;
 export const BD_BIRTH_CERT_REGEX = /^\d{17}$/;
 export const BOARD_REG_REGEX = /^\d{8,14}$/;
 
+/** বোর্ড রেজিস্ট্রেশন কার্ডের Roll No./ID (যেমন: 485019) */
+export const BOARD_ROLL_REGEX = /^[0-9]{4,10}$/;
+
+/**
+ * বোর্ড রেজিস্ট্রেশন ষষ্ঠ শ্রেণিতেই হয় এবং একই নম্বর পরবর্তী শ্রেণিগুলোতে চলে।
+ * নতুন (NEW) ভর্তির সময় শিক্ষার্থীর রেজিস্ট্রেশন তখনও হয়নি, তাই ঘর দেখানো হয় না।
+ * বদলি/পুনঃভর্তিতে (ষষ্ঠ–নবম) আগের কার্ড থাকে বলে ঐচ্ছিক ঘর দেখানো হয়;
+ * দশম শ্রেণিতে সবসময় দেখানো হয় (বাধ্যতামূলক)।
+ */
+export function shouldShowBoardRegistration(
+  numericClass: number,
+  admissionType?: string,
+): boolean {
+  if (numericClass === 10) return true;
+  return numericClass >= 6 && numericClass <= 9 && admissionType !== 'NEW';
+}
+
 export const BLOOD_GROUP_OPTIONS: Array<{ value: BloodGroup; label: string }> = [
   { value: BloodGroup.A_POSITIVE, label: 'A+' },
   { value: BloodGroup.A_NEGATIVE, label: 'A-' },

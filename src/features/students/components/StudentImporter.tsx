@@ -151,7 +151,6 @@ export function StudentImporter({ yearId }: { yearId: string }) {
   const validatedRows = useMemo(() => {
     const seenRollKeys = new Set<string>();
     const seenUniqueValues = {
-      studentId: new Set<string>(),
       birthCertificateNo: new Set<string>(),
       boardRegistrationNo: new Set<string>(),
       rfidCardNo: new Set<string>(),
@@ -172,7 +171,6 @@ export function StudentImporter({ yearId }: { yearId: string }) {
       }
 
       const uniqueValues: Array<{ key: keyof typeof seenUniqueValues; value: string; label: string }> = [
-        { key: 'studentId', value: row.studentId.trim().toLocaleLowerCase(), label: 'Student ID' },
         {
           key: 'birthCertificateNo',
           value: normalizeDigits(row.birthCertificateNo.trim()),
@@ -231,10 +229,10 @@ export function StudentImporter({ yearId }: { yearId: string }) {
 
   const handleDownloadTemplate = async () => {
     const textFields = new Set([
-      'studentId',
       'birthCertificateNo',
       'studentPhone',
       'boardRegistrationNo',
+      'boardRoll',
       'boardRegistrationSession',
       'rfidCardNo',
       'permanentPostCode',
@@ -253,6 +251,8 @@ export function StudentImporter({ yearId }: { yearId: string }) {
       if (field === 'nameEn' || field === 'nameBn') instruction = 'আবশ্যক: শিক্ষার্থীর নথিতে থাকা পূর্ণ নাম দিন।';
       if (field === 'dateOfBirth') instruction = 'আবশ্যক: YYYY-MM-DD ফরম্যাটে দিন।';
       if (field === 'birthCertificateNo') instruction = 'আবশ্যক: ১৭ ডিজিটের নম্বর দিন।';
+      if (field === 'boardRegistrationNo') instruction = 'ঐচ্ছিক: বোর্ড রেজিস্ট্রেশন কার্ডের নম্বর (৮–১৪ ডিজিট)। ষষ্ঠ শ্রেণিতে যে নম্বর পেয়েছে সেটাই দিন।';
+      if (field === 'boardRoll') instruction = 'ঐচ্ছিক: বোর্ড রেজিস্ট্রেশন কার্ডের Roll No./ID (৪–১০ ডিজিট)। এটা ক্লাস রোল নয়।';
       if (field === 'className') {
         instruction = classes.length
           ? `ডাটাবেজের শ্রেণির নাম: ${classes.map((item) => item.name).join(', ')}`

@@ -258,6 +258,7 @@ export function AdminStudentEntryPreview({
             { label: 'ছাড়পত্র নম্বর', value: values.transferCertificateNo },
             { label: 'ছাড়পত্রের তারিখ', value: values.transferCertificateDate },
             { label: 'বোর্ড রেজিস্ট্রেশন নম্বর', value: values.boardRegistrationNo },
+            { label: 'বোর্ড রোল / আইডি', value: values.boardRoll },
             { label: 'বোর্ড রেজিস্ট্রেশন সেশন', value: values.boardRegistrationSession },
           ]}
         />

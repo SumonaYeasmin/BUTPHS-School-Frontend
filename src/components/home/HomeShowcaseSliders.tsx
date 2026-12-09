@@ -31,6 +31,7 @@ import {
 } from '@/src/features/community/utils/media';
 import { resolveMediaUrl } from '@/src/lib/media-url';
 import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/home/landing/LandingUI';
+import { compareStaffByRank } from '@/src/lib/staff-order';
 
 const WHY_STUDY_HIGHLIGHTS = [
   { title: 'জাতীয় শিক্ষাক্রম ও নিয়মিত মূল্যায়ন', detail: 'ষষ্ঠ থেকে দশম শ্রেণি, ধারাবাহিক পরীক্ষা ও ফলাফল', icon: BookOpen },
@@ -278,7 +279,7 @@ export function FacultyStaffPreviewSection({
   const isTeachers = groupId === 'teachers';
   const group = isTeachers ? PEOPLE_GROUPS[0] : PEOPLE_GROUPS[1];
   const members = [...(isTeachers ? teachers : staff)]
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+    .sort(compareStaffByRank)
     .slice(0, PEOPLE_PREVIEW_LIMIT);
 
   return (

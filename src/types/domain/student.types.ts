@@ -15,6 +15,8 @@ export interface Student {
   studentId: string;
   birthCertificateNo?: string | null;
   boardRegistrationNo?: string | null;
+  /** বোর্ড রেজিস্ট্রেশন কার্ডের Roll No./ID — ক্লাস রোল নয় */
+  boardRoll?: string | null;
   nameEn: string;
   nameBn?: string | null;
   photo?: string | null;

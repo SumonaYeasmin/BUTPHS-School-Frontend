@@ -52,6 +52,7 @@ import {
   cleanNumericInput,
   formatStructuredAddress,
   getClassAdmissionRules,
+  shouldShowBoardRegistration,
   getOptionalSubjectsForClassGroup,
   getRequiredDocumentChecklist,
   gpaToLetterGrade,
@@ -362,9 +363,10 @@ function ClassSpecificAdmissionFlow({
   const bdrisMatch =
     Boolean(dobYear) && BD_BIRTH_CERT_REGEX.test(birthCertificateNo) && dobYear === certYear;
 
-  const showBoardRegFields =
-    numericClass === 10 ||
-    (numericClass === 9 && (admissionType === 'TRANSFER' || admissionType === 'READMISSION'));
+  const showBoardRegFields = shouldShowBoardRegistration(
+    numericClass,
+    admissionType,
+  );
   const showTcField = admissionType === 'TRANSFER' && numericClass >= 7;
   const derivedGrade = gpaToLetterGrade(prevExamGpa);
 
@@ -1618,6 +1620,23 @@ function ClassSpecificAdmissionFlow({
                         {...register('boardRegistrationNo', {
                           onChange: (e) => {
                             e.target.value = cleanNumericInput(e.target.value, 14);
+                          },
+                        })}
+                      />
+                    </SheetField>
+
+                    <SheetField
+                      label="বোর্ড রোল / আইডি"
+                      error={errors.boardRoll?.message}
+                    >
+                      <Input
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder="কার্ডের Roll No./ID"
+                        className={cn(sheetInputClass, 'tabular-nums font-mono')}
+                        {...register('boardRoll', {
+                          onChange: (e) => {
+                            e.target.value = cleanNumericInput(e.target.value, 10);
                           },
                         })}
                       />

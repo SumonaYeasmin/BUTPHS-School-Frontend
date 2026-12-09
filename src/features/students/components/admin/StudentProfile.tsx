@@ -281,6 +281,7 @@ export function StudentProfile({
         religion: student.religion ?? undefined,
         birthCertificateNo: student.birthCertificateNo ?? '',
         boardRegistrationNo: student.boardRegistrationNo ?? '',
+        boardRoll: student.boardRoll ?? '',
         presentAddress: student.presentAddress ?? '',
         permanentAddress: student.permanentAddress ?? '',
         previousSchoolName: student.previousSchoolName ?? '',
@@ -464,6 +465,7 @@ export function StudentProfile({
       religion: student.religion ?? undefined,
       birthCertificateNo: student.birthCertificateNo ?? '',
       boardRegistrationNo: student.boardRegistrationNo ?? '',
+      boardRoll: student.boardRoll ?? '',
       presentAddress: student.presentAddress ?? '',
       permanentAddress: student.permanentAddress ?? '',
       previousSchoolName: student.previousSchoolName ?? '',
@@ -485,6 +487,7 @@ export function StudentProfile({
         religion: form.religion || null,
         birthCertificateNo: form.birthCertificateNo?.trim() || undefined,
         boardRegistrationNo: form.boardRegistrationNo?.trim() || undefined,
+        boardRoll: form.boardRoll?.trim() || undefined,
         presentAddress: form.presentAddress?.trim() || undefined,
         permanentAddress: form.permanentAddress?.trim() || undefined,
         previousSchoolName: form.previousSchoolName?.trim() || undefined,
@@ -847,6 +850,15 @@ export function StudentProfile({
                         )}
                       </button>
                     )}
+                  </dd>
+                </div>
+
+                <div>
+                  <dt className="text-sm text-muted-foreground">
+                    {'বোর্ড রোল / আইডি'}
+                  </dt>
+                  <dd className="mt-1 font-mono text-foreground">
+                    {student.boardRoll || '—'}
                   </dd>
                 </div>
 
@@ -1410,6 +1422,14 @@ export function StudentProfile({
             <Input placeholder="বোর্ড রেজিস্ট্রেশন নম্বর লিখুন"
               value={form.boardRegistrationNo ?? ''}
               onChange={(event) => setForm({ ...form, boardRegistrationNo: event.target.value })}
+            />
+          </FormField>
+          <FormField label={'বোর্ড রোল / আইডি'}>
+            <Input placeholder="বোর্ড কার্ডের Roll No./ID (৪–১০ ডিজিট)"
+              inputMode="numeric"
+              maxLength={10}
+              value={form.boardRoll ?? ''}
+              onChange={(event) => setForm({ ...form, boardRoll: event.target.value.replace(/[^0-9]/g, '') })}
             />
           </FormField>
           <FormField label={'রক্তের গ্রুপ'}>

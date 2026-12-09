@@ -137,6 +137,19 @@ export const studentsApi = baseApi.injectEndpoints({
         'Audit',
       ],
     }),
+    /**
+     * Permanently deletes a student. The backend refuses when the student has
+     * academic, financial or certificate history. The student ID is never
+     * reissued: IDs come from a counter that only moves forward.
+     */
+    deleteStudent: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/academic/students/${id}`,
+        method: 'DELETE',
+        params: { permanent: 'true' },
+      }),
+      invalidatesTags: ['Students', 'Admissions', 'Audit'],
+    }),
     getEnrollments: builder.query<
       StudentEnrollment[],
       { academicYearId?: string } | void
@@ -462,6 +475,7 @@ export const {
   useCheckStudentDuplicateQuery,
   useCreateStudentMutation,
   useUpdateStudentMutation,
+  useDeleteStudentMutation,
   useUpdateEnrollmentMutation,
   useImportStudentsMutation,
   useGetRfidCardsQuery,
