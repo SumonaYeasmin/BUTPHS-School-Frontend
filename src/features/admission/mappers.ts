@@ -63,7 +63,10 @@ export function buildDefaultAdmissionValues(
       ? db.sections.find((s) => s.classId === defaultClassId && s.name === prefillApp.preferredSection)
       : undefined) || db.sections.find((s) => s.classId === defaultClassId);
   const sectionId = matchingSection?.id ?? '';
-  const suggestedRoll = mode === 'admin' && sectionId ? String(getNextSuggestedRoll(db, activeYearId, sectionId)) : '';
+  const suggestedRoll =
+    mode === 'admin' && sectionId && (db.enrollments?.length ?? 0) > 0
+      ? String(getNextSuggestedRoll(db, activeYearId, sectionId))
+      : '';
 
   const permParts =
     prefillApp?.permanentAddressParts ||
