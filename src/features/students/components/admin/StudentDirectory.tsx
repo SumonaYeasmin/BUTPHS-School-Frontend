@@ -59,6 +59,7 @@ export function StudentDirectory({
     if (!deletingStudent) return;
     try {
       await deleteStudent(deletingStudent.id).unwrap();
+      await refetchStudents();
       toast.success(
         `শিক্ষার্থী "${deletingStudent.name}" (${deletingStudent.studentId}) মুছে ফেলা হয়েছে।`
       );
@@ -69,7 +70,11 @@ export function StudentDirectory({
     }
   };
 
-  const { data: studentsRes, isLoading: loadingStudents } = useGetStudentsQuery(
+  const {
+    data: studentsRes,
+    isLoading: loadingStudents,
+    refetch: refetchStudents,
+  } = useGetStudentsQuery(
     { academicYearId: yearId, limit: 100 },
     { skip: !yearId }
   );

@@ -158,12 +158,13 @@ export function StaffDirectory({
     currentData: currentPageResult,
     isLoading,
     isFetching,
+    refetch: refetchPage,
   } = useGetStaffPageQuery(queryParams);
   // The user is still typing (debounce not yet fired) or the new result is in flight.
   const isSearchPending = search.trim() !== debouncedSearch;
   const showLoadingRows =
     isLoading || isSearchPending || (isFetching && !currentPageResult);
-  const { data: stats } = useGetStaffStatisticsQuery();
+  const { data: stats, refetch: refetchStats } = useGetStaffStatisticsQuery();
   const [deleteStaff, { isLoading: deleting }] = useDeleteStaffMutation();
   const [createPortalAccount, { isLoading: creatingPortal }] = useCreateStaffPortalAccountMutation();
   const [togglePortalAccess, { isLoading: togglingPortal }] = useToggleStaffPortalAccessMutation();
@@ -174,6 +175,7 @@ export function StaffDirectory({
     const nextState = !user.isActive;
     try {
       await togglePortalAccess({ id: member.id, isActive: nextState }).unwrap();
+      await Promise.all([refetchPage(), refetchStats()]);
       toast.success(
         nextState
           ? `${member.name}-এর পোর্টাল অ্যাক্সেস চালু হয়েছে।`
@@ -195,6 +197,7 @@ export function StaffDirectory({
         id: member.id,
         portalRole: member.staffType === StaffType.TEACHER ? 'TEACHER' : 'ACCOUNTANT',
       }).unwrap();
+      await Promise.all([refetchPage(), refetchStats()]);
       toast.success(
         `${member.name}-এর জন্য পোর্টাল লগইন অ্যাকাউন্ট তৈরি হয়েছে।`
       );
@@ -212,6 +215,7 @@ export function StaffDirectory({
     if (!deletingMember) return;
     try {
       await deleteStaff(deletingMember.id).unwrap();
+      await Promise.all([refetchPage(), refetchStats()]);
       toast.success('স্টাফ সদস্য সফলভাবে মুছে ফেলা হয়েছে।');
       setDeletingMember(null);
     } catch (err: unknown) {
@@ -727,10 +731,11 @@ export function StaffDirectory({
           setFormOpen(false);
           setEditingMember(null);
         }}
-        onSaved={(wasEdit) => {
+        onSaved={async (wasEdit) => {
           if (!wasEdit) {
             resetFilters();
           }
+          await Promise.all([refetchPage(), refetchStats()]);
         }}
         member={editingMember}
         defaultType={defaultCreateType}

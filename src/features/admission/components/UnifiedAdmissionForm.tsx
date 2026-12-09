@@ -132,10 +132,14 @@ export function UnifiedAdmissionForm({
   );
 
   useEffect(() => {
-    if (mode === 'admin' && nextRollData?.nextRoll && !roll) {
+    if (mode !== 'admin' || !nextRollData?.nextRoll) return;
+    const isRollDirty = Boolean(form.formState.dirtyFields.roll);
+    const currentNum = Number(roll);
+    const isTaken = currentNum > 0 && nextRollData.usedRolls.includes(currentNum);
+    if (!roll || (!isRollDirty && isTaken)) {
       form.setValue('roll', String(nextRollData.nextRoll));
     }
-  }, [mode, nextRollData?.nextRoll, roll, form]);
+  }, [mode, nextRollData?.nextRoll, nextRollData?.usedRolls, roll, form]);
 
   const trimmedBcn = birthCertificateNo?.trim() ?? '';
   const trimmedBrn = boardRegistrationNo?.trim() ?? '';

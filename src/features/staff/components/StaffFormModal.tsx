@@ -211,7 +211,7 @@ export function StaffFormModal({
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved?: (isEdit: boolean) => void;
+  onSaved?: (isEdit: boolean) => void | Promise<void>;
   member: Staff | null;
   defaultType: StaffType;
   lockStaffType?: boolean;
@@ -498,11 +498,11 @@ export function StaffFormModal({
       if (member) {
         await updateStaff({ id: member.id, body }).unwrap();
         toast.success('স্টাফের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
-        onSaved?.(true);
+        await Promise.resolve(onSaved?.(true));
       } else {
         await createStaff(body).unwrap();
         toast.success('নতুন স্টাফ সফলভাবে যুক্ত হয়েছে।');
-        onSaved?.(false);
+        await Promise.resolve(onSaved?.(false));
       }
       onClose();
     } catch (err) {

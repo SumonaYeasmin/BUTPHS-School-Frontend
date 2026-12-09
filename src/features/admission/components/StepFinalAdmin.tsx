@@ -86,10 +86,14 @@ export function StepFinalAdmin({
         ));
 
   useEffect(() => {
-    if (nextRollData?.nextRoll && !roll) {
+    if (!nextRollData?.nextRoll) return;
+    const isRollDirty = Boolean(form.formState.dirtyFields.roll);
+    const currentNum = Number(roll);
+    const isTaken = currentNum > 0 && nextRollData.usedRolls.includes(currentNum);
+    if (!roll || (!isRollDirty && isTaken)) {
       setValue('roll', String(nextRollData.nextRoll), { shouldValidate: true });
     }
-  }, [nextRollData?.nextRoll, roll, setValue]);
+  }, [nextRollData?.nextRoll, nextRollData?.usedRolls, roll, form.formState.dirtyFields.roll, setValue]);
 
   const handleYearOrSectionChange = (nextYearId: string, nextSectionId: string) => {
     setValue('academicYearId', nextYearId, { shouldValidate: true });
