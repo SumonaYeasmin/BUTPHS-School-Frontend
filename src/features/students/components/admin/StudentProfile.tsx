@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { toast } from 'sonner';
+import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,11 +20,11 @@ import {
   Upload,
   User,
   Users,
-} from 'lucide-react';
-import { formatDateShort, formatNumber } from '@/src/lib/formatters';
-import { cn } from '@/src/lib/utils/cn';
-import { LoadingSkeleton } from '@/src/components/shared/Feedback';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
+} from "lucide-react";
+import { formatDateShort, formatNumber } from "@/src/lib/formatters";
+import { cn } from "@/src/lib/utils/cn";
+import { LoadingSkeleton } from "@/src/components/shared/Feedback";
+import { StatusBadge } from "@/src/components/shared/StatusBadge";
 import {
   Button,
   Card,
@@ -33,9 +33,9 @@ import {
   Modal,
   Select,
   Textarea,
-} from '@/src/components/ui/primitives';
-import { getEnumMeta } from '@/src/lib/constants/enums';
-import { closedDay, latestOpenDay, localToday } from '@/src/lib/schoolDay';
+} from "@/src/components/ui/primitives";
+import { getEnumMeta } from "@/src/lib/constants/enums";
+import { closedDay, latestOpenDay, localToday } from "@/src/lib/schoolDay";
 import {
   AttendanceMethod,
   AttendanceStatus,
@@ -45,51 +45,59 @@ import {
   RelationshipType,
   Religion,
   StudentStatus,
-} from '@/src/types/enums';
-import { useUpdateStudentMutation } from '@/src/store/api';
-import type { UpdateStudentPayload } from '@/src/features/students/api/students.api';
-import { useGetStudentByIdQuery } from '@/src/features/students/api/students.api';
-import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
-import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
-import { useGetSectionsQuery } from '@/src/services/academic/section.api';
-import { useGetAcademicGroupsQuery } from '@/src/services/academic/group.api';
-import { useGetClassSubjectsQuery } from '@/src/services/academic/class-subject.api';
-import type { MockDatabase } from '@/src/mocks/seed';
-import type { Attendance, Parent, ParentStudent, Student, StudentEnrollment, StudentRFIDcard } from '@/src/types/entities';
+} from "@/src/types/enums";
+import { useUpdateStudentMutation } from "@/src/store/api";
+import type { UpdateStudentPayload } from "@/src/features/students/api/students.api";
+import { useGetStudentByIdQuery } from "@/src/features/students/api/students.api";
+import { useGetAcademicYearsQuery } from "@/src/services/academic/year.api";
+import { useGetSchoolClassesQuery } from "@/src/services/academic/class.api";
+import { useGetSectionsQuery } from "@/src/services/academic/section.api";
+import { useGetAcademicGroupsQuery } from "@/src/services/academic/group.api";
+import { useGetClassSubjectsQuery } from "@/src/services/academic/class-subject.api";
+import type { MockDatabase } from "@/src/mocks/seed";
+import type {
+  Attendance,
+  Parent,
+  ParentStudent,
+  Student,
+  StudentEnrollment,
+  StudentRFIDcard,
+} from "@/src/types/entities";
 import {
   formatStructuredAddress,
   parseAddressToStructured,
-} from '@/src/features/admission/rules';
-import type { StructuredAddress } from '@/src/types/proposed/future';
-import { BLOOD_LABEL, errorMessage, studentInitials } from './studentShared';
+} from "@/src/features/admission/rules";
+import type { StructuredAddress } from "@/src/types/proposed/future";
+import { BLOOD_LABEL, errorMessage, studentInitials } from "./studentShared";
+import { StudentEditModal } from "./StudentEditModal";
 
 const BN_TO_EN_DIGITS: Record<string, string> = {
-  '০': '0',
-  '১': '1',
-  '২': '2',
-  '৩': '3',
-  '৪': '4',
-  '৫': '5',
-  '৬': '6',
-  '৭': '7',
-  '৮': '8',
-  '৯': '9',
+  "০": "0",
+  "১": "1",
+  "২": "2",
+  "৩": "3",
+  "৪": "4",
+  "৫": "5",
+  "৬": "6",
+  "৭": "7",
+  "৮": "8",
+  "৯": "9",
 };
 
 function cleanDigits(value: string, maxLength: number): string {
   return value
     .replace(/[০-৯]/g, (ch) => BN_TO_EN_DIGITS[ch] ?? ch)
-    .replace(/\D/g, '')
+    .replace(/\D/g, "")
     .slice(0, maxLength);
 }
 
 function cleanDecimal(value: string, maxLength = 4): string {
   const normalized = value
     .replace(/[০-৯]/g, (ch) => BN_TO_EN_DIGITS[ch] ?? ch)
-    .replace(/[^0-9.]/g, '');
-  const parts = normalized.split('.');
+    .replace(/[^0-9.]/g, "");
+  const parts = normalized.split(".");
   const rebuilt =
-    parts.length > 1 ? `${parts[0]}.${parts.slice(1).join('')}` : normalized;
+    parts.length > 1 ? `${parts[0]}.${parts.slice(1).join("")}` : normalized;
   return rebuilt.slice(0, maxLength);
 }
 
@@ -102,11 +110,12 @@ interface StudentEditFormState {
   photo: string;
   dateOfBirth: string;
   gender: Gender;
-  bloodGroup: BloodGroup | '';
-  religion: Religion | '';
+  bloodGroup: BloodGroup | "";
+  religion: Religion | "";
   birthCertificateNo: string;
   boardRegistrationNo: string;
   boardRoll: string;
+  boardRegistrationSession: string;
   rfidCardNo: string;
   presentAddressParts: StructuredAddress;
   permanentAddressParts: StructuredAddress;
@@ -140,26 +149,29 @@ interface StudentEditFormState {
 }
 
 const WEEKDAYS = [
-  { bn: 'রবি', en: 'Sun' },
-  { bn: 'সোম', en: 'Mon' },
-  { bn: 'মঙ্গল', en: 'Tue' },
-  { bn: 'বুধ', en: 'Wed' },
-  { bn: 'বৃহ', en: 'Thu' },
-  { bn: 'শুক্র', en: 'Fri' },
-  { bn: 'শনি', en: 'Sat' },
+  { bn: "রবি", en: "Sun" },
+  { bn: "সোম", en: "Mon" },
+  { bn: "মঙ্গল", en: "Tue" },
+  { bn: "বুধ", en: "Wed" },
+  { bn: "বৃহ", en: "Thu" },
+  { bn: "শুক্র", en: "Fri" },
+  { bn: "শনি", en: "Sat" },
 ];
 
-type ProfileTab = 'overview' | 'attendance' | 'academic';
+type ProfileTab = "overview" | "attendance" | "academic";
 
 function monthCells(month: string) {
-  const [year, mon] = month.split('-').map(Number);
+  const [year, mon] = month.split("-").map(Number);
   if (!year || !mon) return [];
   const pad = new Date(year, mon - 1, 1).getDay();
   const count = new Date(year, mon, 0).getDate();
-  const cells: ({ date: string; day: number } | null)[] = Array.from({ length: pad }, () => null);
+  const cells: ({ date: string; day: number } | null)[] = Array.from(
+    { length: pad },
+    () => null,
+  );
   for (let day = 1; day <= count; day += 1) {
     cells.push({
-      date: `${year}-${String(mon).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+      date: `${year}-${String(mon).padStart(2, "0")}-${String(day).padStart(2, "0")}`,
       day,
     });
   }
@@ -167,19 +179,26 @@ function monthCells(month: string) {
 }
 
 function dayTone(status?: AttendanceStatus) {
-  if (status === AttendanceStatus.PRESENT) return 'bg-primary/10 text-primary border-primary/30';
-  if (status === AttendanceStatus.LATE) return 'bg-warning/15 text-warning border-warning/30';
+  if (status === AttendanceStatus.PRESENT)
+    return "bg-primary/10 text-primary border-primary/30";
+  if (status === AttendanceStatus.LATE)
+    return "bg-warning/15 text-warning border-warning/30";
   if (status === AttendanceStatus.ABSENT)
-    return 'bg-destructive/12 text-destructive border-destructive/30';
-  if (status === AttendanceStatus.LEAVE) return 'bg-info/12 text-info border-info/30';
-  return '';
+    return "bg-destructive/12 text-destructive border-destructive/30";
+  if (status === AttendanceStatus.LEAVE)
+    return "bg-info/12 text-info border-info/30";
+  return "";
 }
 
-function computeAgeLabel(dob: string | null | undefined, refDate: string, locale: string) {
-  if (!dob || !refDate) return '';
-  const [by, bm, bd] = dob.slice(0, 10).split('-').map(Number);
-  const [ry, rm, rd] = refDate.slice(0, 10).split('-').map(Number);
-  if (!by || !bm || !bd || !ry || !rm || !rd) return '';
+function computeAgeLabel(
+  dob: string | null | undefined,
+  refDate: string,
+  locale: string,
+) {
+  if (!dob || !refDate) return "";
+  const [by, bm, bd] = dob.slice(0, 10).split("-").map(Number);
+  const [ry, rm, rd] = refDate.slice(0, 10).split("-").map(Number);
+  if (!by || !bm || !bd || !ry || !rm || !rd) return "";
   let years = ry - by;
   let months = rm - bm;
   if (rd < bd) months -= 1;
@@ -187,9 +206,9 @@ function computeAgeLabel(dob: string | null | undefined, refDate: string, locale
     years -= 1;
     months += 12;
   }
-  if (years < 0) return '';
+  if (years < 0) return "";
   if (true) {
-    return `${formatNumber(years, 'bn')} বছর ${formatNumber(months, 'bn')} মাস`;
+    return `${formatNumber(years, "bn")} বছর ${formatNumber(months, "bn")} মাস`;
   }
   return `${years} yrs ${months} mos`;
 }
@@ -209,7 +228,10 @@ function AttendanceMonth({
   picked: string | null;
   onPick: (date: string) => void;
 }) {
-  const byDate = useMemo(() => new Map(marks.map((item) => [item.date, item])), [marks]);
+  const byDate = useMemo(
+    () => new Map(marks.map((item) => [item.date, item])),
+    [marks],
+  );
   const chosen = picked ? byDate.get(picked) : undefined;
 
   return (
@@ -235,16 +257,16 @@ function AttendanceMonth({
               type="button"
               onClick={() => onPick(cell.date)}
               className={cn(
-                'h-10 rounded-[var(--radius)] border text-sm tabular-nums cursor-pointer transition-colors',
+                "h-10 rounded-[var(--radius)] border text-sm tabular-nums cursor-pointer transition-colors",
                 tone ||
                   (quiet
-                    ? 'border-transparent bg-surface-muted/70 text-muted-foreground'
-                    : 'border-border bg-surface text-foreground hover:bg-surface-muted/50'),
-                picked === cell.date && 'ring-2 ring-primary ring-offset-1',
-                cell.date === today && 'font-bold'
+                    ? "border-transparent bg-surface-muted/70 text-muted-foreground"
+                    : "border-border bg-surface text-foreground hover:bg-surface-muted/50"),
+                picked === cell.date && "ring-2 ring-primary ring-offset-1",
+                cell.date === today && "font-bold",
               )}
             >
-              {formatNumber(cell.day, 'bn')}
+              {formatNumber(cell.day, "bn")}
             </button>
           );
         })}
@@ -254,23 +276,23 @@ function AttendanceMonth({
         <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-primary/40" />
-            {'উপস্থিত'}
+            {"উপস্থিত"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-warning/45" />
-            {'বিলম্ব'}
+            {"বিলম্ব"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-destructive/50" />
-            {'অনুপস্থিত'}
+            {"অনুপস্থিত"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-info/50" />
-            {'ছুটি'}
+            {"ছুটি"}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-surface-muted border border-border" />
-            {'বন্ধ'}
+            {"বন্ধ"}
           </span>
         </div>
 
@@ -278,14 +300,17 @@ function AttendanceMonth({
           {picked ? (
             <span className="inline-flex items-center gap-2">
               <span className="font-medium tabular-nums">
-                {formatDateShort(`${picked}T12:00:00`, 'bn')}
+                {formatDateShort(`${picked}T12:00:00`, "bn")}
               </span>
               <span aria-hidden="true">·</span>
               {chosen ? (
-                <StatusBadge enumName="AttendanceStatus" value={chosen.status} />
+                <StatusBadge
+                  enumName="AttendanceStatus"
+                  value={chosen.status}
+                />
               ) : (
                 <span className="text-muted-foreground">
-                  {closedOn(picked) || 'হাজিরা নথিভুক্ত নেই'}
+                  {closedOn(picked) || "হাজিরা নথিভুক্ত নেই"}
                 </span>
               )}
               {chosen?.inTime && (
@@ -296,7 +321,7 @@ function AttendanceMonth({
             </span>
           ) : (
             <span className="text-muted-foreground">
-              {'যেকোনো তারিখে ক্লিক করে বিস্তারিত দেখুন।'}
+              {"যেকোনো তারিখে ক্লিক করে বিস্তারিত দেখুন।"}
             </span>
           )}
         </div>
@@ -317,29 +342,38 @@ export function StudentProfile({
   startEditing: boolean;
 }) {
   const [updateStudent, { isLoading }] = useUpdateStudentMutation();
-  const { data: liveStudent, isLoading: loadingStudent } = useGetStudentByIdQuery(
-    studentId,
-    { skip: !studentId }
-  );
+  const { data: liveStudent, isLoading: loadingStudent } =
+    useGetStudentByIdQuery(studentId, { skip: !studentId });
   const { data: liveYears = [] } = useGetAcademicYearsQuery();
   const { data: liveClasses = [] } = useGetSchoolClassesQuery();
   const { data: liveSections = [] } = useGetSectionsQuery();
   const { data: liveGroups = [] } = useGetAcademicGroupsQuery();
-  const { data: liveClassSubjects = [] } = useGetClassSubjectsQuery({ isActive: true });
+  const { data: liveClassSubjects = [] } = useGetClassSubjectsQuery({
+    isActive: true,
+  });
 
-  const academicYears = liveYears.length ? liveYears : db?.academicYears ?? [];
-  const classes = liveClasses.length ? liveClasses : db?.classes ?? [];
-  const sections = liveSections.length ? liveSections : db?.sections ?? [];
-  const academicGroups = liveGroups.length ? liveGroups : db?.academicGroups ?? [];
+  const academicYears = liveYears.length
+    ? liveYears
+    : (db?.academicYears ?? []);
+  const classes = liveClasses.length ? liveClasses : (db?.classes ?? []);
+  const sections = liveSections.length ? liveSections : (db?.sections ?? []);
+  const academicGroups = liveGroups.length
+    ? liveGroups
+    : (db?.academicGroups ?? []);
   const classSubjects = liveClassSubjects.length
     ? liveClassSubjects
-    : db?.classSubjects ?? [];
+    : (db?.classSubjects ?? []);
 
   type LiveStudentShape = Student & {
     enrollments?: Array<
       StudentEnrollment & {
         academicYear?: { id: string; name: string; isActive: boolean };
-        schoolClass?: { id: string; name: string; nameBn?: string | null; numericValue: number };
+        schoolClass?: {
+          id: string;
+          name: string;
+          nameBn?: string | null;
+          numericValue: number;
+        };
         section?: { id: string; name: string };
         group?: { id: string; name: string; nameBn?: string | null } | null;
       }
@@ -349,123 +383,126 @@ export function StudentProfile({
   };
 
   const student = (liveStudent ??
-    db?.students.find((item) => item.id === studentId)) as LiveStudentShape | undefined;
+    db?.students.find((item) => item.id === studentId)) as
+    LiveStudentShape | undefined;
 
   const currentYearObj = academicYears.find((y) => y.id === yearId);
   // Deterministic initial reference date for SSR hydration safety, synced to local date on mount
-  const fallbackRefDate = currentYearObj?.endDate?.slice(0, 10) || '2026-11-21';
+  const fallbackRefDate = currentYearObj?.endDate?.slice(0, 10) || "2026-11-21";
   const [today, setToday] = useState<string>(fallbackRefDate);
   const [month, setMonth] = useState<string>(fallbackRefDate.slice(0, 7));
 
   const [open, setOpen] = useState(startEditing);
   const [form, setForm] = useState<StudentEditFormState>({
-    nameEn: '',
-    nameBn: '',
-    photo: '',
-    dateOfBirth: '',
+    nameEn: "",
+    nameBn: "",
+    photo: "",
+    dateOfBirth: "",
     gender: Gender.MALE,
-    bloodGroup: '',
-    religion: '',
-    birthCertificateNo: '',
-    boardRegistrationNo: '',
-    boardRoll: '',
-    rfidCardNo: '',
+    bloodGroup: "",
+    religion: "",
+    birthCertificateNo: "",
+    boardRegistrationNo: "",
+    boardRoll: "",
+    boardRegistrationSession: "",
+    rfidCardNo: "",
     presentAddressParts: {
-      village: '',
-      postOffice: '',
-      postCode: '',
-      upazila: '',
-      district: '',
+      village: "",
+      postOffice: "",
+      postCode: "",
+      upazila: "",
+      district: "",
     },
     permanentAddressParts: {
-      village: '',
-      postOffice: '',
-      postCode: '',
-      upazila: '',
-      district: '',
+      village: "",
+      postOffice: "",
+      postCode: "",
+      upazila: "",
+      district: "",
     },
     sameAsPermanent: false,
     status: StudentStatus.ACTIVE,
-    sectionId: '',
-    groupId: '',
-    optionalClassSubjectId: '',
-    roll: '',
-    formSerialNo: '',
-    remarks: '',
-    fatherNameBn: '',
-    fatherNameEn: '',
-    fatherOccupation: '',
-    fatherPhone: '',
-    fatherNid: '',
-    motherNameBn: '',
-    motherNameEn: '',
-    motherOccupation: '',
-    motherPhone: '',
-    motherNid: '',
-    previousSchoolName: '',
-    previousSchoolAddress: '',
-    prevExamPassingYear: '',
-    prevExamRoll: '',
-    prevExamGpa: '',
-    previousGrade: '',
+    sectionId: "",
+    groupId: "",
+    optionalClassSubjectId: "",
+    roll: "",
+    formSerialNo: "",
+    remarks: "",
+    fatherNameBn: "",
+    fatherNameEn: "",
+    fatherOccupation: "",
+    fatherPhone: "",
+    fatherNid: "",
+    motherNameBn: "",
+    motherNameEn: "",
+    motherOccupation: "",
+    motherPhone: "",
+    motherNid: "",
+    previousSchoolName: "",
+    previousSchoolAddress: "",
+    prevExamPassingYear: "",
+    prevExamRoll: "",
+    prevExamGpa: "",
+    previousGrade: "",
   });
   const photoInputRef = React.useRef<HTMLInputElement | null>(null);
-  const [activeTab, setActiveTab] = useState<ProfileTab>('overview');
+  const [activeTab, setActiveTab] = useState<ProfileTab>("overview");
   const [pickedDay, setPickedDay] = useState<string | null>(null);
   const [copiedText, setCopiedText] = useState<string | null>(null);
 
   const buildEditState = React.useCallback((): StudentEditFormState => {
     if (!student) {
       return {
-        nameEn: '',
-        nameBn: '',
-        photo: '',
-        dateOfBirth: '',
+        nameEn: "",
+        nameBn: "",
+        photo: "",
+        dateOfBirth: "",
         gender: Gender.MALE,
-        bloodGroup: '',
-        religion: '',
-        birthCertificateNo: '',
-        boardRegistrationNo: '',
-        boardRoll: '',
-        rfidCardNo: '',
+        bloodGroup: "",
+        religion: "",
+        birthCertificateNo: "",
+        boardRegistrationNo: "",
+        boardRoll: "",
+        boardRegistrationSession: "",
+        rfidCardNo: "",
         presentAddressParts: {
-          village: '',
-          postOffice: '',
-          postCode: '',
-          upazila: '',
-          district: '',
+          village: "",
+          postOffice: "",
+          postCode: "",
+          upazila: "",
+          district: "",
         },
         permanentAddressParts: {
-          village: '',
-          postOffice: '',
-          postCode: '',
-          upazila: '',
-          district: '',
+          village: "",
+          postOffice: "",
+          postCode: "",
+          upazila: "",
+          district: "",
         },
         sameAsPermanent: false,
         status: StudentStatus.ACTIVE,
-        sectionId: '',
-        groupId: '',
-        optionalClassSubjectId: '',
-        roll: '',
-        formSerialNo: '',
-        remarks: '',
-        fatherNameBn: '',
-        fatherNameEn: '',
-        fatherOccupation: '',
-        fatherPhone: '',
-        fatherNid: '',
-        motherNameBn: '',
-        motherNameEn: '',
-        motherOccupation: '',
-        motherPhone: '',
-        motherNid: '',
-        previousSchoolName: '',
-        previousSchoolAddress: '',
-        prevExamPassingYear: '',
-        prevExamRoll: '',
-        prevExamGpa: '',
-        previousGrade: '',
+        sectionId: "",
+        groupId: "",
+        optionalClassSubjectId: "",
+        roll: "",
+        formSerialNo: "",
+        remarks: "",
+        fatherNameBn: "",
+        fatherNameEn: "",
+        fatherOccupation: "",
+        fatherPhone: "",
+        fatherNid: "",
+        motherNameBn: "",
+        motherNameEn: "",
+        motherOccupation: "",
+        motherPhone: "",
+        motherNid: "",
+        previousSchoolName: "",
+        previousSchoolAddress: "",
+        prevExamPassingYear: "",
+        prevExamRoll: "",
+        prevExamGpa: "",
+        previousGrade: "",
       };
     }
 
@@ -474,7 +511,8 @@ export function StudentProfile({
       (db?.enrollments ?? []).filter((item) => item.studentId === student.id)
     ).slice();
     const activeEnr =
-      stEnrollments.find((item) => item.academicYearId === yearId) ?? stEnrollments[0];
+      stEnrollments.find((item) => item.academicYearId === yearId) ??
+      stEnrollments[0];
 
     const stParents = student.parents
       ? student.parents.map((link) => ({ link, parent: link.parent }))
@@ -486,10 +524,10 @@ export function StudentProfile({
           }));
 
     const father = stParents.find(
-      (p) => p.link.relationship === RelationshipType.FATHER
+      (p) => p.link.relationship === RelationshipType.FATHER,
     )?.parent;
     const mother = stParents.find(
-      (p) => p.link.relationship === RelationshipType.MOTHER
+      (p) => p.link.relationship === RelationshipType.MOTHER,
     )?.parent;
     const stCards =
       student.rfidcards ??
@@ -498,50 +536,51 @@ export function StudentProfile({
       stCards.find((item) => item.status === CardStatus.ACTIVE) ?? stCards[0];
 
     return {
-      nameEn: student.nameEn ?? '',
-      nameBn: student.nameBn ?? '',
-      photo: student.photo ?? '',
-      dateOfBirth: student.dateOfBirth ? student.dateOfBirth.slice(0, 10) : '',
+      nameEn: student.nameEn ?? "",
+      nameBn: student.nameBn ?? "",
+      photo: student.photo ?? "",
+      dateOfBirth: student.dateOfBirth ? student.dateOfBirth.slice(0, 10) : "",
       gender: student.gender,
-      bloodGroup: student.bloodGroup ?? '',
-      religion: student.religion ?? '',
-      birthCertificateNo: student.birthCertificateNo ?? '',
-      boardRegistrationNo: student.boardRegistrationNo ?? '',
-      boardRoll: student.boardRoll ?? '',
-      rfidCardNo: activeRfid?.cardNumber ?? '',
+      bloodGroup: student.bloodGroup ?? "",
+      religion: student.religion ?? "",
+      birthCertificateNo: student.birthCertificateNo ?? "",
+      boardRegistrationNo: student.boardRegistrationNo ?? "",
+      boardRoll: student.boardRoll ?? "",
+      boardRegistrationSession: student.boardRegistrationSession ?? "",
+      rfidCardNo: activeRfid?.cardNumber ?? "",
       presentAddressParts: parseAddressToStructured(student.presentAddress),
       permanentAddressParts: parseAddressToStructured(student.permanentAddress),
       sameAsPermanent:
         Boolean(student.permanentAddress?.trim()) &&
         student.presentAddress?.trim() === student.permanentAddress?.trim(),
       status: student.status,
-      sectionId: activeEnr?.sectionId ?? '',
-      groupId: activeEnr?.groupId ?? '',
-      optionalClassSubjectId: activeEnr?.optionalClassSubjectId ?? '',
-      roll: activeEnr?.roll ? String(activeEnr.roll) : '',
-      formSerialNo: activeEnr?.formSerialNo ?? '',
-      remarks: activeEnr?.remarks ?? '',
-      fatherNameBn: father?.nameBn ?? '',
-      fatherNameEn: father?.name ?? '',
-      fatherOccupation: father?.occupation ?? '',
-      fatherPhone: father?.phone ?? '',
-      fatherNid: father?.nid ?? '',
-      motherNameBn: mother?.nameBn ?? '',
-      motherNameEn: mother?.name ?? '',
-      motherOccupation: mother?.occupation ?? '',
-      motherPhone: mother?.phone ?? '',
-      motherNid: mother?.nid ?? '',
-      previousSchoolName: student.previousSchoolName ?? '',
-      previousSchoolAddress: student.previousSchoolAddress ?? '',
+      sectionId: activeEnr?.sectionId ?? "",
+      groupId: activeEnr?.groupId ?? "",
+      optionalClassSubjectId: activeEnr?.optionalClassSubjectId ?? "",
+      roll: activeEnr?.roll ? String(activeEnr.roll) : "",
+      formSerialNo: activeEnr?.formSerialNo ?? "",
+      remarks: activeEnr?.remarks ?? "",
+      fatherNameBn: father?.nameBn ?? "",
+      fatherNameEn: father?.name ?? "",
+      fatherOccupation: father?.occupation ?? "",
+      fatherPhone: father?.phone ?? "",
+      fatherNid: father?.nid ?? "",
+      motherNameBn: mother?.nameBn ?? "",
+      motherNameEn: mother?.name ?? "",
+      motherOccupation: mother?.occupation ?? "",
+      motherPhone: mother?.phone ?? "",
+      motherNid: mother?.nid ?? "",
+      previousSchoolName: student.previousSchoolName ?? "",
+      previousSchoolAddress: student.previousSchoolAddress ?? "",
       prevExamPassingYear: student.prevExamPassingYear
         ? String(student.prevExamPassingYear)
-        : '',
-      prevExamRoll: student.prevExamRoll ?? '',
+        : "",
+      prevExamRoll: student.prevExamRoll ?? "",
       prevExamGpa:
         student.prevExamGpa !== undefined && student.prevExamGpa !== null
           ? String(student.prevExamGpa)
-          : '',
-      previousGrade: student.previousGrade ?? '',
+          : "",
+      previousGrade: student.previousGrade ?? "",
     };
   }, [student, db, yearId]);
 
@@ -555,17 +594,20 @@ export function StudentProfile({
     const clientToday = localToday();
     setToday(clientToday);
     setMonth(clientToday.slice(0, 7));
-    if (window.location.hash === '#attendance') {
-      setActiveTab('attendance');
+    if (window.location.hash === "#attendance") {
+      setActiveTab("attendance");
     }
   }, [studentId]);
 
   const copyText = (text: string, label: string) => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(text);
       setCopiedText(text);
-      toast.success(`${label} ${'কপি করা হয়েছে।'}`);
-      setTimeout(() => setCopiedText((prev) => (prev === text ? null : prev)), 1800);
+      toast.success(`${label} ${"কপি করা হয়েছে।"}`);
+      setTimeout(
+        () => setCopiedText((prev) => (prev === text ? null : prev)),
+        1800,
+      );
     }
   };
 
@@ -578,16 +620,16 @@ export function StudentProfile({
       <Card className="p-10 text-center space-y-3">
         <AlertCircle className="w-8 h-8 text-muted-foreground mx-auto" />
         <p className="text-base font-semibold text-foreground">
-          {'শিক্ষার্থী পাওয়া যায়নি।'}
+          {"শিক্ষার্থী পাওয়া যায়নি।"}
         </p>
         <p className="text-sm text-muted-foreground">
-          {'অনুরোধকৃত শিক্ষার্থীর তথ্য ডিরেক্টরিতে নেই অথবা সরানো হয়েছে।'}
+          {"অনুরোধকৃত শিক্ষার্থীর তথ্য ডিরেক্টরিতে নেই অথবা সরানো হয়েছে।"}
         </p>
         <div className="pt-2">
           <Link href="/admin/students">
             <Button variant="outline" size="sm">
               <ArrowLeft className="w-4 h-4" />
-              {'ডিরেক্টরিতে ফিরুন'}
+              {"ডিরেক্টরিতে ফিরুন"}
             </Button>
           </Link>
         </div>
@@ -602,19 +644,26 @@ export function StudentProfile({
   )
     .slice()
     .sort((a, b) => {
-      const ya = academicYears.find((y) => y.id === a.academicYearId)?.name ?? '';
-      const yb = academicYears.find((y) => y.id === b.academicYearId)?.name ?? '';
+      const ya =
+        academicYears.find((y) => y.id === a.academicYearId)?.name ?? "";
+      const yb =
+        academicYears.find((y) => y.id === b.academicYearId)?.name ?? "";
       return yb.localeCompare(ya);
     });
   const enrollment =
-    enrollments.find((item) => item.academicYearId === yearId) ?? enrollments[0];
+    enrollments.find((item) => item.academicYearId === yearId) ??
+    enrollments[0];
   const section = enrollment
-    ? sections.find((item) => item.id === enrollment.sectionId) ??
-      (enrollment as { section?: { id: string; name: string } }).section
+    ? (sections.find((item) => item.id === enrollment.sectionId) ??
+      (enrollment as { section?: { id: string; name: string } }).section)
     : undefined;
   const group = enrollment?.groupId
-    ? academicGroups.find((item) => item.id === enrollment.groupId) ??
-      (enrollment as { group?: { id: string; name: string; nameBn?: string | null } }).group
+    ? (academicGroups.find((item) => item.id === enrollment.groupId) ??
+      (
+        enrollment as {
+          group?: { id: string; name: string; nameBn?: string | null };
+        }
+      ).group)
     : undefined;
 
   const guardians = (
@@ -634,59 +683,91 @@ export function StudentProfile({
   const cards =
     student.rfidcards ??
     (db?.rfidCards ?? []).filter((item) => item.studentId === student.id);
-  const activeCard = cards.find((item) => item.status === CardStatus.ACTIVE) ?? cards[0];
+  const activeCard =
+    cards.find((item) => item.status === CardStatus.ACTIVE) ?? cards[0];
 
   // Class teacher & optional subject for current enrollment
-  const classTeacherLink = section && db
-    ? db.sectionClassTeachers.find(
-        (row) => row.sectionId === section.id && row.academicYearId === yearId
-      )
-    : null;
-  const classTeacher = classTeacherLink && db
-    ? db.staff.find((st) => st.id === classTeacherLink.staffId)
-    : null;
+  const classTeacherLink =
+    section && db
+      ? db.sectionClassTeachers.find(
+          (row) =>
+            row.sectionId === section.id && row.academicYearId === yearId,
+        )
+      : null;
+  const classTeacher =
+    classTeacherLink && db
+      ? db.staff.find((st) => st.id === classTeacherLink.staffId)
+      : null;
 
-  const optSubject = enrollment?.optionalClassSubjectId && db
-    ? db.classSubjects.find((cs) => cs.id === enrollment.optionalClassSubjectId)
-    : null;
-  const optSubjectMaster = optSubject && db
-    ? db.subjects.find((s) => s.id === optSubject.subjectId)
-    : null;
+  const optSubject =
+    enrollment?.optionalClassSubjectId && db
+      ? db.classSubjects.find(
+          (cs) => cs.id === enrollment.optionalClassSubjectId,
+        )
+      : null;
+  const optSubjectMaster =
+    optSubject && db
+      ? db.subjects.find((s) => s.id === optSubject.subjectId)
+      : null;
 
   // Attendance analytics
-  const todayClosed = db ? closedDay(db, today, yearId) : '';
-  const todayMark = enrollment && db
-    ? db.attendances.find(
-        (item) => item.studentEnrollmentId === enrollment.id && item.date === today
-      )
-    : undefined;
-  const method = enrollment && db
-    ? db.classAttendanceConfigs.find((item) => item.classId === enrollment.classId)?.method
-    : undefined;
-  const registerDate = todayClosed && db ? latestOpenDay(db, yearId, today) : today;
+  const todayClosed = db ? closedDay(db, today, yearId) : "";
+  const todayMark =
+    enrollment && db
+      ? db.attendances.find(
+          (item) =>
+            item.studentEnrollmentId === enrollment.id && item.date === today,
+        )
+      : undefined;
+  const method =
+    enrollment && db
+      ? db.classAttendanceConfigs.find(
+          (item) => item.classId === enrollment.classId,
+        )?.method
+      : undefined;
+  const registerDate =
+    todayClosed && db ? latestOpenDay(db, yearId, today) : today;
 
-  const allMarks = enrollment && db
-    ? db.attendances.filter((item) => item.studentEnrollmentId === enrollment.id)
-    : [];
-  const totalPresent = allMarks.filter((item) => item.status === AttendanceStatus.PRESENT).length;
-  const totalLate = allMarks.filter((item) => item.status === AttendanceStatus.LATE).length;
-  const totalAbsent = allMarks.filter((item) => item.status === AttendanceStatus.ABSENT).length;
-  const totalLeave = allMarks.filter((item) => item.status === AttendanceStatus.LEAVE).length;
+  const allMarks =
+    enrollment && db
+      ? db.attendances.filter(
+          (item) => item.studentEnrollmentId === enrollment.id,
+        )
+      : [];
+  const totalPresent = allMarks.filter(
+    (item) => item.status === AttendanceStatus.PRESENT,
+  ).length;
+  const totalLate = allMarks.filter(
+    (item) => item.status === AttendanceStatus.LATE,
+  ).length;
+  const totalAbsent = allMarks.filter(
+    (item) => item.status === AttendanceStatus.ABSENT,
+  ).length;
+  const totalLeave = allMarks.filter(
+    (item) => item.status === AttendanceStatus.LEAVE,
+  ).length;
   const totalWorkingDays = totalPresent + totalLate + totalAbsent + totalLeave;
   const annualAttendanceRate =
-    totalWorkingDays > 0 ? Math.round(((totalPresent + totalLate) / totalWorkingDays) * 100) : null;
+    totalWorkingDays > 0
+      ? Math.round(((totalPresent + totalLate) / totalWorkingDays) * 100)
+      : null;
 
-  const monthMarks = enrollment && db
-    ? db.attendances
-        .filter((item) => item.studentEnrollmentId === enrollment.id && item.date.startsWith(month))
-        .sort((a, b) => b.date.localeCompare(a.date))
-    : [];
+  const monthMarks =
+    enrollment && db
+      ? db.attendances
+          .filter(
+            (item) =>
+              item.studentEnrollmentId === enrollment.id &&
+              item.date.startsWith(month),
+          )
+          .sort((a, b) => b.date.localeCompare(a.date))
+      : [];
   const monthCount = (st: AttendanceStatus) =>
     monthMarks.filter((item) => item.status === st).length;
 
   const resolveClassText = (cId: string) => {
     const c = classes.find((item) => item.id === cId);
-    if (!c) return '—';
+    if (!c) return "—";
     return c.nameBn || c.name;
   };
 
@@ -697,13 +778,15 @@ export function StudentProfile({
     .map((res) => {
       const exam = db?.exams.find((e) => e.id === res.examId);
       const enr = enrollments.find((e) => e.id === res.studentEnrollmentId);
-      const yr = enr ? academicYears.find((y) => y.id === enr.academicYearId) : undefined;
+      const yr = enr
+        ? academicYears.find((y) => y.id === enr.academicYearId)
+        : undefined;
       return {
         ...res,
-        examName: exam?.name ?? '—',
+        examName: exam?.name ?? "—",
         examDate: exam?.startDate ?? res.createdAt,
-        yearName: yr?.name ?? '—',
-        classText: enr ? resolveClassText(enr.classId) : '—',
+        yearName: yr?.name ?? "—",
+        classText: enr ? resolveClassText(enr.classId) : "—",
       };
     })
     .sort((a, b) => b.examDate.localeCompare(a.examDate));
@@ -711,26 +794,37 @@ export function StudentProfile({
   const latestResult = examResults[0];
 
   const religionLabel = student.religion
-    ? getEnumMeta('Religion', student.religion).bn
-    : '—';
+    ? getEnumMeta("Religion", student.religion).bn
+    : "—";
 
-  const ageText = computeAgeLabel(student.dateOfBirth, today, 'bn');
+  const ageText = computeAgeLabel(student.dateOfBirth, today, "bn");
 
   const fatherLink = guardians.find(
-    (g) => g.link.relationship === RelationshipType.FATHER
+    (g) => g.link.relationship === RelationshipType.FATHER,
   );
   const motherLink = guardians.find(
-    (g) => g.link.relationship === RelationshipType.MOTHER
+    (g) => g.link.relationship === RelationshipType.MOTHER,
   );
 
   const enrolledClassObj = enrollment
-    ? classes.find((c) => c.id === enrollment.classId) ??
-      (enrollment as { schoolClass?: { id: string; name: string; nameBn?: string | null; numericValue: number } }).schoolClass
+    ? (classes.find((c) => c.id === enrollment.classId) ??
+      (
+        enrollment as {
+          schoolClass?: {
+            id: string;
+            name: string;
+            nameBn?: string | null;
+            numericValue: number;
+          };
+        }
+      ).schoolClass)
     : undefined;
   const enrolledNumericClass = enrolledClassObj?.numericValue ?? 6;
 
   const classSections = enrollment
-    ? sections.filter((s) => s.classId === enrollment.classId && s.isActive !== false)
+    ? sections.filter(
+        (s) => s.classId === enrollment.classId && s.isActive !== false,
+      )
     : [];
 
   const optionalSubjectChoices = enrollment
@@ -739,26 +833,27 @@ export function StudentProfile({
           cs.isOptional &&
           cs.isActive !== false &&
           cs.classId === enrollment.classId &&
-          (!enrollment.academicYearId || cs.academicYearId === enrollment.academicYearId) &&
-          (!form.groupId || !cs.groupId || cs.groupId === form.groupId)
+          (!enrollment.academicYearId ||
+            cs.academicYearId === enrollment.academicYearId) &&
+          (!form.groupId || !cs.groupId || cs.groupId === form.groupId),
       )
     : [];
 
   const handlePhotoUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    event.target.value = '';
+    event.target.value = "";
     if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      toast.error('শুধুমাত্র JPG, PNG অথবা WebP ছবি আপলোড করুন।');
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      toast.error("শুধুমাত্র JPG, PNG অথবা WebP ছবি আপলোড করুন।");
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
-      toast.error('ছবির সাইজ সর্বোচ্চ ২ মেগাবাইট হতে পারবে।');
+      toast.error("ছবির সাইজ সর্বোচ্চ ২ মেগাবাইট হতে পারবে।");
       return;
     }
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
+      if (typeof reader.result === "string") {
         setForm((prev) => ({ ...prev, photo: reader.result as string }));
       }
     };
@@ -774,37 +869,47 @@ export function StudentProfile({
     event.preventDefault();
 
     if (!form.nameEn.trim() || form.nameEn.trim().length < 2) {
-      toast.error('শিক্ষার্থীর ইংরেজি নাম লিখুন।');
+      toast.error("শিক্ষার্থীর ইংরেজি নাম লিখুন।");
       return;
     }
-    if (form.birthCertificateNo.trim() && !/^\d{17}$/.test(form.birthCertificateNo.trim())) {
-      toast.error('জন্ম নিবন্ধন নম্বর অবশ্যই ১৭ ডিজিটের হতে হবে।');
+    if (
+      form.birthCertificateNo.trim() &&
+      !/^\d{17}$/.test(form.birthCertificateNo.trim())
+    ) {
+      toast.error("জন্ম নিবন্ধন নম্বর অবশ্যই ১৭ ডিজিটের হতে হবে।");
       return;
     }
     if (form.boardRoll.trim() && !/^[0-9]{4,10}$/.test(form.boardRoll.trim())) {
-      toast.error('বোর্ড রোল / আইডি ৪ থেকে ১০ ডিজিটের সংখ্যা হতে হবে।');
+      toast.error("বোর্ড রোল / আইডি ৪ থেকে ১০ ডিজিটের সংখ্যা হতে হবে।");
+      return;
+    }
+    if (
+      form.boardRegistrationNo.trim() &&
+      !/^[0-9]{8,14}$/.test(form.boardRegistrationNo.trim())
+    ) {
+      toast.error("বোর্ড রেজিস্ট্রেশন নম্বর ৮ থেকে ১৪ ডিজিটের সংখ্যা হতে হবে।");
       return;
     }
     if (form.fatherPhone.trim() && !BD_PHONE_RE.test(form.fatherPhone.trim())) {
-      toast.error('পিতার মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।');
+      toast.error("পিতার মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।");
       return;
     }
     if (form.motherPhone.trim() && !BD_PHONE_RE.test(form.motherPhone.trim())) {
-      toast.error('মাতার মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।');
+      toast.error("মাতার মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।");
       return;
     }
     if (form.fatherNid.trim() && !NID_RE.test(form.fatherNid.trim())) {
-      toast.error('পিতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।');
+      toast.error("পিতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।");
       return;
     }
     if (form.motherNid.trim() && !NID_RE.test(form.motherNid.trim())) {
-      toast.error('মাতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।');
+      toast.error("মাতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।");
       return;
     }
     if (form.prevExamGpa.trim()) {
       const gpaNum = Number(form.prevExamGpa.trim());
       if (Number.isNaN(gpaNum) || gpaNum < 0 || gpaNum > 5) {
-        toast.error('জিপিএ ০.০০ থেকে ৫.০০-এর মধ্যে হতে হবে।');
+        toast.error("জিপিএ ০.০০ থেকে ৫.০০-এর মধ্যে হতে হবে।");
         return;
       }
     }
@@ -813,7 +918,7 @@ export function StudentProfile({
       form.permanentAddressParts.postCode.trim() &&
       !/^\d{4}$/.test(form.permanentAddressParts.postCode.trim())
     ) {
-      toast.error('স্থায়ী ঠিকানার পোস্ট কোড ৪ ডিজিটের হতে হবে।');
+      toast.error("স্থায়ী ঠিকানার পোস্ট কোড ৪ ডিজিটের হতে হবে।");
       return;
     }
     if (
@@ -821,13 +926,17 @@ export function StudentProfile({
       form.presentAddressParts.postCode.trim() &&
       !/^\d{4}$/.test(form.presentAddressParts.postCode.trim())
     ) {
-      toast.error('বর্তমান ঠিকানার পোস্ট কোড ৪ ডিজিটের হতে হবে।');
+      toast.error("বর্তমান ঠিকানার পোস্ট কোড ৪ ডিজিটের হতে হবে।");
       return;
     }
 
-    const permanentFormatted = formatStructuredAddress(form.permanentAddressParts);
+    const permanentFormatted = formatStructuredAddress(
+      form.permanentAddressParts,
+    );
     const presentFormatted = formatStructuredAddress(
-      form.sameAsPermanent ? form.permanentAddressParts : form.presentAddressParts
+      form.sameAsPermanent
+        ? form.permanentAddressParts
+        : form.presentAddressParts,
     );
 
     const payload: UpdateStudentPayload = {
@@ -842,6 +951,8 @@ export function StudentProfile({
       birthCertificateNo: form.birthCertificateNo.trim() || undefined,
       boardRegistrationNo: form.boardRegistrationNo.trim() || undefined,
       boardRoll: form.boardRoll.trim() || undefined,
+      boardRegistrationSession:
+        form.boardRegistrationSession.trim() || undefined,
       rfidCardNo: form.rfidCardNo.trim() || undefined,
       presentAddress: presentFormatted || undefined,
       permanentAddress: permanentFormatted || undefined,
@@ -851,7 +962,9 @@ export function StudentProfile({
         ? Number(form.prevExamPassingYear.trim())
         : undefined,
       prevExamRoll: form.prevExamRoll.trim() || undefined,
-      prevExamGpa: form.prevExamGpa.trim() ? Number(form.prevExamGpa.trim()) : undefined,
+      prevExamGpa: form.prevExamGpa.trim()
+        ? Number(form.prevExamGpa.trim())
+        : undefined,
       previousGrade: form.previousGrade.trim() || undefined,
       status:
         student.status === StudentStatus.TRANSFERRED ||
@@ -867,7 +980,7 @@ export function StudentProfile({
       if (form.roll.trim()) {
         const rollNum = Number(form.roll.trim());
         if (!Number.isInteger(rollNum) || rollNum < 1) {
-          toast.error('সঠিক রোল নম্বর প্রদান করুন।');
+          toast.error("সঠিক রোল নম্বর প্রদান করুন।");
           return;
         }
         payload.roll = rollNum;
@@ -897,10 +1010,10 @@ export function StudentProfile({
 
     try {
       await updateStudent(payload).unwrap();
-      toast.success('শিক্ষার্থীর তথ্য হালনাগাদ হয়েছে।');
+      toast.success("শিক্ষার্থীর তথ্য হালনাগাদ হয়েছে।");
       setOpen(false);
     } catch (err) {
-      toast.error(errorMessage(err, 'হালনাগাদ করা যায়নি।'));
+      toast.error(errorMessage(err, "হালনাগাদ করা যায়নি।"));
     }
   };
 
@@ -913,7 +1026,7 @@ export function StudentProfile({
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span>{'শিক্ষার্থী ডিরেক্টরিতে ফিরুন'}</span>
+          <span>{"শিক্ষার্থী ডিরেক্টরিতে ফিরুন"}</span>
         </Link>
         <span className="text-sm text-muted-foreground font-mono">
           {student.studentId}
@@ -927,10 +1040,10 @@ export function StudentProfile({
           <div className="flex items-start sm:items-center gap-4 min-w-0">
             <div
               className={cn(
-                'w-16 h-16 rounded-[var(--radius)] flex items-center justify-center font-bold text-xl shrink-0 border border-border overflow-hidden',
+                "w-24 sm:w-28 aspect-[7/9] rounded-none flex items-center justify-center font-bold text-xl shrink-0 border-2 border-white bg-white overflow-hidden shadow-md ring-1 ring-border",
                 student.gender === Gender.FEMALE
-                  ? 'bg-secondary/10 text-secondary'
-                  : 'bg-primary/10 text-primary'
+                  ? "bg-secondary/10 text-secondary"
+                  : "bg-primary/10 text-primary",
               )}
             >
               {student.photo ? (
@@ -958,9 +1071,9 @@ export function StudentProfile({
               <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-muted-foreground pt-0.5 tabular-nums">
                 <button
                   type="button"
-                  onClick={() => copyText(student.studentId, 'শিক্ষার্থী আইডি')}
+                  onClick={() => copyText(student.studentId, "শিক্ষার্থী আইডি")}
                   className="inline-flex items-center gap-1 font-mono text-foreground hover:text-primary transition-colors cursor-pointer"
-                  title={'আইডি কপি করুন'}
+                  title={"আইডি কপি করুন"}
                 >
                   <span>{student.studentId}</span>
                   {copiedText === student.studentId ? (
@@ -973,13 +1086,14 @@ export function StudentProfile({
                 {enrollment ? (
                   <>
                     <span className="font-medium text-foreground">
-                      {resolveClassText(enrollment.classId)} ({section?.name ?? '—'})
+                      {resolveClassText(enrollment.classId)} (
+                      {section?.name ?? "—"})
                     </span>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {'রোল'}{' '}
+                      {"রোল"}{" "}
                       <strong className="text-foreground">
-                        {formatNumber(enrollment.roll, 'bn')}
+                        {formatNumber(enrollment.roll, "bn")}
                       </strong>
                     </span>
                     {group && (
@@ -990,15 +1104,13 @@ export function StudentProfile({
                     )}
                   </>
                 ) : (
-                  <span>
-                    {'চলতি শিক্ষাবর্ষে এনরোলমেন্ট নেই'}
-                  </span>
+                  <span>{"চলতি শিক্ষাবর্ষে এনরোলমেন্ট নেই"}</span>
                 )}
                 {student.bloodGroup && (
                   <>
                     <span aria-hidden="true">·</span>
                     <span>
-                      {'রক্তের গ্রুপ:'}{' '}
+                      {"রক্তের গ্রুপ:"}{" "}
                       <strong className="text-foreground">
                         {BLOOD_LABEL[student.bloodGroup] || student.bloodGroup}
                       </strong>
@@ -1013,7 +1125,7 @@ export function StudentProfile({
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button size="sm" variant="primary" onClick={beginEdit}>
               <Pencil className="w-3.5 h-3.5" />
-              <span>{'তথ্য সম্পাদনা'}</span>
+              <span>{"তথ্য সম্পাদনা"}</span>
             </Button>
           </div>
         </div>
@@ -1022,66 +1134,74 @@ export function StudentProfile({
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border-t border-border divide-y sm:divide-y-0 sm:divide-x divide-border bg-surface-muted/30">
           <div className="p-5 space-y-1.5">
             <span className="text-sm font-bold text-foreground">
-              {'বার্ষিক উপস্থিতি'}
+              {"বার্ষিক উপস্থিতি"}
             </span>
             <div className="flex items-baseline gap-2 tabular-nums">
               <span
                 className={cn(
-                  'text-2xl sm:text-3xl font-extrabold tracking-tight',
+                  "text-2xl sm:text-3xl font-extrabold tracking-tight",
                   annualAttendanceRate === null
-                    ? 'text-foreground'
+                    ? "text-foreground"
                     : annualAttendanceRate >= 85
-                      ? 'text-primary'
+                      ? "text-primary"
                       : annualAttendanceRate >= 75
-                        ? 'text-warning'
-                        : 'text-destructive'
+                        ? "text-warning"
+                        : "text-destructive",
                 )}
               >
                 {annualAttendanceRate !== null
-                  ? `${formatNumber(annualAttendanceRate, 'bn')}%`
-                  : '—'}
+                  ? `${formatNumber(annualAttendanceRate, "bn")}%`
+                  : "—"}
               </span>
               <span className="text-sm font-semibold text-muted-foreground">
                 {totalWorkingDays > 0
-                  ? `(${formatNumber(totalPresent + totalLate, 'bn')}/${formatNumber(totalWorkingDays, 'bn')} দিন)`
-                  : 'তথ্য নেই'}
+                  ? `(${formatNumber(totalPresent + totalLate, "bn")}/${formatNumber(totalWorkingDays, "bn")} দিন)`
+                  : "তথ্য নেই"}
               </span>
             </div>
           </div>
 
           <div className="p-5 space-y-1.5">
             <span className="text-sm font-bold text-foreground">
-              {'সর্বশেষ পরীক্ষার ফলাফল'}
+              {"সর্বশেষ পরীক্ষার ফলাফল"}
             </span>
             {latestResult ? (
               <div className="flex items-baseline gap-2 tabular-nums">
                 <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                  GPA {latestResult.gpa != null ? latestResult.gpa.toFixed(2) : '—'}
+                  GPA{" "}
+                  {latestResult.gpa != null ? latestResult.gpa.toFixed(2) : "—"}
                 </span>
                 <span className="text-sm font-semibold text-muted-foreground truncate">
-                  {latestResult.letterGrade ? `${latestResult.letterGrade} · ` : ''}
+                  {latestResult.letterGrade
+                    ? `${latestResult.letterGrade} · `
+                    : ""}
                   {latestResult.meritPosition
-                    ? `মেধাক্রম #${formatNumber(latestResult.meritPosition, 'bn')}`
+                    ? `মেধাক্রম #${formatNumber(latestResult.meritPosition, "bn")}`
                     : latestResult.examName}
                 </span>
               </div>
             ) : (
               <p className="text-base font-semibold text-muted-foreground">
-                {'কোনো প্রকাশিত ফল নেই'}
+                {"কোনো প্রকাশিত ফল নেই"}
               </p>
             )}
           </div>
 
           <div className="p-5 space-y-1.5">
             <span className="text-sm font-bold text-foreground">
-              {'আজকের উপস্থিতি'}
+              {"আজকের উপস্থিতি"}
             </span>
             <div className="flex items-center gap-2 text-base">
               {todayClosed ? (
-                <span className="font-semibold text-muted-foreground">{todayClosed}</span>
+                <span className="font-semibold text-muted-foreground">
+                  {todayClosed}
+                </span>
               ) : todayMark ? (
                 <>
-                  <StatusBadge enumName="AttendanceStatus" value={todayMark.status} />
+                  <StatusBadge
+                    enumName="AttendanceStatus"
+                    value={todayMark.status}
+                  />
                   {todayMark.inTime && (
                     <span className="text-sm font-mono text-muted-foreground tabular-nums font-semibold">
                       {todayMark.inTime.slice(11, 16)}
@@ -1090,11 +1210,11 @@ export function StudentProfile({
                 </>
               ) : method === AttendanceMethod.RFID ? (
                 <span className="text-sm font-semibold text-info">
-                  {'এখনো স্ক্যান হয়নি'}
+                  {"এখনো স্ক্যান হয়নি"}
                 </span>
               ) : (
                 <span className="text-sm font-medium text-muted-foreground">
-                  {'এখনো নথিভুক্ত হয়নি'}
+                  {"এখনো নথিভুক্ত হয়নি"}
                 </span>
               )}
             </div>
@@ -1102,7 +1222,7 @@ export function StudentProfile({
 
           <div className="p-5 space-y-1.5">
             <span className="text-sm font-bold text-foreground">
-              {'প্রধান অভিভাবক'}
+              {"প্রধান অভিভাবক"}
             </span>
             {primaryGuardian?.parent ? (
               <div className="flex items-center justify-between gap-2">
@@ -1110,7 +1230,7 @@ export function StudentProfile({
                   {primaryGuardian.parent.nameBn || primaryGuardian.parent.name}
                 </span>
                 {primaryGuardian.parent.phone &&
-                  !primaryGuardian.parent.phone.startsWith('unused-') && (
+                  !primaryGuardian.parent.phone.startsWith("unused-") && (
                     <a
                       href={`tel:${primaryGuardian.parent.phone}`}
                       className="inline-flex items-center gap-1 text-sm font-mono text-primary font-bold hover:underline shrink-0"
@@ -1122,7 +1242,7 @@ export function StudentProfile({
               </div>
             ) : (
               <p className="text-base font-medium text-muted-foreground">
-                {'সংযুক্ত নেই'}
+                {"সংযুক্ত নেই"}
               </p>
             )}
           </div>
@@ -1135,15 +1255,15 @@ export function StudentProfile({
         role="tablist"
       >
         {[
-          { id: 'overview' as const, label: 'সার্বিক পরিচিতি', icon: User },
+          { id: "overview" as const, label: "সার্বিক পরিচিতি", icon: User },
           {
-            id: 'attendance' as const,
-            label: 'হাজিরা ও ক্যালেন্ডার',
+            id: "attendance" as const,
+            label: "হাজিরা ও ক্যালেন্ডার",
             icon: Calendar,
           },
           {
-            id: 'academic' as const,
-            label: 'একাডেমিক ও ফলাফল',
+            id: "academic" as const,
+            label: "একাডেমিক ও ফলাফল",
             icon: GraduationCap,
           },
         ].map((tab) => {
@@ -1157,10 +1277,10 @@ export function StudentProfile({
               aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
               className={cn(
-                'flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer',
+                "flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer",
                 isActive
-                  ? 'border-primary text-primary font-semibold'
-                  : 'border-transparent text-muted-foreground hover:text-foreground'
+                  ? "border-primary text-primary font-semibold"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               <Icon className="w-4 h-4" />
@@ -1171,60 +1291,65 @@ export function StudentProfile({
       </div>
 
       {/* TAB 1: OVERVIEW */}
-      {activeTab === 'overview' && (
+      {activeTab === "overview" && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
           {/* Left 2 Columns: Personal Dossier & Current Academic Placement */}
           <Card className="lg:col-span-2 divide-y divide-border">
             <div className="p-5 sm:p-6 space-y-5">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
-                  {'ব্যক্তিগত ও নিবন্ধন তথ্য'}
+                  {"ব্যক্তিগত ও নিবন্ধন তথ্য"}
                 </h3>
-                <Button size="sm" variant="ghost" onClick={beginEdit} className="text-primary">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={beginEdit}
+                  className="text-primary"
+                >
                   <Pencil className="w-3.5 h-3.5" />
-                  <span>{'সম্পাদনা'}</span>
+                  <span>{"সম্পাদনা"}</span>
                 </Button>
               </div>
 
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-base">
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'জন্ম তারিখ ও বয়স'}
+                    {"জন্ম তারিখ ও বয়স"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground tabular-nums">
                     {student.dateOfBirth
-                      ? `${formatDateShort(student.dateOfBirth, 'bn')}${ageText ? ` (${ageText})` : ''}`
-                      : '—'}
+                      ? `${formatDateShort(student.dateOfBirth, "bn")}${ageText ? ` (${ageText})` : ""}`
+                      : "—"}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'লিঙ্গ ও ধর্ম'}
+                    {"লিঙ্গ ও ধর্ম"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {student.gender === Gender.MALE ? 'ছাত্র' : 'ছাত্রী'}{' '}
-                    · {religionLabel}
+                    {student.gender === Gender.MALE ? "ছাত্র" : "ছাত্রী"} ·{" "}
+                    {religionLabel}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'জন্ম নিবন্ধন নম্বর (BRN)'}
+                    {"জন্ম নিবন্ধন নম্বর (BRN)"}
                   </dt>
                   <dd className="mt-1 flex items-center gap-1.5 font-mono text-foreground">
-                    <span>{student.birthCertificateNo || '—'}</span>
+                    <span>{student.birthCertificateNo || "—"}</span>
                     {student.birthCertificateNo && (
                       <button
                         type="button"
                         onClick={() =>
                           copyText(
                             student.birthCertificateNo!,
-                            'জন্ম নিবন্ধন নম্বর'
+                            "জন্ম নিবন্ধন নম্বর",
                           )
                         }
                         className="text-muted-foreground hover:text-foreground cursor-pointer"
-                        aria-label={'কপি করুন'}
+                        aria-label={"কপি করুন"}
                       >
                         {copiedText === student.birthCertificateNo ? (
                           <Check className="w-3.5 h-3.5 text-success" />
@@ -1238,21 +1363,21 @@ export function StudentProfile({
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'বোর্ড রেজিস্ট্রেশন নম্বর'}
+                    {"বোর্ড রেজিস্ট্রেশন নম্বর"}
                   </dt>
                   <dd className="mt-1 flex items-center gap-1.5 font-mono text-foreground">
-                    <span>{student.boardRegistrationNo || '—'}</span>
+                    <span>{student.boardRegistrationNo || "—"}</span>
                     {student.boardRegistrationNo && (
                       <button
                         type="button"
                         onClick={() =>
                           copyText(
                             student.boardRegistrationNo!,
-                            'বোর্ড রেজিস্ট্রেশন'
+                            "বোর্ড রেজিস্ট্রেশন",
                           )
                         }
                         className="text-muted-foreground hover:text-foreground cursor-pointer"
-                        aria-label={'কপি করুন'}
+                        aria-label={"কপি করুন"}
                       >
                         {copiedText === student.boardRegistrationNo ? (
                           <Check className="w-3.5 h-3.5 text-success" />
@@ -1266,49 +1391,51 @@ export function StudentProfile({
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'বোর্ড রোল / আইডি'}
+                    {"বোর্ড রোল / আইডি"}
                   </dt>
                   <dd className="mt-1 font-mono text-foreground">
-                    {student.boardRoll || '—'}
+                    {student.boardRoll || "—"}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'ভর্তির তারিখ'}
+                    {"ভর্তির তারিখ"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground tabular-nums">
-                    {student.admissionDate ? formatDateShort(student.admissionDate, 'bn') : '—'}
+                    {student.admissionDate
+                      ? formatDateShort(student.admissionDate, "bn")
+                      : "—"}
                   </dd>
                 </div>
 
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'পূর্বের শিক্ষাপ্রতিষ্ঠান ও জিপিএ'}
+                    {"পূর্বের শিক্ষাপ্রতিষ্ঠান ও জিপিএ"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {student.previousSchoolName || '—'}
+                    {student.previousSchoolName || "—"}
                     {student.previousGpa
-                      ? ` · GPA ${formatNumber(student.previousGpa, 'bn')}`
-                      : ''}
+                      ? ` · GPA ${formatNumber(student.previousGpa, "bn")}`
+                      : ""}
                   </dd>
                 </div>
 
                 <div className="sm:col-span-2">
                   <dt className="text-sm text-muted-foreground">
-                    {'বর্তমান ঠিকানা'}
+                    {"বর্তমান ঠিকানা"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {student.presentAddress || '—'}
+                    {student.presentAddress || "—"}
                   </dd>
                 </div>
 
                 <div className="sm:col-span-2">
                   <dt className="text-sm text-muted-foreground">
-                    {'স্থায়ী ঠিকানা'}
+                    {"স্থায়ী ঠিকানা"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {student.permanentAddress || student.presentAddress || '—'}
+                    {student.permanentAddress || student.presentAddress || "—"}
                   </dd>
                 </div>
               </dl>
@@ -1318,64 +1445,70 @@ export function StudentProfile({
             <div className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
-                  {'চলতি সেশনের একাডেমিক অবস্থান'}
+                  {"চলতি সেশনের একাডেমিক অবস্থান"}
                 </h3>
                 <Link
                   href="/admin/students/enrollments"
                   className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
                 >
-                  <span>{'এনরোলমেন্ট ব্যবস্থাপনা'}</span>
+                  <span>{"এনরোলমেন্ট ব্যবস্থাপনা"}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </div>
 
               <dl className="grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-4 text-base">
                 <div>
-                  <dt className="text-sm text-muted-foreground">{'শিক্ষাবর্ষ'}</dt>
+                  <dt className="text-sm text-muted-foreground">
+                    {"শিক্ষাবর্ষ"}
+                  </dt>
                   <dd className="mt-1 font-medium text-foreground tabular-nums">
-                    {currentYearObj?.name ?? '—'}
+                    {currentYearObj?.name ?? "—"}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'শ্রেণি ও শাখা'}
+                    {"শ্রেণি ও শাখা"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {enrollment
-                      ? `${resolveClassText(enrollment.classId)} · ${section?.name ?? '—'}`
-                      : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">{'শ্রেণি রোল'}</dt>
-                  <dd className="mt-1 font-semibold text-foreground tabular-nums">
-                    {enrollment ? `#${formatNumber(enrollment.roll, 'bn')}` : '—'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-muted-foreground">{'বিভাগ'}</dt>
-                  <dd className="mt-1 font-medium text-foreground">
-                    {group
-                      ? group.nameBn || group.name
-                      : 'সাধারণ'}
+                      ? `${resolveClassText(enrollment.classId)} · ${section?.name ?? "—"}`
+                      : "—"}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'শ্রেণি শিক্ষক'}
+                    {"শ্রেণি রোল"}
+                  </dt>
+                  <dd className="mt-1 font-semibold text-foreground tabular-nums">
+                    {enrollment
+                      ? `#${formatNumber(enrollment.roll, "bn")}`
+                      : "—"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">{"বিভাগ"}</dt>
+                  <dd className="mt-1 font-medium text-foreground">
+                    {group ? group.nameBn || group.name : "সাধারণ"}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-muted-foreground">
+                    {"শ্রেণি শিক্ষক"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
-                    {classTeacher?.nameBn || classTeacher?.name || 'নির্ধারিত হয়নি'}
+                    {classTeacher?.nameBn ||
+                      classTeacher?.name ||
+                      "নির্ধারিত হয়নি"}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-sm text-muted-foreground">
-                    {'৪র্থ / ঐচ্ছিক বিষয়'}
+                    {"৪র্থ / ঐচ্ছিক বিষয়"}
                   </dt>
                   <dd className="mt-1 font-medium text-foreground">
                     {optSubjectMaster
                       ? optSubjectMaster.nameBn || optSubjectMaster.name
-                      : '—'}
+                      : "—"}
                   </dd>
                 </div>
               </dl>
@@ -1387,33 +1520,43 @@ export function StudentProfile({
             <Card className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold text-foreground">
-                  {'অভিভাবক ও যোগাযোগ'}
+                  {"অভিভাবক ও যোগাযোগ"}
                 </h3>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {formatNumber(guardians.length, 'bn')} {'জন'}
+                  {formatNumber(guardians.length, "bn")} {"জন"}
                 </span>
               </div>
 
               {guardians.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  {'কোনো অভিভাবক সংযুক্ত করা হয়নি।'}
+                  {"কোনো অভিভাবক সংযুক্ত করা হয়নি।"}
                 </p>
               ) : (
                 <div className="divide-y divide-border">
                   {guardians.map(({ link, parent }) => {
                     if (!parent) return null;
                     const cleanPhone =
-                      parent.phone && !parent.phone.startsWith('unused-') ? parent.phone : null;
-                    const relMeta = getEnumMeta('RelationshipType', link.relationship);
+                      parent.phone && !parent.phone.startsWith("unused-")
+                        ? parent.phone
+                        : null;
+                    const relMeta = getEnumMeta(
+                      "RelationshipType",
+                      link.relationship,
+                    );
                     return (
-                      <div key={link.id} className="py-3.5 first:pt-0 last:pb-0 space-y-1.5">
+                      <div
+                        key={link.id}
+                        className="py-3.5 first:pt-0 last:pb-0 space-y-1.5"
+                      >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
                             <p className="font-semibold text-sm text-foreground truncate">
                               {parent.nameBn || parent.name}
                             </p>
                             {parent.nameBn && parent.name !== parent.nameBn && (
-                              <p className="text-sm text-muted-foreground truncate">{parent.name}</p>
+                              <p className="text-sm text-muted-foreground truncate">
+                                {parent.name}
+                              </p>
                             )}
                           </div>
                           <span className="text-sm text-muted-foreground shrink-0">
@@ -1432,9 +1575,11 @@ export function StudentProfile({
                             </a>
                             <button
                               type="button"
-                              onClick={() => copyText(cleanPhone, 'মোবাইল নম্বর')}
+                              onClick={() =>
+                                copyText(cleanPhone, "মোবাইল নম্বর")
+                              }
                               className="text-muted-foreground hover:text-foreground cursor-pointer"
-                              aria-label={'নম্বর কপি করুন'}
+                              aria-label={"নম্বর কপি করুন"}
                             >
                               {copiedText === cleanPhone ? (
                                 <Check className="w-3.5 h-3.5 text-success" />
@@ -1447,12 +1592,12 @@ export function StudentProfile({
 
                         <p className="text-sm text-muted-foreground">
                           {[
-                            link.isPrimary ? 'প্রধান অভিভাবক' : null,
-                            link.isSmsReceiver ? 'SMS প্রাপক' : null,
+                            link.isPrimary ? "প্রধান অভিভাবক" : null,
+                            link.isSmsReceiver ? "SMS প্রাপক" : null,
                             parent.occupation || null,
                           ]
                             .filter(Boolean)
-                            .join(' · ')}
+                            .join(" · ")}
                         </p>
                       </div>
                     );
@@ -1464,24 +1609,24 @@ export function StudentProfile({
             {/* Administrative Records (RFID Tag) */}
             <Card className="p-5 sm:p-6 space-y-4">
               <h3 className="text-base font-semibold text-foreground">
-                {'প্রশাসনিক নথি'}
+                {"প্রশাসনিক নথি"}
               </h3>
 
               <dl className="text-base">
                 <div className="flex items-center justify-between gap-2">
                   <div>
                     <dt className="text-sm text-muted-foreground">
-                      {'হাজিরা RFID ট্যাগ'}
+                      {"হাজিরা RFID ট্যাগ"}
                     </dt>
                     <dd className="mt-0.5 font-mono text-base text-foreground">
-                      {activeCard ? activeCard.cardNumber : 'ইস্যু হয়নি'}
+                      {activeCard ? activeCard.cardNumber : "ইস্যু হয়নি"}
                     </dd>
                   </div>
                   <Link
                     href="/admin/students/rfid-cards"
                     className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline shrink-0"
                   >
-                    <span>{'ব্যবস্থাপনা'}</span>
+                    <span>{"ব্যবস্থাপনা"}</span>
                     <ArrowUpRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -1492,52 +1637,52 @@ export function StudentProfile({
       )}
 
       {/* TAB 2: ATTENDANCE */}
-      {activeTab === 'attendance' && (
+      {activeTab === "attendance" && (
         <div className="space-y-5">
           {/* Flat hairline-divided annual breakdown */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="p-5 flex flex-col justify-between gap-2">
               <span className="text-base font-bold text-foreground">
-                {'মোট উপস্থিত'}
+                {"মোট উপস্থিত"}
               </span>
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-primary mt-1">
-                {formatNumber(totalPresent, 'bn')}
+                {formatNumber(totalPresent, "bn")}
               </p>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {'সময়মতো উপস্থিতি'}
+                {"সময়মতো উপস্থিতি"}
               </p>
             </Card>
             <Card className="p-5 flex flex-col justify-between gap-2">
               <span className="text-base font-bold text-foreground">
-                {'বিলম্বে উপস্থিত'}
+                {"বিলম্বে উপস্থিত"}
               </span>
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-warning mt-1">
-                {formatNumber(totalLate, 'bn')}
+                {formatNumber(totalLate, "bn")}
               </p>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {'নির্ধারিত সময়ের পরে'}
+                {"নির্ধারিত সময়ের পরে"}
               </p>
             </Card>
             <Card className="p-5 flex flex-col justify-between gap-2">
               <span className="text-base font-bold text-foreground">
-                {'অনুপস্থিত'}
+                {"অনুপস্থিত"}
               </span>
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-destructive mt-1">
-                {formatNumber(totalAbsent, 'bn')}
+                {formatNumber(totalAbsent, "bn")}
               </p>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {'অননুমোদিত অনুপস্থিতি'}
+                {"অননুমোদিত অনুপস্থিতি"}
               </p>
             </Card>
             <Card className="p-5 flex flex-col justify-between gap-2">
               <span className="text-base font-bold text-foreground">
-                {'অনুমোদিত ছুটি'}
+                {"অনুমোদিত ছুটি"}
               </span>
               <p className="text-2xl sm:text-3xl font-extrabold tracking-tight tabular-nums text-foreground mt-1">
-                {formatNumber(totalLeave, 'bn')}
+                {formatNumber(totalLeave, "bn")}
               </p>
               <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-                {`মোট কার্যদিবস ${formatNumber(totalWorkingDays, 'bn')} দিন`}
+                {`মোট কার্যদিবস ${formatNumber(totalWorkingDays, "bn")} দিন`}
               </p>
             </Card>
           </div>
@@ -1548,15 +1693,16 @@ export function StudentProfile({
               <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border">
                 <div>
                   <h3 className="text-base font-semibold text-foreground">
-                    {'মাসিক হাজিরা ক্যালেন্ডার'}
+                    {"মাসিক হাজিরা ক্যালেন্ডার"}
                   </h3>
                   <p className="text-sm text-muted-foreground mt-0.5 tabular-nums">
-                    {`এই মাসে: উপস্থিত ${formatNumber(monthCount(AttendanceStatus.PRESENT), 'bn')} · বিলম্ব ${formatNumber(monthCount(AttendanceStatus.LATE), 'bn')} · অনুপস্থিত ${formatNumber(monthCount(AttendanceStatus.ABSENT), 'bn')} · ছুটি ${formatNumber(monthCount(AttendanceStatus.LEAVE), 'bn')}`}
+                    {`এই মাসে: উপস্থিত ${formatNumber(monthCount(AttendanceStatus.PRESENT), "bn")} · বিলম্ব ${formatNumber(monthCount(AttendanceStatus.LATE), "bn")} · অনুপস্থিত ${formatNumber(monthCount(AttendanceStatus.ABSENT), "bn")} · ছুটি ${formatNumber(monthCount(AttendanceStatus.LEAVE), "bn")}`}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Input placeholder="মাস নির্বাচন লিখুন"
+                  <Input
+                    placeholder="মাস নির্বাচন লিখুন"
                     type="month"
                     value={month}
                     onChange={(event) => {
@@ -1564,14 +1710,14 @@ export function StudentProfile({
                       setPickedDay(null);
                     }}
                     className="w-40 h-9 text-sm"
-                    aria-label={'মাস নির্বাচন'}
+                    aria-label={"মাস নির্বাচন"}
                   />
                   {enrollment && (
                     <Link
                       href={`/admin/attendance/daily?date=${registerDate}&classId=${enrollment.classId}&sectionId=${enrollment.sectionId}`}
                     >
                       <Button size="sm" variant="outline">
-                        <span>{'শাখার রেজিস্টার'}</span>
+                        <span>{"শাখার রেজিস্টার"}</span>
                         <ArrowUpRight className="w-3.5 h-3.5" />
                       </Button>
                     </Link>
@@ -1593,16 +1739,16 @@ export function StudentProfile({
             <Card className="p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between gap-2 pb-3 border-b border-border">
                 <h3 className="text-base font-semibold text-foreground">
-                  {'সাম্প্রতিক হাজিরা লগ'}
+                  {"সাম্প্রতিক হাজিরা লগ"}
                 </h3>
                 <span className="text-sm text-muted-foreground tabular-nums">
-                  {formatNumber(monthMarks.length, 'bn')} {'দিন'}
+                  {formatNumber(monthMarks.length, "bn")} {"দিন"}
                 </span>
               </div>
 
               {monthMarks.length === 0 ? (
                 <p className="text-sm text-muted-foreground py-4 text-center">
-                  {'নির্বাচিত মাসে কোনো হাজিরা রেকর্ড নেই।'}
+                  {"নির্বাচিত মাসে কোনো হাজিরা রেকর্ড নেই।"}
                 </p>
               ) : (
                 <div className="divide-y divide-border max-h-[360px] overflow-y-auto">
@@ -1612,21 +1758,24 @@ export function StudentProfile({
                       type="button"
                       onClick={() => setPickedDay(mark.date)}
                       className={cn(
-                        'w-full py-2.5 px-2 -mx-2 rounded-md flex items-center justify-between gap-2 text-left text-sm hover:bg-surface-muted/60 transition-colors cursor-pointer',
-                        pickedDay === mark.date && 'bg-surface-muted/80'
+                        "w-full py-2.5 px-2 -mx-2 rounded-md flex items-center justify-between gap-2 text-left text-sm hover:bg-surface-muted/60 transition-colors cursor-pointer",
+                        pickedDay === mark.date && "bg-surface-muted/80",
                       )}
                     >
                       <div>
                         <p className="font-medium text-foreground tabular-nums">
-                          {formatDateShort(`${mark.date}T12:00:00`, 'bn')}
+                          {formatDateShort(`${mark.date}T12:00:00`, "bn")}
                         </p>
                         {mark.inTime && (
                           <p className="text-sm font-mono text-muted-foreground tabular-nums">
-                            {'প্রবেশ:'} {mark.inTime.slice(11, 16)}
+                            {"প্রবেশ:"} {mark.inTime.slice(11, 16)}
                           </p>
                         )}
                       </div>
-                      <StatusBadge enumName="AttendanceStatus" value={mark.status} />
+                      <StatusBadge
+                        enumName="AttendanceStatus"
+                        value={mark.status}
+                      />
                     </button>
                   ))}
                 </div>
@@ -1637,7 +1786,7 @@ export function StudentProfile({
       )}
 
       {/* TAB 3: ACADEMIC & RESULTS */}
-      {activeTab === 'academic' && (
+      {activeTab === "academic" && (
         <div className="space-y-5">
           {/* Exam Results Table */}
           <Card className="overflow-hidden">
@@ -1645,63 +1794,73 @@ export function StudentProfile({
               <div>
                 <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
                   <BookOpen className="w-4 h-4 text-primary" />
-                  <span>{'পরীক্ষার ফলাফল ও মেধাক্রম'}</span>
+                  <span>{"পরীক্ষার ফলাফল ও মেধাক্রম"}</span>
                 </h3>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  {'প্রকাশিত ও সংরক্ষিত সকল পরীক্ষার নম্বর, জিপিএ ও মেধাক্রমের তালিকা।'}
+                  {
+                    "প্রকাশিত ও সংরক্ষিত সকল পরীক্ষার নম্বর, জিপিএ ও মেধাক্রমের তালিকা।"
+                  }
                 </p>
               </div>
               <Link
                 href="/admin/results/mark-sheets"
                 className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
               >
-                <span>{'নম্বরপত্র ডেস্ক'}</span>
+                <span>{"নম্বরপত্র ডেস্ক"}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </Link>
             </div>
 
             {examResults.length === 0 ? (
               <div className="p-8 text-center text-sm text-muted-foreground">
-                {'এই শিক্ষার্থীর কোনো পরীক্ষার ফলাফল এখনো প্রকাশিত হয়নি।'}
+                {"এই শিক্ষার্থীর কোনো পরীক্ষার ফলাফল এখনো প্রকাশিত হয়নি।"}
               </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-base text-left border-collapse">
                   <thead className="bg-surface-muted/70 border-b border-border text-sm font-semibold text-muted-foreground">
                     <tr>
-                      <th className="px-5 py-3">{'পরীক্ষা'}</th>
-                      <th className="px-5 py-3">{'শিক্ষাবর্ষ ও শ্রেণি'}</th>
-                      <th className="px-5 py-3 text-right">{'প্রাপ্ত নম্বর'}</th>
-                      <th className="px-5 py-3 text-right">{'জিপিএ'}</th>
-                      <th className="px-5 py-3">{'গ্রেড'}</th>
-                      <th className="px-5 py-3 text-right">{'মেধাক্রম'}</th>
-                      <th className="px-5 py-3">{'অবস্থা'}</th>
+                      <th className="px-5 py-3">{"পরীক্ষা"}</th>
+                      <th className="px-5 py-3">{"শিক্ষাবর্ষ ও শ্রেণি"}</th>
+                      <th className="px-5 py-3 text-right">{"প্রাপ্ত নম্বর"}</th>
+                      <th className="px-5 py-3 text-right">{"জিপিএ"}</th>
+                      <th className="px-5 py-3">{"গ্রেড"}</th>
+                      <th className="px-5 py-3 text-right">{"মেধাক্রম"}</th>
+                      <th className="px-5 py-3">{"অবস্থা"}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {examResults.map((res) => (
-                      <tr key={res.id} className="hover:bg-surface-muted/40 transition-colors">
-                        <td className="px-5 py-3 font-medium text-foreground">{res.examName}</td>
+                      <tr
+                        key={res.id}
+                        className="hover:bg-surface-muted/40 transition-colors"
+                      >
+                        <td className="px-5 py-3 font-medium text-foreground">
+                          {res.examName}
+                        </td>
                         <td className="px-5 py-3 text-muted-foreground whitespace-nowrap">
                           {res.yearName} · {res.classText}
                         </td>
                         <td className="px-5 py-3 text-right font-mono tabular-nums text-foreground">
-                          {formatNumber(res.totalMarks, 'bn')} /{' '}
-                          {formatNumber(res.totalFullMarks, 'bn')}
+                          {formatNumber(res.totalMarks, "bn")} /{" "}
+                          {formatNumber(res.totalFullMarks, "bn")}
                         </td>
                         <td className="px-5 py-3 text-right font-mono font-semibold tabular-nums text-primary">
-                          {res.gpa != null ? res.gpa.toFixed(2) : '—'}
+                          {res.gpa != null ? res.gpa.toFixed(2) : "—"}
                         </td>
                         <td className="px-5 py-3 font-semibold text-foreground">
-                          {res.letterGrade || '—'}
+                          {res.letterGrade || "—"}
                         </td>
                         <td className="px-5 py-3 text-right font-mono tabular-nums text-foreground">
                           {res.meritPosition
-                            ? `#${formatNumber(res.meritPosition, 'bn')}`
-                            : '—'}
+                            ? `#${formatNumber(res.meritPosition, "bn")}`
+                            : "—"}
                         </td>
                         <td className="px-5 py-3">
-                          <StatusBadge enumName="ResultStatus" value={res.resultStatus} />
+                          <StatusBadge
+                            enumName="ResultStatus"
+                            value={res.resultStatus}
+                          />
                         </td>
                       </tr>
                     ))}
@@ -1716,14 +1875,16 @@ export function StudentProfile({
             <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-2">
               <div>
                 <h3 className="text-base font-semibold text-foreground">
-                  {'শিক্ষাবর্ষভিত্তিক এনরোলমেন্ট ইতিহাস'}
+                  {"শিক্ষাবর্ষভিত্তিক এনরোলমেন্ট ইতিহাস"}
                 </h3>
                 <p className="text-sm text-muted-foreground mt-0.5">
-                  {'ভর্তি থেকে বর্তমান পর্যন্ত শ্রেণি, শাখা, রোল এবং উত্তীর্ণ হওয়ার ধারাবাহিক রেকর্ড।'}
+                  {
+                    "ভর্তি থেকে বর্তমান পর্যন্ত শ্রেণি, শাখা, রোল এবং উত্তীর্ণ হওয়ার ধারাবাহিক রেকর্ড।"
+                  }
                 </p>
               </div>
               <span className="text-sm text-muted-foreground tabular-nums">
-                {formatNumber(enrollments.length, 'bn')} {'টি সেশন'}
+                {formatNumber(enrollments.length, "bn")} {"টি সেশন"}
               </span>
             </div>
 
@@ -1731,18 +1892,22 @@ export function StudentProfile({
               <table className="w-full text-base text-left border-collapse">
                 <thead className="bg-surface-muted/70 border-b border-border text-sm font-semibold text-muted-foreground">
                   <tr>
-                    <th className="px-5 py-3">{'শিক্ষাবর্ষ'}</th>
-                    <th className="px-5 py-3">{'শ্রেণি'}</th>
-                    <th className="px-5 py-3">{'শাখা'}</th>
-                    <th className="px-5 py-3">{'বিভাগ'}</th>
-                    <th className="px-5 py-3 text-right">{'রোল'}</th>
-                    <th className="px-5 py-3">{'অবস্থা'}</th>
+                    <th className="px-5 py-3">{"শিক্ষাবর্ষ"}</th>
+                    <th className="px-5 py-3">{"শ্রেণি"}</th>
+                    <th className="px-5 py-3">{"শাখা"}</th>
+                    <th className="px-5 py-3">{"বিভাগ"}</th>
+                    <th className="px-5 py-3 text-right">{"রোল"}</th>
+                    <th className="px-5 py-3">{"অবস্থা"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {enrollments.map((enr) => {
-                    const y = academicYears.find((item) => item.id === enr.academicYearId);
-                    const s = sections.find((item) => item.id === enr.sectionId);
+                    const y = academicYears.find(
+                      (item) => item.id === enr.academicYearId,
+                    );
+                    const s = sections.find(
+                      (item) => item.id === enr.sectionId,
+                    );
                     const g = enr.groupId
                       ? academicGroups.find((item) => item.id === enr.groupId)
                       : null;
@@ -1751,32 +1916,35 @@ export function StudentProfile({
                       <tr
                         key={enr.id}
                         className={cn(
-                          'hover:bg-surface-muted/40 transition-colors',
-                          isCurrent && 'bg-primary/[0.03]'
+                          "hover:bg-surface-muted/40 transition-colors",
+                          isCurrent && "bg-primary/[0.03]",
                         )}
                       >
                         <td className="px-5 py-3 font-medium text-foreground tabular-nums whitespace-nowrap">
-                          {y?.name ?? '—'}
+                          {y?.name ?? "—"}
                           {isCurrent && (
                             <span className="ml-2 text-sm font-medium text-primary">
-                              · {'চলতি'}
+                              · {"চলতি"}
                             </span>
                           )}
                         </td>
                         <td className="px-5 py-3 text-foreground">
                           {resolveClassText(enr.classId)}
                         </td>
-                        <td className="px-5 py-3 text-foreground">{s?.name ?? '—'}</td>
+                        <td className="px-5 py-3 text-foreground">
+                          {s?.name ?? "—"}
+                        </td>
                         <td className="px-5 py-3 text-muted-foreground">
-                          {g
-                            ? g.nameBn || g.name
-                            : 'সাধারণ'}
+                          {g ? g.nameBn || g.name : "সাধারণ"}
                         </td>
                         <td className="px-5 py-3 text-right font-mono font-semibold tabular-nums text-foreground">
-                          {formatNumber(enr.roll, 'bn')}
+                          {formatNumber(enr.roll, "bn")}
                         </td>
                         <td className="px-5 py-3">
-                          <StatusBadge enumName="EnrollmentStatus" value={enr.status} />
+                          <StatusBadge
+                            enumName="EnrollmentStatus"
+                            value={enr.status}
+                          />
                         </td>
                       </tr>
                     );
@@ -1789,682 +1957,13 @@ export function StudentProfile({
       )}
 
       {/* Edit Student Profile Modal */}
-      <Modal
+      <StudentEditModal
         open={open}
         onClose={() => setOpen(false)}
-        title={'শিক্ষার্থীর প্রোফাইল সম্পাদনা'}
-        description={'শিক্ষার্থীর ব্যক্তিগত, একাডেমিক, অভিভাবক এবং ঠিকানার তথ্য হালনাগাদ করুন।'}
-        maxWidth="max-w-3xl"
-      >
-        <form onSubmit={saveEdit} noValidate className="space-y-5">
-          {/* Photo Strip */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-surface-muted/30 p-3.5">
-            <div className="flex items-center gap-3.5">
-              <div className="w-16 h-20 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0">
-                {form.photo ? (
-                  <img
-                    src={form.photo}
-                    alt={form.nameBn || form.nameEn || 'Student photo'}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <Camera className="w-6 h-6 text-muted-foreground" />
-                )}
-              </div>
-              <div className="space-y-0.5">
-                <p className="text-sm font-semibold text-foreground">
-                  {'শিক্ষার্থীর ছবি (ঐচ্ছিক)'}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {'JPG, PNG বা WebP ফরম্যাটে সর্বোচ্চ ২ মেগাবাইট'}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={handlePhotoUpload}
-              />
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => photoInputRef.current?.click()}
-              >
-                <Upload className="w-4 h-4" />
-                <span>{form.photo ? 'ছবি পরিবর্তন' : 'ছবি আপলোড'}</span>
-              </Button>
-              {form.photo && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  className="text-destructive"
-                  onClick={() => setForm((prev) => ({ ...prev, photo: '' }))}
-                >
-                  <Trash2 className="w-4 h-4" />
-                  <span>{'মুছুন'}</span>
-                </Button>
-              )}
-            </div>
-          </div>
-
-          {/* 1. Personal & Identity Info */}
-          <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
-            <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
-              <User className="w-4 h-4" aria-hidden="true" />
-              <h3>{'১. ব্যক্তিগত ও নিবন্ধন তথ্য'}</h3>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <FormField label={'ইংরেজি নাম'} required>
-                <Input
-                  placeholder="ইংরেজি পূর্ণ নাম"
-                  value={form.nameEn}
-                  onChange={(event) => setForm({ ...form, nameEn: event.target.value })}
-                />
-              </FormField>
-              <FormField label={'বাংলা নাম'}>
-                <Input
-                  placeholder="বাংলা পূর্ণ নাম"
-                  value={form.nameBn}
-                  onChange={(event) => setForm({ ...form, nameBn: event.target.value })}
-                />
-              </FormField>
-              <FormField label={'জন্ম তারিখ'}>
-                <Input
-                  type="date"
-                  value={form.dateOfBirth}
-                  onChange={(event) => setForm({ ...form, dateOfBirth: event.target.value })}
-                />
-              </FormField>
-              <FormField label={'লিঙ্গ'}>
-                <Select
-                  value={form.gender}
-                  onChange={(event) => setForm({ ...form, gender: event.target.value as Gender })}
-                >
-                  <option value={Gender.MALE}>{'ছাত্র'}</option>
-                  <option value={Gender.FEMALE}>{'ছাত্রী'}</option>
-                </Select>
-              </FormField>
-              <FormField label={'জন্ম নিবন্ধন নম্বর (১৭ ডিজিট)'}>
-                <Input
-                  inputMode="numeric"
-                  maxLength={17}
-                  placeholder="১৭ ডিজিটের নম্বর"
-                  className="font-mono tabular-nums"
-                  value={form.birthCertificateNo}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      birthCertificateNo: cleanDigits(event.target.value, 17),
-                    })
-                  }
-                />
-              </FormField>
-              <FormField label={'বোর্ড রেজিস্ট্রেশন নম্বর'}>
-                <Input
-                  inputMode="numeric"
-                  maxLength={14}
-                  placeholder="৮–১৪ ডিজিটের নম্বর"
-                  className="font-mono tabular-nums"
-                  value={form.boardRegistrationNo}
-                  onChange={(event) =>
-                    setForm({
-                      ...form,
-                      boardRegistrationNo: cleanDigits(event.target.value, 14),
-                    })
-                  }
-                />
-              </FormField>
-              <FormField label={'বোর্ড রোল / আইডি'}>
-                <Input
-                  placeholder="৪–১০ ডিজিটের বোর্ড রোল"
-                  inputMode="numeric"
-                  maxLength={10}
-                  className="font-mono tabular-nums"
-                  value={form.boardRoll}
-                  onChange={(event) =>
-                    setForm({ ...form, boardRoll: cleanDigits(event.target.value, 10) })
-                  }
-                />
-              </FormField>
-              <FormField label={'RFID কার্ড নম্বর'}>
-                <Input
-                  placeholder="RFID কার্ড নম্বর (ঐচ্ছিক)"
-                  className="font-mono tabular-nums"
-                  value={form.rfidCardNo}
-                  onChange={(event) => setForm({ ...form, rfidCardNo: event.target.value })}
-                />
-              </FormField>
-              <FormField label={'রক্তের গ্রুপ'}>
-                <Select
-                  value={form.bloodGroup}
-                  onChange={(event) =>
-                    setForm({ ...form, bloodGroup: (event.target.value || '') as BloodGroup | '' })
-                  }
-                >
-                  <option value="">{'নির্বাচন করুন'}</option>
-                  {Object.keys(BLOOD_LABEL).map((bg) => (
-                    <option key={bg} value={bg}>
-                      {BLOOD_LABEL[bg]}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={'ধর্ম'}>
-                <Select
-                  value={form.religion}
-                  onChange={(event) =>
-                    setForm({ ...form, religion: (event.target.value || '') as Religion | '' })
-                  }
-                >
-                  <option value="">{'নির্বাচন করুন'}</option>
-                  <option value={Religion.ISLAM}>{'ইসলাম'}</option>
-                  <option value={Religion.HINDUISM}>{'হিন্দু'}</option>
-                  <option value={Religion.BUDDHISM}>{'বৌদ্ধ'}</option>
-                  <option value={Religion.CHRISTIANITY}>{'খ্রিষ্টান'}</option>
-                </Select>
-              </FormField>
-              {student.status !== StudentStatus.TRANSFERRED &&
-                student.status !== StudentStatus.GRADUATED && (
-                  <FormField label={'অবস্থা'}>
-                    <Select
-                      value={form.status}
-                      onChange={(event) =>
-                        setForm({ ...form, status: event.target.value as StudentStatus })
-                      }
-                    >
-                      <option value={StudentStatus.ACTIVE}>{'সক্রিয়'}</option>
-                      <option value={StudentStatus.INACTIVE}>{'নিষ্ক্রিয়'}</option>
-                    </Select>
-                  </FormField>
-                )}
-            </div>
-          </section>
-
-          {/* 2. Active Enrollment Corrections */}
-          {enrollment && (
-            <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
-              <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
-                <GraduationCap className="w-4 h-4" aria-hidden="true" />
-                <h3>{'২. শ্রেণি ও ভর্তি সংক্রান্ত তথ্য'}</h3>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <FormField label={'শাখা'}>
-                  <Select
-                    value={form.sectionId}
-                    onChange={(event) => setForm({ ...form, sectionId: event.target.value })}
-                  >
-                    <option value="">{'শাখা নির্বাচন করুন'}</option>
-                    {classSections.map((secItem) => (
-                      <option key={secItem.id} value={secItem.id}>
-                        {secItem.name}
-                      </option>
-                    ))}
-                  </Select>
-                </FormField>
-                <FormField label={'রোল নম্বর'}>
-                  <Input
-                    inputMode="numeric"
-                    placeholder="রোল নম্বর"
-                    className="font-mono tabular-nums"
-                    value={form.roll}
-                    onChange={(event) =>
-                      setForm({ ...form, roll: cleanDigits(event.target.value, 5) })
-                    }
-                  />
-                </FormField>
-                {(enrolledNumericClass >= 9 || Boolean(enrollment.groupId)) && (
-                  <>
-                    <FormField label={'বিভাগ'}>
-                      <Select
-                        value={form.groupId}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            groupId: event.target.value,
-                            optionalClassSubjectId: '',
-                          })
-                        }
-                      >
-                        <option value="">{'বিভাগ নির্বাচন করুন'}</option>
-                        {academicGroups.map((grp) => (
-                          <option key={grp.id} value={grp.id}>
-                            {grp.nameBn || grp.name}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    {optionalSubjectChoices.length > 0 && (
-                      <FormField label={'৪র্থ (ঐচ্ছিক) বিষয়'}>
-                        <Select
-                          value={form.optionalClassSubjectId}
-                          onChange={(event) =>
-                            setForm({ ...form, optionalClassSubjectId: event.target.value })
-                          }
-                        >
-                          <option value="">{'ঐচ্ছিক বিষয় নির্বাচন করুন'}</option>
-                          {optionalSubjectChoices.map((cs) => (
-                            <option key={cs.id} value={cs.id}>
-                              {cs.subject?.nameBn || cs.subject?.name || cs.id}
-                            </option>
-                          ))}
-                        </Select>
-                      </FormField>
-                    )}
-                  </>
-                )}
-                <FormField label={'ভর্তি ফরম ক্রমিক নং'}>
-                  <Input
-                    placeholder="ফরম ক্রমিক নং (ঐচ্ছিক)"
-                    value={form.formSerialNo}
-                    onChange={(event) => setForm({ ...form, formSerialNo: event.target.value })}
-                  />
-                </FormField>
-                <FormField label={'মন্তব্য'}>
-                  <Input
-                    placeholder="মন্তব্য (ঐচ্ছিক)"
-                    value={form.remarks}
-                    onChange={(event) => setForm({ ...form, remarks: event.target.value })}
-                  />
-                </FormField>
-              </div>
-            </section>
-          )}
-
-          {/* 3. Father & Mother Info */}
-          {(fatherLink || motherLink) && (
-            <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
-              <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
-                <Users className="w-4 h-4" aria-hidden="true" />
-                <h3>{'৩. পিতা ও মাতার তথ্য'}</h3>
-              </div>
-
-              {fatherLink && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <FormField label={'পিতার নাম (বাংলায়)'}>
-                    <Input
-                      placeholder="পিতার বাংলা নাম"
-                      value={form.fatherNameBn}
-                      onChange={(event) => setForm({ ...form, fatherNameBn: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField label={'পিতার নাম (ইংরেজিতে)'}>
-                    <Input
-                      placeholder="পিতার ইংরেজি নাম"
-                      value={form.fatherNameEn}
-                      onChange={(event) => setForm({ ...form, fatherNameEn: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField label={'পিতার মোবাইল নম্বর'}>
-                    <Input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={11}
-                      placeholder="017XXXXXXXX"
-                      className="font-mono tabular-nums"
-                      value={form.fatherPhone}
-                      onChange={(event) =>
-                        setForm({ ...form, fatherPhone: cleanDigits(event.target.value, 11) })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'পিতার এনআইডি ও পেশা'}>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        inputMode="numeric"
-                        maxLength={17}
-                        placeholder="এনআইডি"
-                        className="font-mono tabular-nums"
-                        value={form.fatherNid}
-                        onChange={(event) =>
-                          setForm({ ...form, fatherNid: cleanDigits(event.target.value, 17) })
-                        }
-                      />
-                      <Input
-                        placeholder="পেশা"
-                        value={form.fatherOccupation}
-                        onChange={(event) =>
-                          setForm({ ...form, fatherOccupation: event.target.value })
-                        }
-                      />
-                    </div>
-                  </FormField>
-                </div>
-              )}
-
-              {motherLink && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-dashed border-border/70">
-                  <FormField label={'মাতার নাম (বাংলায়)'}>
-                    <Input
-                      placeholder="মাতার বাংলা নাম"
-                      value={form.motherNameBn}
-                      onChange={(event) => setForm({ ...form, motherNameBn: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField label={'মাতার নাম (ইংরেজিতে)'}>
-                    <Input
-                      placeholder="মাতার ইংরেজি নাম"
-                      value={form.motherNameEn}
-                      onChange={(event) => setForm({ ...form, motherNameEn: event.target.value })}
-                    />
-                  </FormField>
-                  <FormField label={'মাতার মোবাইল নম্বর'}>
-                    <Input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={11}
-                      placeholder="018XXXXXXXX"
-                      className="font-mono tabular-nums"
-                      value={form.motherPhone}
-                      onChange={(event) =>
-                        setForm({ ...form, motherPhone: cleanDigits(event.target.value, 11) })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'মাতার এনআইডি ও পেশা'}>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        inputMode="numeric"
-                        maxLength={17}
-                        placeholder="এনআইডি"
-                        className="font-mono tabular-nums"
-                        value={form.motherNid}
-                        onChange={(event) =>
-                          setForm({ ...form, motherNid: cleanDigits(event.target.value, 17) })
-                        }
-                      />
-                      <Input
-                        placeholder="পেশা"
-                        value={form.motherOccupation}
-                        onChange={(event) =>
-                          setForm({ ...form, motherOccupation: event.target.value })
-                        }
-                      />
-                    </div>
-                  </FormField>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* 4. Address & Previous Academic Record */}
-          <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-4">
-            <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
-              <MapPin className="w-4 h-4" aria-hidden="true" />
-              <h3>{'৪. ঠিকানা ও পূর্ববর্তী শিক্ষাপ্রতিষ্ঠানের তথ্য'}</h3>
-            </div>
-
-            {/* Permanent Address (Structured) */}
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-foreground">{'স্থায়ী ঠিকানা'}</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                <FormField label={'গ্রাম / মহল্লা / বাসা নং'}>
-                  <Input
-                    placeholder="গ্রাম / মহল্লা / বাসা নং"
-                    value={form.permanentAddressParts.village}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        permanentAddressParts: {
-                          ...form.permanentAddressParts,
-                          village: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                </FormField>
-                <FormField label={'ডাকঘর'}>
-                  <Input
-                    placeholder="ডাকঘরের নাম"
-                    value={form.permanentAddressParts.postOffice}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        permanentAddressParts: {
-                          ...form.permanentAddressParts,
-                          postOffice: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                </FormField>
-                <FormField label={'পোস্ট কোড'}>
-                  <Input
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="৪ ডিজিট (ঐচ্ছিক)"
-                    className="tabular-nums"
-                    value={form.permanentAddressParts.postCode}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        permanentAddressParts: {
-                          ...form.permanentAddressParts,
-                          postCode: cleanDigits(event.target.value, 4),
-                        },
-                      })
-                    }
-                  />
-                </FormField>
-                <FormField label={'উপজেলা / থানা'}>
-                  <Input
-                    placeholder="উপজেলা / থানা"
-                    value={form.permanentAddressParts.upazila}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        permanentAddressParts: {
-                          ...form.permanentAddressParts,
-                          upazila: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                </FormField>
-                <FormField label={'জেলা'}>
-                  <Input
-                    placeholder="জেলার নাম"
-                    value={form.permanentAddressParts.district}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        permanentAddressParts: {
-                          ...form.permanentAddressParts,
-                          district: event.target.value,
-                        },
-                      })
-                    }
-                  />
-                </FormField>
-              </div>
-            </div>
-
-            {/* Present Address (Structured) */}
-            <div className="space-y-2.5 pt-3 border-t border-dashed border-border/70">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-sm font-semibold text-foreground">{'বর্তমান ঠিকানা'}</p>
-                <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-muted-foreground cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={form.sameAsPermanent}
-                    onChange={(event) => {
-                      const checked = event.target.checked;
-                      setForm({
-                        ...form,
-                        sameAsPermanent: checked,
-                        ...(checked
-                          ? { presentAddressParts: { ...form.permanentAddressParts } }
-                          : {}),
-                      });
-                    }}
-                    className="w-4 h-4 accent-primary rounded cursor-pointer"
-                  />
-                  <span>{'স্থায়ী ঠিকানার অনুরূপ'}</span>
-                </label>
-              </div>
-
-              {!form.sameAsPermanent && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  <FormField label={'গ্রাম / মহল্লা / বাসা নং'}>
-                    <Input
-                      placeholder="গ্রাম / মহল্লা / বাসা নং"
-                      value={form.presentAddressParts.village}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          presentAddressParts: {
-                            ...form.presentAddressParts,
-                            village: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'ডাকঘর'}>
-                    <Input
-                      placeholder="ডাকঘরের নাম"
-                      value={form.presentAddressParts.postOffice}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          presentAddressParts: {
-                            ...form.presentAddressParts,
-                            postOffice: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'পোস্ট কোড'}>
-                    <Input
-                      inputMode="numeric"
-                      maxLength={4}
-                      placeholder="৪ ডিজিট (ঐচ্ছিক)"
-                      className="tabular-nums"
-                      value={form.presentAddressParts.postCode}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          presentAddressParts: {
-                            ...form.presentAddressParts,
-                            postCode: cleanDigits(event.target.value, 4),
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'উপজেলা / থানা'}>
-                    <Input
-                      placeholder="উপজেলা / থানা"
-                      value={form.presentAddressParts.upazila}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          presentAddressParts: {
-                            ...form.presentAddressParts,
-                            upazila: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={'জেলা'}>
-                    <Input
-                      placeholder="জেলার নাম"
-                      value={form.presentAddressParts.district}
-                      onChange={(event) =>
-                        setForm({
-                          ...form,
-                          presentAddressParts: {
-                            ...form.presentAddressParts,
-                            district: event.target.value,
-                          },
-                        })
-                      }
-                    />
-                  </FormField>
-                </div>
-              )}
-            </div>
-
-            {/* Previous Academic Info */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-dashed border-border/70">
-              <FormField label={'পূর্বের শিক্ষাপ্রতিষ্ঠান'}>
-                <Input
-                  placeholder="পূর্ববর্তী বিদ্যালয়ের নাম"
-                  value={form.previousSchoolName}
-                  onChange={(event) =>
-                    setForm({ ...form, previousSchoolName: event.target.value })
-                  }
-                />
-              </FormField>
-              <FormField label={'পূর্বের প্রতিষ্ঠানের ঠিকানা'}>
-                <Input
-                  placeholder="পূর্ববর্তী বিদ্যালয়ের ঠিকানা"
-                  value={form.previousSchoolAddress}
-                  onChange={(event) =>
-                    setForm({ ...form, previousSchoolAddress: event.target.value })
-                  }
-                />
-              </FormField>
-              <FormField label={'পাসের সন ও রোল'}>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    inputMode="numeric"
-                    maxLength={4}
-                    placeholder="সন (যেমন: 2025)"
-                    className="tabular-nums"
-                    value={form.prevExamPassingYear}
-                    onChange={(event) =>
-                      setForm({
-                        ...form,
-                        prevExamPassingYear: cleanDigits(event.target.value, 4),
-                      })
-                    }
-                  />
-                  <Input
-                    placeholder="রোল নম্বর"
-                    className="tabular-nums"
-                    value={form.prevExamRoll}
-                    onChange={(event) => setForm({ ...form, prevExamRoll: event.target.value })}
-                  />
-                </div>
-              </FormField>
-              <FormField label={'প্রাপ্ত জিপিএ ও গ্রেড'}>
-                <div className="grid grid-cols-2 gap-2">
-                  <Input
-                    inputMode="decimal"
-                    placeholder="জিপিএ (0.00 - 5.00)"
-                    className="tabular-nums"
-                    value={form.prevExamGpa}
-                    onChange={(event) =>
-                      setForm({ ...form, prevExamGpa: cleanDecimal(event.target.value, 4) })
-                    }
-                  />
-                  <Input
-                    placeholder="গ্রেড (যেমন: A+)"
-                    value={form.previousGrade}
-                    onChange={(event) => setForm({ ...form, previousGrade: event.target.value })}
-                  />
-                </div>
-              </FormField>
-            </div>
-          </section>
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-              {'বাতিল'}
-            </Button>
-            <Button type="submit" variant="primary" disabled={isLoading}>
-              {isLoading ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
-            </Button>
-          </div>
-        </form>
-      </Modal>
+        studentId={studentId}
+        yearId={yearId}
+        db={db}
+      />
     </div>
   );
 }

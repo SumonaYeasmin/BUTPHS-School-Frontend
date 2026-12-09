@@ -7,7 +7,7 @@ import {
   EnrollmentStatus,
   PromotionType,
   TestimonialType,
-} from '../enums';
+} from "../enums";
 
 export interface Student {
   id: string;
@@ -15,6 +15,7 @@ export interface Student {
   studentId: string;
   birthCertificateNo?: string | null;
   boardRegistrationNo?: string | null;
+  boardRegistrationSession?: string | null;
   /** বোর্ড রেজিস্ট্রেশন কার্ডের Roll No./ID — ক্লাস রোল নয় */
   boardRoll?: string | null;
   nameEn: string;
@@ -38,7 +39,7 @@ export interface Student {
   prevExamGpa?: number | null;
   nationality?: string | null;
   studentPhone?: string | null;
-  admissionType?: 'NEW' | 'TRANSFER' | 'READMISSION' | null;
+  admissionType?: "NEW" | "TRANSFER" | "READMISSION" | null;
   transferCertificateNo?: string | null;
   transferCertificateDate?: string | null;
   previousSchoolEiin?: string | null;

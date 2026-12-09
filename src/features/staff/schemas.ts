@@ -42,6 +42,42 @@ export function isValidQualificationFormat(raw: string): boolean {
 
 const HAS_LETTER_RE = /[A-Za-z\u0980-\u09FF]/;
 
+export type StaffAddressParts = {
+  village: string;
+  postOffice: string;
+  upazila: string;
+  district: string;
+};
+
+export function splitStaffAddress(address?: string | null): StaffAddressParts {
+  const [village = '', postOffice = '', upazila = '', district = ''] =
+    address?.split(',').map((part) => part.trim()) ?? [];
+  return { village, postOffice, upazila, district };
+}
+
+export function joinStaffAddress(parts: StaffAddressParts): string {
+  const values = [
+    parts.village.trim(),
+    parts.postOffice.trim(),
+    parts.upazila.trim(),
+    parts.district.trim(),
+  ];
+  return values.some(Boolean) ? values.join(', ') : '';
+}
+
+export function formatStaffAddress(address?: string | null): string | null {
+  const parts = splitStaffAddress(address);
+  const formatted = [
+    parts.village,
+    parts.postOffice,
+    parts.upazila,
+    parts.district,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  return formatted || null;
+}
+
 /**
  * Enforces the 4-part comma-separated Bangladesh address format:
  * "গ্রাম, ডাকঘর, উপজেলা, জেলা"
@@ -57,9 +93,6 @@ export function isValidAddressFormat(raw: string): boolean {
 const QUALIFICATION_ERROR_MSG =
   'সঠিক যোগ্যতা লিখুন (যেমন: M.Sc, B.Ed বা B.A, B.Ed বা HSC)';
 
-const ADDRESS_ERROR_MSG =
-  'সঠিক ফরম্যাটে কমা (,) দিয়ে ৪টি অংশ লিখুন (গ্রাম, ডাকঘর, উপজেলা, জেলা)';
-
 const optionalEmailSchema = z
   .string()
   .trim()
@@ -73,6 +106,12 @@ const optionalPhoneSchema = z
   .refine((v) => v === '' || strictBdPhoneRegex.test(v), {
     message: 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 018XXXXXXXX)',
   });
+
+const requiredPhoneSchema = z
+  .string()
+  .trim()
+  .min(1, 'মোবাইল নম্বর লিখুন')
+  .regex(strictBdPhoneRegex, 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)');
 
 const optionalNidSchema = z
   .string()
@@ -90,6 +129,7 @@ const optionalDateSchema = z
 const genderValues = Object.values(Gender) as string[];
 const religionValues = Object.values(Religion) as string[];
 const bloodGroupValues = Object.values(BloodGroup) as string[];
+const optionalAddressPartSchema = z.string().trim().optional().default('');
 
 export const staffCreateSchema = z.object({
   name: z
@@ -135,38 +175,26 @@ export const staffCreateSchema = z.object({
   employmentType: z.nativeEnum(EmploymentType, {
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),
-  joiningDate: z
-    .string()
-    .min(1, 'যোগদানের তারিখ নির্বাচন করুন')
-    .refine((v) => !Number.isNaN(Date.parse(v)), {
-      message: 'সঠিক যোগদানের তারিখ দিন',
-    }),
-  status: z.nativeEnum(StaffStatus, {
-    message: 'অবস্থা নির্বাচন করুন',
-  }),
+  joiningDate: optionalDateSchema,
+  status: z
+    .nativeEnum(StaffStatus, {
+      message: 'অবস্থা নির্বাচন করুন',
+    })
+    .optional()
+    .default(StaffStatus.ACTIVE),
   leavingDate: optionalDateSchema,
-  phone: z
-    .string()
-    .trim()
-    .min(1, 'মোবাইল নম্বর লিখুন')
-    .regex(strictBdPhoneRegex, 'সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন (যেমন: 017XXXXXXXX)'),
+  phone: requiredPhoneSchema,
   email: optionalEmailSchema,
   emergencyContact: optionalPhoneSchema,
-  nid: z
-    .string()
-    .trim()
-    .min(1, 'জাতীয় পরিচয়পত্র (NID) নম্বর দিন')
-    .regex(nidRegex, '১০, ১৩ অথবা ১৭ সংখ্যার সঠিক এনআইডি নম্বর দিন'),
+  nid: optionalNidSchema,
   gender: z
     .string()
-    .min(1, 'লিঙ্গ নির্বাচন করুন')
-    .refine((v) => genderValues.includes(v), {
+    .refine((v) => v === '' || genderValues.includes(v), {
       message: 'সঠিক লিঙ্গ নির্বাচন করুন',
     }),
   religion: z
     .string()
-    .min(1, 'ধর্ম নির্বাচন করুন')
-    .refine((v) => religionValues.includes(v), {
+    .refine((v) => v === '' || religionValues.includes(v), {
       message: 'সঠিক ধর্ম নির্বাচন করুন',
     }),
   bloodGroup: z
@@ -174,38 +202,23 @@ export const staffCreateSchema = z.object({
     .refine((v) => v === '' || bloodGroupValues.includes(v), {
       message: 'সঠিক রক্তের গ্রুপ নির্বাচন করুন',
     }),
-  dateOfBirth: z
-    .string()
-    .min(1, 'জন্ম তারিখ নির্বাচন করুন')
-    .refine((v) => !Number.isNaN(Date.parse(v)), {
-      message: 'সঠিক জন্ম তারিখ দিন',
-    }),
+  dateOfBirth: optionalDateSchema,
   fatherName: z
     .string()
     .trim()
-    .min(1, 'পিতার নাম লিখুন')
-    .min(2, 'পিতার নাম কমপক্ষে ২ অক্ষরের হতে হবে')
     .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
   motherName: z
     .string()
     .trim()
-    .min(1, 'মাতার নাম লিখুন')
-    .min(2, 'মাতার নাম কমপক্ষে ২ অক্ষরের হতে হবে')
     .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
-  presentAddress: z
-    .string()
-    .trim()
-    .min(1, 'বর্তমান ঠিকানা লিখুন')
-    .refine(isValidAddressFormat, {
-      message: ADDRESS_ERROR_MSG,
-    }),
-  permanentAddress: z
-    .string()
-    .trim()
-    .min(1, 'স্থায়ী ঠিকানা লিখুন')
-    .refine(isValidAddressFormat, {
-      message: ADDRESS_ERROR_MSG,
-    }),
+  presentVillage: optionalAddressPartSchema,
+  presentPostOffice: optionalAddressPartSchema,
+  presentUpazila: optionalAddressPartSchema,
+  presentDistrict: optionalAddressPartSchema,
+  permanentVillage: optionalAddressPartSchema,
+  permanentPostOffice: optionalAddressPartSchema,
+  permanentUpazila: optionalAddressPartSchema,
+  permanentDistrict: optionalAddressPartSchema,
 });
 
 export const staffEditSchema = z.object({
@@ -224,8 +237,9 @@ export const staffEditSchema = z.object({
   qualification: z
     .string()
     .trim()
+    .min(1, 'শিক্ষাগত যোগ্যতা উল্লেখ করুন')
     .max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে')
-    .refine((v) => v === '' || isValidQualificationFormat(v), {
+    .refine(isValidQualificationFormat, {
       message: QUALIFICATION_ERROR_MSG,
     }),
   staffType: z.nativeEnum(StaffType, {
@@ -252,11 +266,14 @@ export const staffEditSchema = z.object({
     message: 'নিয়োগের ধরন নির্বাচন করুন',
   }),
   joiningDate: optionalDateSchema,
-  status: z.nativeEnum(StaffStatus, {
-    message: 'অবস্থা নির্বাচন করুন',
-  }),
+  status: z
+    .nativeEnum(StaffStatus, {
+      message: 'অবস্থা নির্বাচন করুন',
+    })
+    .optional()
+    .default(StaffStatus.ACTIVE),
   leavingDate: optionalDateSchema,
-  phone: optionalPhoneSchema,
+  phone: requiredPhoneSchema,
   email: optionalEmailSchema,
   emergencyContact: optionalPhoneSchema,
   nid: optionalNidSchema,
@@ -278,18 +295,14 @@ export const staffEditSchema = z.object({
   dateOfBirth: optionalDateSchema,
   fatherName: z.string().trim().max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
   motherName: z.string().trim().max(150, 'সর্বোচ্চ ১৫০ অক্ষরের হতে পারবে'),
-  presentAddress: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || isValidAddressFormat(v), {
-      message: ADDRESS_ERROR_MSG,
-    }),
-  permanentAddress: z
-    .string()
-    .trim()
-    .refine((v) => v === '' || isValidAddressFormat(v), {
-      message: ADDRESS_ERROR_MSG,
-    }),
+  presentVillage: optionalAddressPartSchema,
+  presentPostOffice: optionalAddressPartSchema,
+  presentUpazila: optionalAddressPartSchema,
+  presentDistrict: optionalAddressPartSchema,
+  permanentVillage: optionalAddressPartSchema,
+  permanentPostOffice: optionalAddressPartSchema,
+  permanentUpazila: optionalAddressPartSchema,
+  permanentDistrict: optionalAddressPartSchema,
 });
 
 export const staffSchema = staffCreateSchema;

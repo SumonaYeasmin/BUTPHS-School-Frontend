@@ -31,6 +31,7 @@ import {
   useGetStaffProfileQuery,
   type StaffProfileData,
 } from '../api/staff.api';
+import { formatStaffAddress } from '../schemas';
 
 type StaffProfileExtended = StaffProfileData & {
   user?: { id: string; isActive: boolean; mustSetPassword?: boolean } | null;
@@ -135,7 +136,7 @@ export function StaffProfile({ staffId }: { staffId: string }) {
       {/* Compact Hero Identity Card */}
       <section className="rounded-2xl border border-border bg-gradient-to-br from-surface-muted/60 via-surface to-surface p-4 sm:p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-24 sm:w-28 aspect-[7/9] rounded-none border-2 border-white bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-border">
             {photoUrl ? (
               <img
                 src={photoUrl}
@@ -375,12 +376,12 @@ export function StaffProfile({ staffId }: { staffId: string }) {
             <DetailItem
               icon={MapPin}
               label={'বর্তমান ঠিকানা'}
-              value={staff.presentAddress}
+              value={formatStaffAddress(staff.presentAddress)}
             />
             <DetailItem
               icon={MapPin}
               label={'স্থায়ী ঠিকানা'}
-              value={staff.permanentAddress}
+              value={formatStaffAddress(staff.permanentAddress)}
             />
           </div>
         </section>

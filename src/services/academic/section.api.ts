@@ -71,6 +71,31 @@ export const sectionApi = schoolApi.injectEndpoints({
       ],
     }),
 
+    deleteSection: builder.mutation<{ id: string }, string>({
+      query: (id) => ({
+        url: `/academic/sections/${id}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (response: any) => response?.data ?? response,
+      invalidatesTags: ['Academic', 'Bootstrap'],
+    }),
+
+    reorderSections: builder.mutation<
+      Section[],
+      { classId: string; sectionIds: string[] }
+    >({
+      query: (body) => ({
+        url: '/academic/sections/reorder',
+        method: 'PATCH',
+        body,
+      }),
+      transformResponse: (response: any) => {
+        const raw = response?.data ?? response;
+        return Array.isArray(raw) ? raw : [];
+      },
+      invalidatesTags: ['Academic', 'Bootstrap'],
+    }),
+
     saveSection: builder.mutation<
       Section,
       {
@@ -107,5 +132,7 @@ export const {
   useGetSectionByIdQuery,
   useCreateSectionMutation,
   useUpdateSectionMutation,
+  useDeleteSectionMutation,
+  useReorderSectionsMutation,
   useSaveSectionMutation,
 } = sectionApi;

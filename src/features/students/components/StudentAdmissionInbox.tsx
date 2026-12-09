@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useEffect, useMemo, useState } from 'react';
-import { toast } from 'sonner';
+import React, { useEffect, useMemo, useState } from "react";
+import { toast } from "sonner";
 import {
   Calendar,
   CheckCircle2,
@@ -11,23 +11,30 @@ import {
   FileText,
   RotateCcw,
   XCircle,
-} from 'lucide-react';
-import { useUpdateAdmissionStatusMutation } from '@/src/store/api';
-import { useGetAdminAdmissionsQuery } from '@/src/features/admission/api/admission.api';
+} from "lucide-react";
+import { useUpdateAdmissionStatusMutation } from "@/src/store/api";
+import { useGetAdminAdmissionsQuery } from "@/src/features/admission/api/admission.api";
 import {
   useGetEnrollmentsQuery,
   useGetNextSuggestedRollQuery,
-} from '@/src/features/students/api/students.api';
-import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
-import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
-import { useGetSectionsQuery } from '@/src/services/academic/section.api';
-import { useGetAcademicGroupsQuery } from '@/src/services/academic/group.api';
-import { useGetClassSubjectsQuery } from '@/src/services/academic/class-subject.api';
-import { formatDateShort, formatNumber } from '@/src/lib/formatters';
-import { LoadingSkeleton } from '@/src/components/shared/Feedback';
-import { DataTable } from '@/src/components/shared/DataTable';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { Button, Card, FormField, Input, Modal, Select } from '@/src/components/ui/primitives';
+} from "@/src/features/students/api/students.api";
+import { useGetAcademicYearsQuery } from "@/src/services/academic/year.api";
+import { useGetSchoolClassesQuery } from "@/src/services/academic/class.api";
+import { useGetSectionsQuery } from "@/src/services/academic/section.api";
+import { useGetAcademicGroupsQuery } from "@/src/services/academic/group.api";
+import { useGetClassSubjectsQuery } from "@/src/services/academic/class-subject.api";
+import { formatDateShort, formatNumber } from "@/src/lib/formatters";
+import { LoadingSkeleton } from "@/src/components/shared/Feedback";
+import { DataTable } from "@/src/components/shared/DataTable";
+import { StatusBadge } from "@/src/components/shared/StatusBadge";
+import {
+  Button,
+  Card,
+  FormField,
+  Input,
+  Modal,
+  Select,
+} from "@/src/components/ui/primitives";
 import {
   type AdmissionCatalogData,
   UnifiedAdmissionForm,
@@ -35,11 +42,11 @@ import {
   ADMISSION_TYPE_META,
   getNextSuggestedRoll,
   getRequiredDocumentChecklist,
-} from '@/src/features/admission';
-import { errorMessage } from './admin/studentShared';
-import { AdmissionConfirmationView } from './AdmissionConfirmationView';
-import type { MockDatabase } from '@/src/mocks/seed';
-import type { OnlineAdmissionApplication } from '@/src/types/proposed/future';
+} from "@/src/features/admission";
+import { errorMessage } from "./admin/studentShared";
+import { AdmissionConfirmationView } from "./AdmissionConfirmationView";
+import type { MockDatabase } from "@/src/mocks/seed";
+import type { OnlineAdmissionApplication } from "@/src/types/proposed/future";
 
 export function StudentAdmissionInbox({
   db,
@@ -52,13 +59,17 @@ export function StudentAdmissionInbox({
   const { data: liveAdmissions, isLoading: loadingApps } =
     useGetAdminAdmissionsQuery();
   const { data: liveYears = [] } = useGetAcademicYearsQuery();
-  const { data: liveClasses = [] } = useGetSchoolClassesQuery({ isActive: true });
+  const { data: liveClasses = [] } = useGetSchoolClassesQuery({
+    isActive: true,
+  });
   const { data: liveSections = [] } = useGetSectionsQuery({ isActive: true });
   const { data: liveGroups = [] } = useGetAcademicGroupsQuery();
-  const { data: liveClassSubjects = [] } = useGetClassSubjectsQuery({ isActive: true });
+  const { data: liveClassSubjects = [] } = useGetClassSubjectsQuery({
+    isActive: true,
+  });
   const { data: liveEnrollments = [] } = useGetEnrollmentsQuery(
     { academicYearId: yearId },
-    { skip: !yearId }
+    { skip: !yearId },
   );
 
   const sectionCountMap = useMemo(() => {
@@ -69,13 +80,17 @@ export function StudentAdmissionInbox({
     return map;
   }, [liveEnrollments]);
 
-  const academicYears = liveYears.length ? liveYears : db?.academicYears ?? [];
-  const classes = liveClasses.length ? liveClasses : db?.classes ?? [];
-  const sections = liveSections.length ? liveSections : db?.sections ?? [];
-  const academicGroups = liveGroups.length ? liveGroups : db?.academicGroups ?? [];
+  const academicYears = liveYears.length
+    ? liveYears
+    : (db?.academicYears ?? []);
+  const classes = liveClasses.length ? liveClasses : (db?.classes ?? []);
+  const sections = liveSections.length ? liveSections : (db?.sections ?? []);
+  const academicGroups = liveGroups.length
+    ? liveGroups
+    : (db?.academicGroups ?? []);
   const classSubjects = liveClassSubjects.length
     ? liveClassSubjects
-    : db?.classSubjects ?? [];
+    : (db?.classSubjects ?? []);
   const onlineAdmissions = liveAdmissions ?? db?.onlineAdmissions ?? [];
 
   const liveCatalog: AdmissionCatalogData = useMemo(
@@ -96,7 +111,7 @@ export function StudentAdmissionInbox({
       classSubjects,
       db?.schoolProfile,
       db?.admissionContent,
-    ]
+    ],
   );
 
   const resolvedYearId = useMemo(
@@ -104,30 +119,37 @@ export function StudentAdmissionInbox({
       yearId ||
       academicYears.find((y) => y.isActive)?.id ||
       academicYears[0]?.id ||
-      '',
-    [yearId, academicYears]
+      "",
+    [yearId, academicYears],
   );
 
   const [openId, setOpenId] = useState<string | null>(null);
-  const [sectionId, setSectionId] = useState('');
-  const [roll, setRoll] = useState('');
-  const [formSerialNo, setFormSerialNo] = useState('');
+  const [sectionId, setSectionId] = useState("");
+  const [roll, setRoll] = useState("");
+  const [formSerialNo, setFormSerialNo] = useState("");
   const [verifiedDocs, setVerifiedDocs] = useState<Record<string, boolean>>({});
-  const [reportingStartDate, setReportingStartDate] = useState('');
-  const [reportingEndDate, setReportingEndDate] = useState('');
-  const [approvalDateError, setApprovalDateError] = useState<string | null>(null);
-  const [fullFormApp, setFullFormApp] = useState<OnlineAdmissionApplication | null>(null);
-  const [admittedResult, setAdmittedResult] = useState<AdminAdmissionResult | null>(null);
+  const [reportingStartDate, setReportingStartDate] = useState("");
+  const [reportingEndDate, setReportingEndDate] = useState("");
+  const [approvalDateError, setApprovalDateError] = useState<string | null>(
+    null,
+  );
+  const [fullFormApp, setFullFormApp] =
+    useState<OnlineAdmissionApplication | null>(null);
+  const [admittedResult, setAdmittedResult] =
+    useState<AdminAdmissionResult | null>(null);
+  const app = onlineAdmissions.find((item) => item.id === openId) ?? null;
 
   const { data: nextRollData, isFetching: fetchingNextRoll } =
     useGetNextSuggestedRollQuery(
       { academicYearId: resolvedYearId, sectionId },
-      { skip: !resolvedYearId || !sectionId }
+      { skip: !resolvedYearId || !sectionId },
     );
 
   const computeRollFromEnrollments = (secId: string) => {
     const rolls = liveEnrollments
-      .filter((e) => e.sectionId === secId)
+      .filter(
+        (e) => e.academicYearId === resolvedYearId && e.sectionId === secId,
+      )
       .map((e) => e.roll);
     return rolls.length ? Math.max(...rolls) + 1 : 1;
   };
@@ -139,30 +161,35 @@ export function StudentAdmissionInbox({
     } else if (!fetchingNextRoll) {
       setRoll(String(computeRollFromEnrollments(sectionId)));
     }
-  }, [openId, sectionId, nextRollData?.nextRoll, fetchingNextRoll, liveEnrollments]);
-
-  const app = onlineAdmissions.find((item) => item.id === openId) ?? null;
+  }, [
+    openId,
+    sectionId,
+    nextRollData?.nextRoll,
+    fetchingNextRoll,
+    liveEnrollments,
+  ]);
 
   const open = (id: string) => {
     const found = onlineAdmissions.find((item) => item.id === id);
     const classSections = sections.filter(
-      (item) => item.classId === found?.targetClassId
+      (item) => item.classId === found?.targetClassId,
     );
-    const preferred =
-      found?.preferredSection
-        ? classSections.find((item) => item.name === found.preferredSection)
-        : undefined;
+    const preferred = found?.preferredSection
+      ? classSections.find((item) => item.name === found.preferredSection)
+      : undefined;
     const leastPopulated = [...classSections].sort(
-      (a, b) => (sectionCountMap.get(a.id) ?? 0) - (sectionCountMap.get(b.id) ?? 0)
+      (a, b) =>
+        (sectionCountMap.get(a.id) ?? 0) - (sectionCountMap.get(b.id) ?? 0),
     )[0];
     const section = preferred || leastPopulated;
     const cls = classes.find((c) => c.id === found?.targetClassId);
-    const type = found?.admissionType ?? (found?.isReadmission ? 'READMISSION' : 'NEW');
+    const type =
+      found?.admissionType ?? (found?.isReadmission ? "READMISSION" : "NEW");
     const checklist = found
       ? getRequiredDocumentChecklist(
           cls?.numericValue ?? 6,
           type,
-          found.fatherAlive === false || found.motherAlive === false
+          found.fatherAlive === false || found.motherAlive === false,
         )
       : [];
     const savedDocs = found?.verifiedDocuments ?? {};
@@ -171,17 +198,21 @@ export function StudentAdmissionInbox({
       ? savedDocs
       : Object.fromEntries(checklist.map((item) => [item.key, true]));
 
-    const nextSecId = section?.id ?? '';
+    const nextSecId = section?.id ?? "";
     setOpenId(id);
     setSectionId(nextSecId);
-    setRoll(nextSecId ? String(computeRollFromEnrollments(nextSecId)) : '');
-    setFormSerialNo(found?.applicationNumber ?? '');
+    setRoll(nextSecId ? String(computeRollFromEnrollments(nextSecId)) : "");
+    setFormSerialNo(found?.applicationNumber ?? "");
     setVerifiedDocs(initialDocs);
     setReportingStartDate(
-      found?.reportingStartDate ? String(found.reportingStartDate).slice(0, 10) : ''
+      found?.reportingStartDate
+        ? String(found.reportingStartDate).slice(0, 10)
+        : "",
     );
     setReportingEndDate(
-      found?.reportingEndDate ? String(found.reportingEndDate).slice(0, 10) : ''
+      found?.reportingEndDate
+        ? String(found.reportingEndDate).slice(0, 10)
+        : "",
     );
     setApprovalDateError(null);
   };
@@ -191,18 +222,18 @@ export function StudentAdmissionInbox({
     setRoll(String(computeRollFromEnrollments(nextSectionId)));
   };
 
-  const act = async (status: 'APPROVED' | 'REJECTED' | 'ADMITTED') => {
+  const act = async (status: "APPROVED" | "REJECTED" | "ADMITTED") => {
     if (!app) return;
     setApprovalDateError(null);
-    if (status === 'APPROVED') {
+    if (status === "APPROVED") {
       if (!reportingEndDate) {
-        const msg = 'প্রাথমিক অনুমোদনের জন্য বিদ্যালয়ে উপস্থিতির শেষ তারিখ দিন।';
+        const msg = "প্রাথমিক অনুমোদনের জন্য বিদ্যালয়ে উপস্থিতির শেষ তারিখ দিন।";
         setApprovalDateError(msg);
         toast.error(msg);
         return;
       }
       if (reportingStartDate && reportingStartDate > reportingEndDate) {
-        const msg = 'শুরুর তারিখ শেষ তারিখের পরের হতে পারবে না।';
+        const msg = "শুরুর তারিখ শেষ তারিখের পরের হতে পারবে না।";
         setApprovalDateError(msg);
         toast.error(msg);
         return;
@@ -212,43 +243,48 @@ export function StudentAdmissionInbox({
       await updateStatus({
         id: app.id,
         status,
-        sectionId: status === 'ADMITTED' ? sectionId : undefined,
-        roll: status === 'ADMITTED' ? Number(roll) : undefined,
+        sectionId: status === "ADMITTED" ? sectionId : undefined,
+        roll: status === "ADMITTED" ? Number(roll) : undefined,
         academicYearId: yearId,
-        formSerialNo: status === 'ADMITTED' ? formSerialNo || app.applicationNumber : undefined,
-        verifiedDocuments: status === 'ADMITTED' ? verifiedDocs : undefined,
+        formSerialNo:
+          status === "ADMITTED"
+            ? formSerialNo || app.applicationNumber
+            : undefined,
+        verifiedDocuments: status === "ADMITTED" ? verifiedDocs : undefined,
         reportingStartDate:
-          status === 'APPROVED' && reportingStartDate ? reportingStartDate : undefined,
-        reportingEndDate: status === 'APPROVED' ? reportingEndDate : undefined,
+          status === "APPROVED" && reportingStartDate
+            ? reportingStartDate
+            : undefined,
+        reportingEndDate: status === "APPROVED" ? reportingEndDate : undefined,
       }).unwrap();
       toast.success(
-        status === 'ADMITTED'
-          ? 'ভর্তি সম্পন্ন হয়েছে এবং শিক্ষার্থী ডিরেক্টরিতে যুক্ত হয়েছে।'
-          : 'আবেদনের অবস্থা হালনাগাদ হয়েছে।'
+        status === "ADMITTED"
+          ? "ভর্তি সম্পন্ন হয়েছে এবং শিক্ষার্থী ডিরেক্টরিতে যুক্ত হয়েছে।"
+          : "আবেদনের অবস্থা হালনাগাদ হয়েছে।",
       );
       setOpenId(null);
     } catch (err) {
-      toast.error(errorMessage(err, 'হালনাগাদ হয়নি।'));
+      toast.error(errorMessage(err, "হালনাগাদ হয়নি।"));
     }
   };
 
   const [statusFilter, setStatusFilter] = useState<
-    'ALL' | 'PENDING' | 'APPROVED' | 'ADMITTED' | 'REJECTED'
-  >('ALL');
-  const [classFilter, setClassFilter] = useState<string>('ALL');
+    "ALL" | "PENDING" | "APPROVED" | "ADMITTED" | "REJECTED"
+  >("ALL");
+  const [classFilter, setClassFilter] = useState<string>("ALL");
 
   const totalCount = onlineAdmissions.length;
   const pendingCount = onlineAdmissions.filter(
-    (item) => item.status === 'NEW' || item.status === 'UNDER_REVIEW'
+    (item) => item.status === "NEW" || item.status === "UNDER_REVIEW",
   ).length;
   const approvedCount = onlineAdmissions.filter(
-    (item) => item.status === 'APPROVED'
+    (item) => item.status === "APPROVED",
   ).length;
   const admittedCount = onlineAdmissions.filter(
-    (item) => item.status === 'ADMITTED'
+    (item) => item.status === "ADMITTED",
   ).length;
   const rejectedCount = onlineAdmissions.filter(
-    (item) => item.status === 'REJECTED'
+    (item) => item.status === "REJECTED",
   ).length;
 
   const availableClasses = useMemo(() => {
@@ -259,43 +295,44 @@ export function StudentAdmissionInbox({
     return onlineAdmissions.map((item) => {
       const cls =
         classes.find((c) => c.id === item.targetClassId) ??
-        (item as OnlineAdmissionApplication & {
-          targetClass?: { name: string; nameBn?: string };
-        }).targetClass;
+        (
+          item as OnlineAdmissionApplication & {
+            targetClass?: { name: string; nameBn?: string };
+          }
+        ).targetClass;
       const grp =
         academicGroups.find((g) => g.id === item.targetGroupId) ??
-        (item as OnlineAdmissionApplication & {
-          targetGroup?: { name: string; nameBn?: string };
-        }).targetGroup;
-      const clsName = cls
-        ? cls.nameBn || cls.name
-        : '—';
-      const typeKey = item.admissionType ?? (item.isReadmission ? 'READMISSION' : 'NEW');
+        (
+          item as OnlineAdmissionApplication & {
+            targetGroup?: { name: string; nameBn?: string };
+          }
+        ).targetGroup;
+      const clsName = cls ? cls.nameBn || cls.name : "—";
+      const typeKey =
+        item.admissionType ?? (item.isReadmission ? "READMISSION" : "NEW");
       return {
         ...item,
-        classLabel:
-          clsName +
-          (grp ? ` · ${grp.nameBn || grp.name}` : ''),
-        typeLabel:
-          ADMISSION_TYPE_META[typeKey].bn,
-        when: formatDateShort(item.submittedAt, 'bn'),
+        classLabel: clsName + (grp ? ` · ${grp.nameBn || grp.name}` : ""),
+        typeLabel: ADMISSION_TYPE_META[typeKey].bn,
+        when: formatDateShort(item.submittedAt, "bn"),
       };
     });
-  }, [onlineAdmissions, classes, academicGroups, 'bn']);
+  }, [onlineAdmissions, classes, academicGroups, "bn"]);
 
   const filteredRows = useMemo(() => {
     return rows.filter((item) => {
-      if (statusFilter === 'PENDING') {
-        if (item.status !== 'NEW' && item.status !== 'UNDER_REVIEW') return false;
-      } else if (statusFilter === 'APPROVED') {
-        if (item.status !== 'APPROVED') return false;
-      } else if (statusFilter === 'ADMITTED') {
-        if (item.status !== 'ADMITTED') return false;
-      } else if (statusFilter === 'REJECTED') {
-        if (item.status !== 'REJECTED') return false;
+      if (statusFilter === "PENDING") {
+        if (item.status !== "NEW" && item.status !== "UNDER_REVIEW")
+          return false;
+      } else if (statusFilter === "APPROVED") {
+        if (item.status !== "APPROVED") return false;
+      } else if (statusFilter === "ADMITTED") {
+        if (item.status !== "ADMITTED") return false;
+      } else if (statusFilter === "REJECTED") {
+        if (item.status !== "REJECTED") return false;
       }
 
-      if (classFilter !== 'ALL' && item.targetClassId !== classFilter) {
+      if (classFilter !== "ALL" && item.targetClassId !== classFilter) {
         return false;
       }
 
@@ -323,14 +360,20 @@ export function StudentAdmissionInbox({
     );
   }
 
-  const appClass = app ? classes.find((c) => c.id === app.targetClassId) : undefined;
-  const appGroup = app ? academicGroups.find((g) => g.id === app.targetGroupId) : undefined;
-  const appType = app ? (app.admissionType ?? (app.isReadmission ? 'READMISSION' : 'NEW')) : 'NEW';
+  const appClass = app
+    ? classes.find((c) => c.id === app.targetClassId)
+    : undefined;
+  const appGroup = app
+    ? academicGroups.find((g) => g.id === app.targetGroupId)
+    : undefined;
+  const appType = app
+    ? (app.admissionType ?? (app.isReadmission ? "READMISSION" : "NEW"))
+    : "NEW";
   const appChecklist = app
     ? getRequiredDocumentChecklist(
         appClass?.numericValue ?? 6,
         appType,
-        app.fatherAlive === false || app.motherAlive === false
+        app.fatherAlive === false || app.motherAlive === false,
       )
     : [];
 
@@ -341,80 +384,80 @@ export function StudentAdmissionInbox({
         <div className="p-4 sm:p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-foreground">
-              {'মোট আবেদন'}
+              {"মোট আবেদন"}
             </span>
             <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
           </div>
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              {formatNumber(totalCount, 'bn')}
+              {formatNumber(totalCount, "bn")}
             </span>
             <span className="text-sm font-medium text-muted-foreground">
-              {'টি জমা'}
+              {"টি জমা"}
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            {'চলতি সেশনে মোট অনলাইন আবেদন'}
+            {"চলতি সেশনে মোট অনলাইন আবেদন"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-warning">
-              {'প্রাথমিক যাচাই বাকি'}
+              {"প্রাথমিক যাচাই বাকি"}
             </span>
             <Clock className="w-4 h-4 text-warning shrink-0" />
           </div>
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-warning">
-              {formatNumber(pendingCount, 'bn')}
+              {formatNumber(pendingCount, "bn")}
             </span>
             <span className="text-sm font-medium text-muted-foreground">
-              {'টি নতুন'}
+              {"টি নতুন"}
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            {'প্রাথমিক অনুমোদনের অপেক্ষায়'}
+            {"প্রাথমিক অনুমোদনের অপেক্ষায়"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-primary">
-              {'অনুমোদিত (ভর্তির অপেক্ষায়)'}
+              {"অনুমোদিত (ভর্তির অপেক্ষায়)"}
             </span>
             <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
           </div>
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-primary">
-              {formatNumber(approvedCount, 'bn')}
+              {formatNumber(approvedCount, "bn")}
             </span>
             <span className="text-sm font-medium text-muted-foreground">
-              {'জন নির্বাচিত'}
+              {"জন নির্বাচিত"}
             </span>
           </div>
           <p className="text-sm text-muted-foreground">
-            {'কাগজপত্র জমা ও চূড়ান্ত ভর্তির অপেক্ষায়'}
+            {"কাগজপত্র জমা ও চূড়ান্ত ভর্তির অপেক্ষায়"}
           </p>
         </div>
 
         <div className="p-4 sm:p-5 flex flex-col gap-1.5">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-success">
-              {'ভর্তি সম্পন্ন'}
+              {"ভর্তি সম্পন্ন"}
             </span>
             <XCircle className="w-4 h-4 text-muted-foreground shrink-0" />
           </div>
           <div className="flex items-baseline gap-2 tabular-nums">
             <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-success">
-              {formatNumber(admittedCount, 'bn')}
+              {formatNumber(admittedCount, "bn")}
             </span>
             <span className="text-sm font-medium text-muted-foreground">
-              {'জন ভর্তি'}
+              {"জন ভর্তি"}
             </span>
           </div>
           <p className="text-sm font-medium text-destructive tabular-nums">
-            {`বাতিলকৃত আবেদন: ${formatNumber(rejectedCount, 'bn')}টি`}
+            {`বাতিলকৃত আবেদন: ${formatNumber(rejectedCount, "bn")}টি`}
           </p>
         </div>
       </Card>
@@ -428,24 +471,26 @@ export function StudentAdmissionInbox({
               value={statusFilter}
               onChange={(e) =>
                 setStatusFilter(
-                  e.target.value as 'ALL' | 'PENDING' | 'APPROVED' | 'ADMITTED' | 'REJECTED'
+                  e.target.value as
+                    "ALL" | "PENDING" | "APPROVED" | "ADMITTED" | "REJECTED",
                 )
               }
               className="text-sm sm:text-base h-10 min-w-[180px] w-auto bg-surface font-semibold"
-              aria-label={'আবেদনের অবস্থা নির্বাচন করুন'}
+              aria-label={"আবেদনের অবস্থা নির্বাচন করুন"}
             >
-              <option value="ALL">{'সকল অবস্থা'}</option>
+              <option value="ALL">{"সকল অবস্থা"}</option>
               <option value="PENDING">
-                {'প্রাথমিক যাচাই বাকি'} ({formatNumber(pendingCount, 'bn')})
+                {"প্রাথমিক যাচাই বাকি"} ({formatNumber(pendingCount, "bn")})
               </option>
               <option value="APPROVED">
-                {'অনুমোদিত (ভর্তির অপেক্ষায়)'} ({formatNumber(approvedCount, 'bn')})
+                {"অনুমোদিত (ভর্তির অপেক্ষায়)"} ({formatNumber(approvedCount, "bn")}
+                )
               </option>
               <option value="ADMITTED">
-                {'ভর্তি সম্পন্ন'} ({formatNumber(admittedCount, 'bn')})
+                {"ভর্তি সম্পন্ন"} ({formatNumber(admittedCount, "bn")})
               </option>
               <option value="REJECTED">
-                {'বাতিলকৃত'} ({formatNumber(rejectedCount, 'bn')})
+                {"বাতিলকৃত"} ({formatNumber(rejectedCount, "bn")})
               </option>
             </Select>
 
@@ -453,9 +498,9 @@ export function StudentAdmissionInbox({
               value={classFilter}
               onChange={(e) => setClassFilter(e.target.value)}
               className="text-sm sm:text-base h-10 min-w-[150px] w-auto bg-surface font-semibold"
-              aria-label={'শ্রেণি নির্বাচন করুন'}
+              aria-label={"শ্রেণি নির্বাচন করুন"}
             >
-              <option value="ALL">{'সকল শ্রেণি'}</option>
+              <option value="ALL">{"সকল শ্রেণি"}</option>
               {availableClasses.map((cls) => (
                 <option key={cls.id} value={cls.id}>
                   {cls.nameBn || cls.name}
@@ -463,43 +508,43 @@ export function StudentAdmissionInbox({
               ))}
             </Select>
 
-            {(statusFilter !== 'ALL' || classFilter !== 'ALL') && (
+            {(statusFilter !== "ALL" || classFilter !== "ALL") && (
               <Button
                 variant="ghost"
                 size="sm"
                 onClick={() => {
-                  setStatusFilter('ALL');
-                  setClassFilter('ALL');
+                  setStatusFilter("ALL");
+                  setClassFilter("ALL");
                 }}
                 className="h-10 px-3 text-sm font-semibold text-muted-foreground hover:text-foreground"
-                title={'ফিল্টার রিসেট করুন'}
+                title={"ফিল্টার রিসেট করুন"}
               >
                 <RotateCcw className="w-4 h-4 mr-1.5" />
-                {'রিসেট'}
+                {"রিসেট"}
               </Button>
             )}
           </div>
         }
-        emptyTitle={'নির্বাচিত ফিল্টারে কোনো আবেদন পাওয়া যায়নি।'}
+        emptyTitle={"নির্বাচিত ফিল্টারে কোনো আবেদন পাওয়া যায়নি।"}
         emptyAction={
-          statusFilter !== 'ALL' || classFilter !== 'ALL' ? (
+          statusFilter !== "ALL" || classFilter !== "ALL" ? (
             <Button
               variant="outline"
               size="sm"
               onClick={() => {
-                setStatusFilter('ALL');
-                setClassFilter('ALL');
+                setStatusFilter("ALL");
+                setClassFilter("ALL");
               }}
             >
               <RotateCcw className="w-4 h-4 mr-1.5" />
-              {'ফিল্টার রিসেট করুন'}
+              {"ফিল্টার রিসেট করুন"}
             </Button>
           ) : undefined
         }
         columns={[
           {
-            accessorKey: 'applicationNumber',
-            header: 'আবেদন নং',
+            accessorKey: "applicationNumber",
+            header: "আবেদন নং",
             cell: ({ row }) => (
               <span className="font-mono text-sm font-semibold tabular-nums text-foreground whitespace-nowrap">
                 {row.original.applicationNumber}
@@ -507,8 +552,8 @@ export function StudentAdmissionInbox({
             ),
           },
           {
-            accessorKey: 'studentNameBn',
-            header: 'শিক্ষার্থী',
+            accessorKey: "studentNameBn",
+            header: "শিক্ষার্থী",
             cell: ({ row }) => (
               <div className="flex items-center gap-3 min-w-[200px]">
                 {row.original.photoPreview && (
@@ -531,15 +576,15 @@ export function StudentAdmissionInbox({
             ),
           },
           {
-            accessorKey: 'classLabel',
-            header: 'আবেদিত শ্রেণি',
+            accessorKey: "classLabel",
+            header: "আবেদিত শ্রেণি",
             cell: ({ row }) => (
               <div className="whitespace-nowrap">
                 <span className="font-medium text-sm sm:text-base text-foreground">
                   {row.original.classLabel}
                 </span>
-                {(row.original.admissionType === 'TRANSFER' ||
-                  row.original.admissionType === 'READMISSION' ||
+                {(row.original.admissionType === "TRANSFER" ||
+                  row.original.admissionType === "READMISSION" ||
                   row.original.isReadmission) && (
                   <span className="block text-sm text-primary font-medium mt-0.5">
                     {row.original.typeLabel}
@@ -549,8 +594,8 @@ export function StudentAdmissionInbox({
             ),
           },
           {
-            accessorKey: 'guardianPhone',
-            header: 'মোবাইল',
+            accessorKey: "guardianPhone",
+            header: "মোবাইল",
             cell: ({ row }) => (
               <span className="font-mono text-sm sm:text-base tabular-nums font-medium whitespace-nowrap">
                 {row.original.guardianPhone}
@@ -558,8 +603,8 @@ export function StudentAdmissionInbox({
             ),
           },
           {
-            accessorKey: 'when',
-            header: 'তারিখ',
+            accessorKey: "when",
+            header: "তারিখ",
             cell: ({ row }) => (
               <span className="text-sm text-muted-foreground tabular-nums whitespace-nowrap">
                 {row.original.when}
@@ -567,35 +612,40 @@ export function StudentAdmissionInbox({
             ),
           },
           {
-            accessorKey: 'status',
-            header: 'অবস্থা',
+            accessorKey: "status",
+            header: "অবস্থা",
             cell: ({ row }) => (
               <div className="whitespace-nowrap">
-                <StatusBadge enumName="AdmissionApplicationStatus" value={row.original.status} />
+                <StatusBadge
+                  enumName="AdmissionApplicationStatus"
+                  value={row.original.status}
+                />
               </div>
             ),
           },
           {
-            id: 'open',
-            header: () => <div className="text-right">{'কাজ'}</div>,
+            id: "open",
+            header: () => <div className="text-right">{"কাজ"}</div>,
             enableSorting: false,
             cell: ({ row }) => {
               const st = row.original.status;
-              const isPending = st === 'NEW' || st === 'UNDER_REVIEW';
-              const isApproved = st === 'APPROVED';
+              const isPending = st === "NEW" || st === "UNDER_REVIEW";
+              const isApproved = st === "APPROVED";
               return (
                 <div className="flex justify-end whitespace-nowrap">
                   <Button
                     size="sm"
-                    variant={isApproved ? 'primary' : isPending ? 'outline' : 'ghost'}
+                    variant={
+                      isApproved ? "primary" : isPending ? "outline" : "ghost"
+                    }
                     className="h-8 sm:h-9 px-3 text-sm font-semibold"
                     onClick={() => open(row.original.id)}
                   >
                     {isPending
-                      ? 'প্রাথমিক যাচাই'
+                      ? "প্রাথমিক যাচাই"
                       : isApproved
-                        ? 'চূড়ান্ত ভর্তি'
-                        : 'বিস্তারিত দেখুন'}
+                        ? "চূড়ান্ত ভর্তি"
+                        : "বিস্তারিত দেখুন"}
                   </Button>
                 </div>
               );
@@ -606,17 +656,17 @@ export function StudentAdmissionInbox({
       <Modal
         open={Boolean(app)}
         onClose={() => setOpenId(null)}
-        title={app ? `${app.applicationNumber} · ${app.studentNameBn}` : ''}
+        title={app ? `${app.applicationNumber} · ${app.studentNameBn}` : ""}
         description={
           app
-            ? `${appClass ? (appClass.nameBn || appClass.name) : '—'} · ${ADMISSION_TYPE_META[appType].bn}`
+            ? `${appClass ? appClass.nameBn || appClass.name : "—"} · ${ADMISSION_TYPE_META[appType].bn}`
             : undefined
         }
         maxWidth="max-w-3xl"
       >
         {app && (
           <div className="space-y-5 text-sm">
-            {app.status === 'APPROVED' ? (
+            {app.status === "APPROVED" ? (
               /* Compact Identity Header for Final Admission (Stage 2) */
               <div className="flex items-center gap-4 p-3.5 rounded-lg bg-surface-muted/40 border border-border">
                 {app.photoPreview && (
@@ -630,22 +680,27 @@ export function StudentAdmissionInbox({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="font-bold text-base text-foreground">
-                      {app.studentNameBn}{' '}
+                      {app.studentNameBn}{" "}
                       <span className="text-sm font-mono uppercase text-muted-foreground font-normal">
                         ({app.studentNameEn})
                       </span>
                     </p>
-                    <StatusBadge enumName="AdmissionApplicationStatus" value={app.status} />
+                    <StatusBadge
+                      enumName="AdmissionApplicationStatus"
+                      value={app.status}
+                    />
                   </div>
                   <p className="text-sm text-muted-foreground tabular-nums">
-                    {'আবেদন নং:'}{' '}
-                    <span className="font-mono text-foreground font-medium">{app.applicationNumber}</span>
-                    {' · '}
-                    {'জন্ম সনদ:'}{' '}
-                    <span className="font-mono text-foreground">{app.birthCertificateNo}</span>
-                    {appGroup
-                      ? ` · ${appGroup.nameBn || appGroup.name}`
-                      : ''}
+                    {"আবেদন নং:"}{" "}
+                    <span className="font-mono text-foreground font-medium">
+                      {app.applicationNumber}
+                    </span>
+                    {" · "}
+                    {"জন্ম সনদ:"}{" "}
+                    <span className="font-mono text-foreground">
+                      {app.birthCertificateNo}
+                    </span>
+                    {appGroup ? ` · ${appGroup.nameBn || appGroup.name}` : ""}
                   </p>
                 </div>
               </div>
@@ -653,241 +708,306 @@ export function StudentAdmissionInbox({
               <>
                 {/* 1. Student Identity & Applied Program */}
                 <div className="flex flex-col sm:flex-row items-start gap-4 pb-4 border-b border-border">
-              {app.photoPreview && (
-                <img
-                  src={app.photoPreview}
-                  alt={app.studentNameEn}
-                  referrerPolicy="no-referrer"
-                  className="w-20 h-24 rounded-[var(--radius)] object-cover border border-border shrink-0"
-                />
-              )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 flex-1 w-full">
-                <p>
-                  <span className="text-muted-foreground">{'ইংরেজি নাম:'}</span>{' '}
-                  <strong className="font-mono uppercase">{app.studentNameEn}</strong>
-                </p>
-                <p className="tabular-nums">
-                  <span className="text-muted-foreground">{'জন্ম তারিখ:'}</span>{' '}
-                  <span>{formatDateShort(app.dateOfBirth, 'bn')}</span>
-                </p>
-                <p className="tabular-nums">
-                  <span className="text-muted-foreground">{'জন্ম সনদ:'}</span>{' '}
-                  <span className="font-mono">{app.birthCertificateNo}</span>
-                </p>
-                <p>
-                  <span className="text-muted-foreground">{'লিঙ্গ ও ধর্ম:'}</span>{' '}
-                  <span>{app.gender} · {app.religion}</span>
-                </p>
-                {appGroup && (
-                  <p>
-                    <span className="text-muted-foreground">{'বিভাগ ও ৪র্থ বিষয়:'}</span>{' '}
-                    <strong>{appGroup.nameBn || appGroup.name}</strong>
-                    {app.optionalSubjectName ? ` · ${app.optionalSubjectName}` : ''}
-                  </p>
-                )}
-                {app.admissionTestRoll && (
-                  <p className="tabular-nums">
-                    <span className="text-muted-foreground">{'ভর্তি পরীক্ষার রোল:'}</span>{' '}
-                    <strong className="font-mono">{app.admissionTestRoll}</strong>
-                  </p>
-                )}
-              </div>
-            </div>
+                  {app.photoPreview && (
+                    <img
+                      src={app.photoPreview}
+                      alt={app.studentNameEn}
+                      referrerPolicy="no-referrer"
+                      className="w-20 h-24 rounded-[var(--radius)] object-cover border border-border shrink-0"
+                    />
+                  )}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 flex-1 w-full">
+                    <p>
+                      <span className="text-muted-foreground">
+                        {"ইংরেজি নাম:"}
+                      </span>{" "}
+                      <strong className="font-mono uppercase">
+                        {app.studentNameEn}
+                      </strong>
+                    </p>
+                    <p className="tabular-nums">
+                      <span className="text-muted-foreground">
+                        {"জন্ম তারিখ:"}
+                      </span>{" "}
+                      <span>{formatDateShort(app.dateOfBirth, "bn")}</span>
+                    </p>
+                    <p className="tabular-nums">
+                      <span className="text-muted-foreground">
+                        {"জন্ম সনদ:"}
+                      </span>{" "}
+                      <span className="font-mono">
+                        {app.birthCertificateNo}
+                      </span>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground">
+                        {"লিঙ্গ ও ধর্ম:"}
+                      </span>{" "}
+                      <span>
+                        {app.gender} · {app.religion}
+                      </span>
+                    </p>
+                    {appGroup && (
+                      <p>
+                        <span className="text-muted-foreground">
+                          {"বিভাগ ও ৪র্থ বিষয়:"}
+                        </span>{" "}
+                        <strong>{appGroup.nameBn || appGroup.name}</strong>
+                        {app.optionalSubjectName
+                          ? ` · ${app.optionalSubjectName}`
+                          : ""}
+                      </p>
+                    )}
+                    {app.admissionTestRoll && (
+                      <p className="tabular-nums">
+                        <span className="text-muted-foreground">
+                          {"ভর্তি পরীক্ষার রোল:"}
+                        </span>{" "}
+                        <strong className="font-mono">
+                          {app.admissionTestRoll}
+                        </strong>
+                      </p>
+                    )}
+                  </div>
+                </div>
 
-            {/* 2. Parents, Guardian & Addresses */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg bg-surface-muted/40 border border-border">
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-muted-foreground uppercase">
-                  {'পিতার তথ্য'}
-                </p>
-                <p className="font-medium">
-                  {app.fatherNameBn} ({app.fatherNameEn})
-                  {app.fatherAlive === false ? ` · ${'মৃত'}` : ''}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {'পেশা:'} {app.fatherOccupation || '—'}
-                  {app.fatherPhone ? ` · ${app.fatherPhone}` : ''}
-                </p>
-                {app.fatherNid && (
-                  <p className="text-sm font-mono text-muted-foreground">
-                    NID: {app.fatherNid}
-                  </p>
-                )}
-              </div>
+                {/* 2. Parents, Guardian & Addresses */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3.5 rounded-lg bg-surface-muted/40 border border-border">
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-muted-foreground uppercase">
+                      {"পিতার তথ্য"}
+                    </p>
+                    <p className="font-medium">
+                      {app.fatherNameBn} ({app.fatherNameEn})
+                      {app.fatherAlive === false ? ` · ${"মৃত"}` : ""}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {"পেশা:"} {app.fatherOccupation || "—"}
+                      {app.fatherPhone ? ` · ${app.fatherPhone}` : ""}
+                    </p>
+                    {app.fatherNid && (
+                      <p className="text-sm font-mono text-muted-foreground">
+                        NID: {app.fatherNid}
+                      </p>
+                    )}
+                  </div>
 
-              <div className="space-y-1">
-                <p className="text-sm font-semibold text-muted-foreground uppercase">
-                  {'মাতার তথ্য'}
-                </p>
-                <p className="font-medium">
-                  {app.motherNameBn} ({app.motherNameEn})
-                  {app.motherAlive === false ? ` · ${'মৃত'}` : ''}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  {'পেশা:'} {app.motherOccupation || '—'}
-                  {app.motherPhone ? ` · ${app.motherPhone}` : ''}
-                </p>
-                {app.motherNid && (
-                  <p className="text-sm font-mono text-muted-foreground">
-                    NID: {app.motherNid}
-                  </p>
-                )}
-              </div>
+                  <div className="space-y-1">
+                    <p className="text-sm font-semibold text-muted-foreground uppercase">
+                      {"মাতার তথ্য"}
+                    </p>
+                    <p className="font-medium">
+                      {app.motherNameBn} ({app.motherNameEn})
+                      {app.motherAlive === false ? ` · ${"মৃত"}` : ""}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {"পেশা:"} {app.motherOccupation || "—"}
+                      {app.motherPhone ? ` · ${app.motherPhone}` : ""}
+                    </p>
+                    {app.motherNid && (
+                      <p className="text-sm font-mono text-muted-foreground">
+                        NID: {app.motherNid}
+                      </p>
+                    )}
+                  </div>
 
-              {app.legalGuardianNameBn && (
-                <p className="sm:col-span-2 text-sm pt-1 border-t border-border/60">
-                  <span className="text-muted-foreground">{'বৈধ অভিভাবক:'}</span>{' '}
-                  {app.legalGuardianNameBn} ({app.legalGuardianRelation}) ·{' '}
-                  <span className="font-mono tabular-nums">{app.legalGuardianPhone}</span>
-                </p>
-              )}
+                  {app.legalGuardianNameBn && (
+                    <p className="sm:col-span-2 text-sm pt-1 border-t border-border/60">
+                      <span className="text-muted-foreground">
+                        {"বৈধ অভিভাবক:"}
+                      </span>{" "}
+                      {app.legalGuardianNameBn} ({app.legalGuardianRelation}) ·{" "}
+                      <span className="font-mono tabular-nums">
+                        {app.legalGuardianPhone}
+                      </span>
+                    </p>
+                  )}
 
-              <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border/60 text-sm">
-                <p>
-                  <span className="text-muted-foreground font-medium">{'প্রাথমিক যোগাযোগ:'}</span>{' '}
-                  <strong className="font-mono">{app.guardianPhone}</strong>
-                </p>
-                <p>
-                  <span className="text-muted-foreground font-medium">{'বর্তমান ঠিকানা:'}</span>{' '}
-                  {app.presentAddress}
-                </p>
-                <p className="sm:col-span-2">
-                  <span className="text-muted-foreground font-medium">{'স্থায়ী ঠিকানা:'}</span>{' '}
-                  {app.permanentAddress}
-                </p>
-              </div>
-            </div>
+                  <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border/60 text-sm">
+                    <p>
+                      <span className="text-muted-foreground font-medium">
+                        {"প্রাথমিক যোগাযোগ:"}
+                      </span>{" "}
+                      <strong className="font-mono">{app.guardianPhone}</strong>
+                    </p>
+                    <p>
+                      <span className="text-muted-foreground font-medium">
+                        {"বর্তমান ঠিকানা:"}
+                      </span>{" "}
+                      {app.presentAddress}
+                    </p>
+                    <p className="sm:col-span-2">
+                      <span className="text-muted-foreground font-medium">
+                        {"স্থায়ী ঠিকানা:"}
+                      </span>{" "}
+                      {app.permanentAddress}
+                    </p>
+                  </div>
+                </div>
 
-            {/* 3. Previous Academic & Board / TC Info */}
-            {(app.previousSchoolName ||
-              app.previousClass ||
-              app.prevExamRoll ||
-              app.prevExamGpa ||
-              app.boardRegistrationNo ||
-              app.boardRoll ||
-              app.transferCertificateNo) && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 p-3.5 rounded-lg border border-border">
-                <p className="sm:col-span-2 text-sm font-semibold text-muted-foreground uppercase mb-1">
-                  {'পূর্ববর্তী বিদ্যালয় ও পরীক্ষার তথ্য'}
-                </p>
-                {app.previousSchoolName && (
-                  <p className="sm:col-span-2">
-                    <span className="text-muted-foreground">{'পূর্বের বিদ্যালয়:'}</span>{' '}
-                    <strong>{app.previousSchoolName}</strong>
-                    {app.previousSchoolEiin ? ` (EIIN: ${app.previousSchoolEiin})` : ''}
-                  </p>
-                )}
-                {app.previousClass && (
-                  <p>
-                    <span className="text-muted-foreground">{'পূর্ববর্তী শ্রেণি:'}</span>{' '}
-                    {app.previousClass}
-                  </p>
-                )}
-                {(app.prevExamPassingYear ||
+                {/* 3. Previous Academic & Board / TC Info */}
+                {(app.previousSchoolName ||
+                  app.previousClass ||
                   app.prevExamRoll ||
-                  (app.prevExamGpa !== undefined && app.prevExamGpa !== null)) && (
-                  <p className="tabular-nums">
-                    <span className="text-muted-foreground">{'পূর্বের পরীক্ষা:'}</span>{' '}
-                    {[
-                      app.prevExamPassingYear ? `${'সন'}: ${app.prevExamPassingYear}` : null,
-                      app.prevExamRoll ? `${'রোল'}: ${app.prevExamRoll}` : null,
-                      app.prevExamGpa !== undefined && app.prevExamGpa !== null ? `GPA: ${app.prevExamGpa}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </p>
+                  app.prevExamGpa ||
+                  app.boardRegistrationNo ||
+                  app.boardRoll ||
+                  app.transferCertificateNo) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-5 gap-y-1.5 p-3.5 rounded-lg border border-border">
+                    <p className="sm:col-span-2 text-sm font-semibold text-muted-foreground uppercase mb-1">
+                      {"পূর্ববর্তী বিদ্যালয় ও পরীক্ষার তথ্য"}
+                    </p>
+                    {app.previousSchoolName && (
+                      <p className="sm:col-span-2">
+                        <span className="text-muted-foreground">
+                          {"পূর্বের বিদ্যালয়:"}
+                        </span>{" "}
+                        <strong>{app.previousSchoolName}</strong>
+                        {app.previousSchoolEiin
+                          ? ` (EIIN: ${app.previousSchoolEiin})`
+                          : ""}
+                      </p>
+                    )}
+                    {app.previousClass && (
+                      <p>
+                        <span className="text-muted-foreground">
+                          {"পূর্ববর্তী শ্রেণি:"}
+                        </span>{" "}
+                        {app.previousClass}
+                      </p>
+                    )}
+                    {(app.prevExamPassingYear ||
+                      app.prevExamRoll ||
+                      (app.prevExamGpa !== undefined &&
+                        app.prevExamGpa !== null)) && (
+                      <p className="tabular-nums">
+                        <span className="text-muted-foreground">
+                          {"পূর্বের পরীক্ষা:"}
+                        </span>{" "}
+                        {[
+                          app.prevExamPassingYear
+                            ? `${"সন"}: ${app.prevExamPassingYear}`
+                            : null,
+                          app.prevExamRoll
+                            ? `${"রোল"}: ${app.prevExamRoll}`
+                            : null,
+                          app.prevExamGpa !== undefined &&
+                          app.prevExamGpa !== null
+                            ? `GPA: ${app.prevExamGpa}`
+                            : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                    {app.boardRegistrationNo && (
+                      <p className="tabular-nums">
+                        <span className="text-muted-foreground">
+                          {"বোর্ড রেজিস্ট্রেশন:"}
+                        </span>{" "}
+                        <strong className="font-mono">
+                          {app.boardRegistrationNo}
+                        </strong>
+                        {app.boardRegistrationSession
+                          ? ` (${app.boardRegistrationSession})`
+                          : ""}
+                      </p>
+                    )}
+                    {app.boardRoll && (
+                      <p className="tabular-nums">
+                        <span className="text-muted-foreground">
+                          {"বোর্ড রোল/আইডি:"}
+                        </span>{" "}
+                        <strong className="font-mono">{app.boardRoll}</strong>
+                      </p>
+                    )}
+                    {app.transferCertificateNo && (
+                      <p className="tabular-nums">
+                        <span className="text-muted-foreground">
+                          {"ছাড়পত্র / e-TC:"}
+                        </span>{" "}
+                        <strong className="font-mono">
+                          {app.transferCertificateNo}
+                        </strong>
+                      </p>
+                    )}
+                  </div>
                 )}
-                {app.boardRegistrationNo && (
-                  <p className="tabular-nums">
-                    <span className="text-muted-foreground">{'বোর্ড রেজিস্ট্রেশন:'}</span>{' '}
-                    <strong className="font-mono">{app.boardRegistrationNo}</strong>
-                    {app.boardRegistrationSession ? ` (${app.boardRegistrationSession})` : ''}
+
+                <div className="space-y-3 p-3.5 rounded-lg border border-primary/25 bg-primary/[0.03]">
+                  <div className="flex items-center gap-1.5 text-sm font-bold text-primary">
+                    <Calendar className="w-4 h-4 shrink-0" />
+                    {"প্রাথমিক অনুমোদনের শর্ত ও বিদ্যালয়ে উপস্থিতির নির্দেশনা"}
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <FormField label={"উপস্থিতির শুরুর তারিখ (ঐচ্ছিক)"}>
+                      <Input
+                        type="date"
+                        value={reportingStartDate}
+                        onChange={(e) => {
+                          setReportingStartDate(e.target.value);
+                          setApprovalDateError(null);
+                        }}
+                        className="h-9"
+                      />
+                    </FormField>
+                    <FormField label={"উপস্থিতির শেষ তারিখ"} required>
+                      <Input
+                        type="date"
+                        value={reportingEndDate}
+                        onChange={(e) => {
+                          setReportingEndDate(e.target.value);
+                          setApprovalDateError(null);
+                        }}
+                        className="h-9"
+                      />
+                    </FormField>
+                  </div>
+
+                  {approvalDateError && (
+                    <p
+                      className="text-xs font-semibold text-destructive"
+                      role="alert"
+                    >
+                      {approvalDateError}
+                    </p>
+                  )}
+
+                  <p className="text-sm text-destructive font-medium">
+                    {
+                      "বিঃদ্রঃ নির্ধারিত তারিখের মধ্যে নিচের মূল কাগজপত্র ও ভর্তি ফি নিয়ে স্বশরীরে বিদ্যালয়ে উপস্থিত না হলে প্রাথমিক অনুমোদন বাতিল বলে গণ্য হবে।"
+                    }
                   </p>
-                )}
-                {app.boardRoll && (
-                  <p className="tabular-nums">
-                    <span className="text-muted-foreground">{'বোর্ড রোল/আইডি:'}</span>{' '}
-                    <strong className="font-mono">{app.boardRoll}</strong>
-                  </p>
-                )}
-                {app.transferCertificateNo && (
-                  <p className="tabular-nums">
-                    <span className="text-muted-foreground">{'ছাড়পত্র / e-TC:'}</span>{' '}
-                    <strong className="font-mono">{app.transferCertificateNo}</strong>
-                  </p>
-                )}
-              </div>
-            )}
 
-            <div className="space-y-3 p-3.5 rounded-lg border border-primary/25 bg-primary/[0.03]">
-              <div className="flex items-center gap-1.5 text-sm font-bold text-primary">
-                <Calendar className="w-4 h-4 shrink-0" />
-                {'প্রাথমিক অনুমোদনের শর্ত ও বিদ্যালয়ে উপস্থিতির নির্দেশনা'}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <FormField label={'উপস্থিতির শুরুর তারিখ (ঐচ্ছিক)'}>
-                  <Input
-                    type="date"
-                    value={reportingStartDate}
-                    onChange={(e) => {
-                      setReportingStartDate(e.target.value);
-                      setApprovalDateError(null);
-                    }}
-                    className="h-9"
-                  />
-                </FormField>
-                <FormField label={'উপস্থিতির শেষ তারিখ'} required>
-                  <Input
-                    type="date"
-                    value={reportingEndDate}
-                    onChange={(e) => {
-                      setReportingEndDate(e.target.value);
-                      setApprovalDateError(null);
-                    }}
-                    className="h-9"
-                  />
-                </FormField>
-              </div>
-
-              {approvalDateError && (
-                <p className="text-xs font-semibold text-destructive" role="alert">
-                  {approvalDateError}
-                </p>
-              )}
-
-              <p className="text-sm text-destructive font-medium">
-                {'বিঃদ্রঃ নির্ধারিত তারিখের মধ্যে নিচের মূল কাগজপত্র ও ভর্তি ফি নিয়ে স্বশরীরে বিদ্যালয়ে উপস্থিত না হলে প্রাথমিক অনুমোদন বাতিল বলে গণ্য হবে।'}
-              </p>
-
-              <div className="space-y-1.5 pt-1 border-t border-primary/15">
-                <p className="text-sm font-semibold text-foreground">
-                  {'বিদ্যালয়ে যে সকল মূল কাগজপত্র নিয়ে সরাসরি আসতে হবে:'}
-                </p>
-                <ul className="space-y-1.5 text-sm text-foreground">
-                  {appChecklist.map((item) => (
-                    <li key={item.key} className="flex items-start gap-2">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
-                      <span>{item.labelBn}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
+                  <div className="space-y-1.5 pt-1 border-t border-primary/15">
+                    <p className="text-sm font-semibold text-foreground">
+                      {"বিদ্যালয়ে যে সকল মূল কাগজপত্র নিয়ে সরাসরি আসতে হবে:"}
+                    </p>
+                    <ul className="space-y-1.5 text-sm text-foreground">
+                      {appChecklist.map((item) => (
+                        <li key={item.key} className="flex items-start gap-2">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+                          <span>{item.labelBn}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </>
             )}
 
-            {app.status === 'APPROVED' && (
+            {app.status === "APPROVED" && (
               <div className="space-y-5">
                 {/* Step 2A: Pre-checked Submitted Physical Documents */}
                 <div className="space-y-2.5 p-3.5 rounded-lg border border-border bg-surface">
                   <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-bold text-foreground flex items-center gap-1.5">
                       <ClipboardCheck className="w-4 h-4 text-primary" />
-                      {'১. অফিসে জমাকৃত মূল কাগজপত্র'}
+                      {"১. অফিসে জমাকৃত মূল কাগজপত্র"}
                     </p>
                     <span className="text-sm text-muted-foreground">
-                      {'কোনোটি বাকি থাকলে টিক তুলে দিন'}
+                      {"কোনোটি বাকি থাকলে টিক তুলে দিন"}
                     </span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -916,12 +1036,13 @@ export function StudentAdmissionInbox({
                 {/* Step 2B: Side-by-Side Section Cards + Locked Live DB Auto-Suggested Roll */}
                 <div className="space-y-3.5 p-3.5 rounded-lg border border-primary/25 bg-primary/[0.03]">
                   <p className="text-sm font-bold text-primary">
-                    {'২. শাখা ও রোল নির্ধারণ'}
+                    {"২. শাখা ও রোল নির্ধারণ"}
                   </p>
 
                   <div className="space-y-2">
                     <label className="text-sm font-semibold text-foreground block">
-                      {'শাখা নির্বাচন করুন'} <span className="text-destructive">*</span>
+                      {"শাখা নির্বাচন করুন"}{" "}
+                      <span className="text-destructive">*</span>
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {sections
@@ -935,8 +1056,8 @@ export function StudentAdmissionInbox({
                               onClick={() => handleSectionChange(item.id)}
                               className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-lg border cursor-pointer transition-colors ${
                                 isSelected
-                                  ? 'border-primary bg-primary/5 ring-1 ring-primary/40'
-                                  : 'border-border bg-surface hover:bg-surface-muted/40'
+                                  ? "border-primary bg-primary/5 ring-1 ring-primary/40"
+                                  : "border-border bg-surface hover:bg-surface-muted/40"
                               }`}
                             >
                               <span className="flex items-center gap-2.5">
@@ -952,7 +1073,7 @@ export function StudentAdmissionInbox({
                                 </span>
                               </span>
                               <span className="text-sm text-muted-foreground tabular-nums">
-                                {`বর্তমান: ${formatNumber(cnt, 'bn')} জন`}
+                                {`বর্তমান: ${formatNumber(cnt, "bn")} জন`}
                               </span>
                             </label>
                           );
@@ -960,11 +1081,12 @@ export function StudentAdmissionInbox({
                     </div>
                   </div>
 
-                  <FormField label={'রোল নম্বর (স্বয়ংক্রিয়)'} required>
-                    <Input placeholder="রোল নম্বর (স্বয়ংক্রিয়) লিখুন"
+                  <FormField label={"রোল নম্বর (স্বয়ংক্রিয়)"} required>
+                    <Input
+                      placeholder="রোল নম্বর (স্বয়ংক্রিয়) লিখুন"
                       type="text"
                       readOnly
-                      value={fetchingNextRoll && !roll ? '...' : roll}
+                      value={fetchingNextRoll && !roll ? "..." : roll}
                       tabIndex={-1}
                       className="h-10 w-full sm:max-w-[240px] font-mono font-semibold tabular-nums bg-surface-muted/60 text-foreground cursor-not-allowed select-none"
                     />
@@ -974,7 +1096,7 @@ export function StudentAdmissionInbox({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border">
-              {(app.status === 'NEW' || app.status === 'UNDER_REVIEW') ? (
+              {app.status === "NEW" || app.status === "UNDER_REVIEW" ? (
                 <>
                   <Button
                     variant="ghost"
@@ -985,18 +1107,30 @@ export function StudentAdmissionInbox({
                     }}
                   >
                     <FileEdit className="w-4 h-4" />
-                    {'সরাসরি পূর্ণ ফর্মে ভর্তি'}
+                    {"সরাসরি পূর্ণ ফর্মে ভর্তি"}
                   </Button>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button type="button" variant="outline" size="sm" disabled={isLoading} onClick={() => act('REJECTED')}>
-                      {'বাতিল করুন'}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoading}
+                      onClick={() => act("REJECTED")}
+                    >
+                      {"বাতিল করুন"}
                     </Button>
-                    <Button type="button" variant="primary" size="sm" disabled={isLoading} onClick={() => act('APPROVED')}>
-                      {'প্রাথমিক অনুমোদন দিন'}
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="sm"
+                      disabled={isLoading}
+                      onClick={() => act("APPROVED")}
+                    >
+                      {"প্রাথমিক অনুমোদন দিন"}
                     </Button>
                   </div>
                 </>
-              ) : app.status === 'APPROVED' ? (
+              ) : app.status === "APPROVED" ? (
                 <>
                   <Button
                     variant="ghost"
@@ -1007,21 +1141,35 @@ export function StudentAdmissionInbox({
                     }}
                   >
                     <FileEdit className="w-4 h-4" />
-                    {'পূর্ণ ফর্মে সম্পাদনা ও ভর্তি'}
+                    {"পূর্ণ ফর্মে সম্পাদনা ও ভর্তি"}
                   </Button>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Button variant="outline" size="sm" disabled={isLoading} onClick={() => act('REJECTED')}>
-                      {'বাতিল'}
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={isLoading}
+                      onClick={() => act("REJECTED")}
+                    >
+                      {"বাতিল"}
                     </Button>
-                    <Button variant="primary" size="sm" disabled={isLoading} onClick={() => act('ADMITTED')}>
-                      {'চূড়ান্ত ভর্তি নিশ্চিত করুন'}
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={isLoading}
+                      onClick={() => act("ADMITTED")}
+                    >
+                      {"চূড়ান্ত ভর্তি নিশ্চিত করুন"}
                     </Button>
                   </div>
                 </>
               ) : (
                 <div className="w-full flex justify-end">
-                  <Button variant="outline" size="sm" onClick={() => setOpenId(null)}>
-                    {'বন্ধ করুন'}
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setOpenId(null)}
+                  >
+                    {"বন্ধ করুন"}
                   </Button>
                 </div>
               )}
