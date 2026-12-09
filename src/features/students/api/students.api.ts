@@ -9,6 +9,32 @@ import type {
   StudentTransferCertificate,
 } from '@/src/types/entities';
 
+export interface UpdateStudentPayload extends Partial<Student> {
+  id: string;
+  rfidCardNo?: string;
+  sectionId?: string;
+  groupId?: string | null;
+  optionalClassSubjectId?: string | null;
+  roll?: number;
+  formSerialNo?: string;
+  isRepeater?: boolean;
+  isReadmission?: boolean;
+  remarks?: string;
+  fatherNameBn?: string;
+  fatherNameEn?: string;
+  fatherOccupation?: string;
+  fatherNid?: string;
+  fatherPhone?: string;
+  motherNameBn?: string;
+  motherNameEn?: string;
+  motherOccupation?: string;
+  motherNid?: string;
+  motherPhone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  guardianRelationship?: string;
+}
+
 export interface PaginationMeta {
   page: number;
   limit: number;
@@ -124,7 +150,7 @@ export const studentsApi = baseApi.injectEndpoints({
       transformResponse: (response: any) => response?.data ?? response,
       invalidatesTags: ['Students', 'Admissions', 'Audit'],
     }),
-    updateStudent: builder.mutation<Student, Partial<Student> & { id: string }>({
+    updateStudent: builder.mutation<Student, UpdateStudentPayload>({
       query: ({ id, ...body }) => ({
         url: `/academic/students/${id}`,
         method: 'PATCH',

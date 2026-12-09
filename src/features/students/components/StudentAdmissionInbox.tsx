@@ -307,19 +307,6 @@ export function StudentAdmissionInbox({
     return <LoadingSkeleton />;
   }
 
-  if (admittedResult) {
-    return (
-      <AdmissionConfirmationView
-        db={liveCatalog}
-        result={admittedResult}
-        onAdmitAnother={() => {
-          setAdmittedResult(null);
-          setFullFormApp(null);
-        }}
-      />
-    );
-  }
-
   if (fullFormApp) {
     return (
       <UnifiedAdmissionForm
@@ -1042,6 +1029,14 @@ export function StudentAdmissionInbox({
           </div>
         )}
       </Modal>
+      <AdmissionConfirmationView
+        db={liveCatalog}
+        result={admittedResult}
+        onClose={() => {
+          setAdmittedResult(null);
+          setFullFormApp(null);
+        }}
+      />
     </div>
   );
 }
