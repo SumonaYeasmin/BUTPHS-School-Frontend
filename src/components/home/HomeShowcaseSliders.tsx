@@ -34,10 +34,10 @@ import { Reveal, SectionHeading, sectionActionClass } from '@/src/components/hom
 import { compareStaffByRank } from '@/src/lib/staff-order';
 
 const WHY_STUDY_HIGHLIGHTS = [
-  { title: 'জাতীয় শিক্ষাক্রম ও নিয়মিত মূল্যায়ন', detail: 'ষষ্ঠ থেকে দশম শ্রেণি, ধারাবাহিক পরীক্ষা ও ফলাফল', icon: BookOpen },
-  { title: 'বিজ্ঞান ও আইসিটি চর্চা', detail: 'ব্যবহারিক ক্লাস, কম্পিউটার ও বিজ্ঞানাগার', icon: FlaskConical },
-  { title: 'সহশিক্ষা ও ক্লাব', detail: 'ক্রীড়া, বিতর্ক, সাংস্কৃতিক ও বিজ্ঞান মেলা', icon: Compass },
-  { title: 'অনলাইন সেবা', detail: 'ফলাফল, রুটিন, ভর্তি ও নোটিশ এক জায়গায়', icon: MonitorSmartphone },
+  { title: 'জাতীয় শিক্ষাক্রম ও নিয়মিত মূল্যায়ন', detail: 'ষষ্ঠ থেকে দশম শ্রেণি, ধারাবাহিক পরীক্ষা ও ফলাফল', icon: BookOpen, href: '/academics' },
+  { title: 'বিজ্ঞান ও আইসিটি চর্চা', detail: 'ব্যবহারিক ক্লাস, কম্পিউটার ও বিজ্ঞানাগার', icon: FlaskConical, href: '/about/facilities' },
+  { title: 'সহশিক্ষা ও ক্লাব', detail: 'ক্রীড়া, বিতর্ক, সাংস্কৃতিক ও বিজ্ঞান মেলা', icon: Compass, href: '/co-curricular' },
+  { title: 'অনলাইন সেবা', detail: 'ফলাফল, রুটিন, ভর্তি ও নোটিশ এক জায়গায়', icon: MonitorSmartphone, href: '/#quick-links' },
 ];
 
 export interface WhyStudyShowcaseSectionProps {
@@ -224,15 +224,23 @@ export function WhyStudyShowcaseSection({ videoUrl, videoTitle, description }: W
               <p className="line-clamp-5 text-base leading-relaxed text-foreground/85 sm:line-clamp-4 lg:line-clamp-5">{summary}</p>
             )}
             <ul className="grid flex-1 grid-cols-2 gap-2 sm:gap-2.5">
-              {WHY_STUDY_HIGHLIGHTS.map(({ title: itemTitle, detail, icon: Icon }) => (
-                <li key={itemTitle} className="flex flex-col items-start gap-2 rounded-2xl border border-border bg-surface-muted/60 p-3 transition-colors sm:flex-row sm:gap-3 hover:border-primary/30 hover:bg-tint-blue/50">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tint-blue text-primary">
-                    <Icon className="size-[18px]" aria-hidden="true" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-[15px] font-bold leading-snug text-primary">{itemTitle}</span>
-                    <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{detail}</span>
-                  </span>
+              {WHY_STUDY_HIGHLIGHTS.map(({ title: itemTitle, detail, icon: Icon, href }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    className="group flex h-full flex-col items-start gap-2 rounded-2xl border border-border bg-surface-muted/60 p-3 transition-colors hover:border-primary/30 hover:bg-tint-blue/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:flex-row sm:gap-3"
+                  >
+                    <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-tint-blue text-primary">
+                      <Icon className="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[15px] font-bold leading-snug text-primary">
+                        {itemTitle}
+                        <ArrowRight className="ml-1 inline size-3.5 align-middle transition-transform motion-safe:group-hover:translate-x-0.5" aria-hidden="true" />
+                      </span>
+                      <span className="mt-0.5 block text-sm leading-snug text-muted-foreground">{detail}</span>
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>

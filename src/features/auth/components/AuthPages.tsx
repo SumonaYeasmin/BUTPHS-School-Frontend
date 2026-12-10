@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -40,6 +40,8 @@ import {
   usePortalSetupPasswordMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
+  useVerifyOtpMutation,
+  useResendOtpMutation,
   type LoginResponseData,
 } from '../api/auth.api';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
@@ -221,6 +223,7 @@ export function LoginPage() {
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -281,15 +284,23 @@ export function LoginPage() {
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
+      const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
+      setOtpChannel(ch);
       setVerifiedIdentifier(res.identifier);
       setAccountName(res.name);
-      setMaskedTarget(res.maskedPhone || res.maskedEmail || null);
+      setMaskedTarget(
+        ch === 'email'
+          ? (res.maskedEmail || res.maskedPhone || null)
+          : (res.maskedPhone || res.maskedEmail || null),
+      );
 
       if (res.nextStep === 'SET_PASSWORD') {
         setupForm.reset({ otp: '', password: '', confirmPassword: '' });
         setStep('SET_PASSWORD');
         toast.info(
-          'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+          ch === 'email'
+            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
         );
       } else {
         setPasswordInput('');
@@ -603,9 +614,13 @@ export function LoginPage() {
                         {'প্রথমবার লগইন যাচাইকরণ'}
                       </p>
                       <p className="opacity-90 mt-0.5">
-                        {maskedTarget
-                          ? `ওটিপি পাঠানো হয়েছে: ${maskedTarget} (সার্ভার কনসোলে দেখুন)`
-                          : 'সার্ভার কনসোল লগ থেকে ৬-সংখ্যার ওটিপি কোডটি দিন।'}
+                        {otpChannel === 'email'
+                          ? maskedTarget
+                            ? `আপনার ইমেইলে ওটিপি পাঠানো হয়েছে: ${maskedTarget}`
+                            : 'আপনার ইমেইলে পাঠানো ৬-সংখ্যার ওটিপি কোডটি দিন।'
+                          : maskedTarget
+                            ? `ওটিপি পাঠানো হয়েছে: ${maskedTarget} (সার্ভার কনসোলে দেখুন)`
+                            : 'সার্ভার কনসোল লগ থেকে ৬-সংখ্যার ওটিপি কোডটি দিন।'}
                       </p>
                     </div>
                     <button
@@ -715,6 +730,7 @@ export function AccountantLoginPage() {
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -762,14 +778,24 @@ export function AccountantLoginPage() {
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
+      const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
+      setOtpChannel(ch);
       setVerifiedIdentifier(res.identifier);
       setAccountName(res.name);
-      setMaskedTarget(res.maskedPhone || res.maskedEmail || null);
+      setMaskedTarget(
+        ch === 'email'
+          ? (res.maskedEmail || res.maskedPhone || null)
+          : (res.maskedPhone || res.maskedEmail || null),
+      );
 
       if (res.nextStep === 'SET_PASSWORD') {
         setupForm.reset({ otp: '', password: '', confirmPassword: '' });
         setStep('SET_PASSWORD');
-        toast.info('প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।');
+        toast.info(
+          ch === 'email'
+            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+        );
       } else {
         setPasswordInput('');
         setStep('ENTER_PASSWORD');
@@ -905,7 +931,9 @@ export function AccountantLoginPage() {
               <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm">
                 <p className="font-semibold text-foreground">{accountName}</p>
                 <p className="text-muted-foreground">
-                  {`প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier})`}
+                  {otpChannel === 'email'
+                    ? `আপনার ইমেইলে প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier})`
+                    : `প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier}) — সার্ভার কনসোল দেখুন`}
                 </p>
               </div>
               <FormField
@@ -1143,19 +1171,34 @@ export function AdminGateLoginPage() {
 }
 
 export function ForgotPasswordPage() {
-  const [sent, setSent] = useState(false);
+  const router = useRouter();
+  const [step, setStep] = useState<'REQUEST' | 'VERIFY_OTP'>('REQUEST');
   const [contact, setContact] = useState('');
+  const [targetIdentifier, setTargetIdentifier] = useState('');
+  const [channel, setChannel] = useState<'email' | 'phone'>('email');
+  const [otp, setOtp] = useState('');
+
   const [forgotPasswordApi, { isLoading: sending }] = useForgotPasswordMutation();
+  const [verifyOtpApi, { isLoading: verifying }] = useVerifyOtpMutation();
+  const [resendOtpApi, { isLoading: resending }] = useResendOtpMutation();
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contact.trim()) return;
+    const trimmed = contact.trim();
+    if (!trimmed) return;
 
     try {
-      await forgotPasswordApi({ email: contact.trim() }).unwrap();
-      setSent(true);
+      const res = await forgotPasswordApi({ email: trimmed }).unwrap();
+      const detectedChannel =
+        res?.channel ?? (trimmed.includes('@') ? 'email' : 'phone');
+      setChannel(detectedChannel);
+      setTargetIdentifier(res?.identifier || trimmed);
+      setOtp('');
+      setStep('VERIFY_OTP');
       toast.success(
-        'পাসওয়ার্ড রিসেট নির্দেশনা সফলভাবে পাঠানো হয়েছে।'
+        detectedChannel === 'email'
+          ? 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি আপনার ইমেইলে পাঠানো হয়েছে।'
+          : 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি কনসোল লগে পাঠানো হয়েছে।',
       );
     } catch (err: any) {
       toast.error(
@@ -1166,23 +1209,115 @@ export function ForgotPasswordPage() {
     }
   };
 
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      toast.error('৬-সংখ্যার সঠিক ওটিপি কোড লিখুন।');
+      return;
+    }
+
+    try {
+      const res = await verifyOtpApi({
+        email: targetIdentifier,
+        code: cleanOtp,
+        type: 'PASSWORD_RESET',
+      }).unwrap();
+
+      if (!res?.resetToken) {
+        toast.error('রিসেট টোকেন পাওয়া যায়নি। আবার চেষ্টা করুন।');
+        return;
+      }
+
+      toast.success('ওটিপি যাচাই সফল হয়েছে। নতুন পাসওয়ার্ড সেট করুন।');
+      router.push(`/reset-password?token=${encodeURIComponent(res.resetToken)}`);
+    } catch (err: any) {
+      toast.error(
+        err?.data?.message ||
+          err?.message ||
+          'ওটিপি যাচাই ব্যর্থ হয়েছে।',
+      );
+    }
+  };
+
+  const handleResendOtp = async () => {
+    try {
+      const res = await resendOtpApi({
+        email: targetIdentifier,
+        type: 'PASSWORD_RESET',
+      }).unwrap();
+      toast.success(
+        res?.channel === 'phone' || channel === 'phone'
+          ? 'নতুন ওটিপি কনসোল লগে পাঠানো হয়েছে।'
+          : 'আপনার ইমেইলে নতুন ওটিপি পাঠানো হয়েছে।',
+      );
+    } catch (err: any) {
+      toast.error(
+        err?.data?.message ||
+          err?.message ||
+          'পুনরায় কোড পাঠানো যায়নি।',
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <Card className="max-w-md w-full p-7 space-y-4">
         <SchoolEmblem size={48} />
         <h1 className="text-xl font-bold text-foreground">{'পাসওয়ার্ড পুনরুদ্ধার'}</h1>
-        {sent ? (
-          <div className="space-y-3 text-sm text-muted-foreground">
-            <p className="text-success font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              {'পুনরুদ্ধার নির্দেশনা আপনার ইমেইলে পাঠানো হয়েছে।'}
-            </p>
-            <Link href="/reset-password">
-              <Button variant="primary" size="sm">
-                {'নতুন পাসওয়ার্ড সেট করুন'}
-              </Button>
-            </Link>
-          </div>
+        {step === 'VERIFY_OTP' ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-sm text-foreground space-y-1">
+              <p className="font-medium flex items-center gap-2 text-primary">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {channel === 'email'
+                    ? 'আপনার ইমেইলে ওটিপি পাঠানো হয়েছে'
+                    : 'মোবাইল নম্বরে (কনসোল লগে) ওটিপি পাঠানো হয়েছে'}
+                </span>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {`${targetIdentifier} — নিচে ৬-সংখ্যার কোডটি লিখুন (মেয়াদ ১০ মিনিট)।`}
+              </p>
+            </div>
+
+            <FormField label={'৬-সংখ্যার ওটিপি (OTP)'} required>
+              <Input
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                className="font-mono tracking-[0.35em] text-center text-lg"
+                required
+              />
+            </FormField>
+
+            <Button type="submit" variant="primary" className="w-full" disabled={verifying}>
+              {verifying ? 'যাচাই হচ্ছে...' : 'ওটিপি যাচাই ও এগিয়ে যান'}
+            </Button>
+
+            <div className="flex items-center justify-between text-sm pt-1">
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={resending}
+                className="text-primary hover:underline font-medium disabled:opacity-50 cursor-pointer"
+              >
+                {resending ? 'পাঠানো হচ্ছে...' : 'পুনরায় কোড পাঠান'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('REQUEST');
+                  setOtp('');
+                }}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {'তথ্য পরিবর্তন'}
+              </button>
+            </div>
+          </form>
         ) : (
           <form onSubmit={handleForgot} className="space-y-4">
             <FormField label={'ইমেইল অথবা মোবাইল নম্বর'} required>
@@ -1206,16 +1341,21 @@ export function ForgotPasswordPage() {
   );
 }
 
-export function ResetPasswordPage() {
+function ResetPasswordContent() {
   const router = useRouter();
-  const [token, setToken] = useState('');
+  const searchParams = useSearchParams();
+  const urlToken = searchParams.get('token') ?? '';
+  const [manualToken, setManualToken] = useState('');
   const [pass, setPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [resetPasswordApi, { isLoading: resetting }] = useResetPasswordMutation();
 
+  const activeToken = (urlToken || manualToken).trim();
+
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token.trim()) {
+    if (!activeToken) {
       toast.error('রিসেট টোকেন আবশ্যক');
       return;
     }
@@ -1223,9 +1363,13 @@ export function ResetPasswordPage() {
       toast.error('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
       return;
     }
+    if (pass !== confirmPass) {
+      toast.error('পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড মিলছে না');
+      return;
+    }
 
     try {
-      await resetPasswordApi({ resetToken: token.trim(), newPassword: pass }).unwrap();
+      await resetPasswordApi({ resetToken: activeToken, newPassword: pass }).unwrap();
       toast.success('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।');
       router.push('/login');
     } catch (err: any) {
@@ -1240,23 +1384,32 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <Card className="max-w-md w-full p-7 space-y-4">
+        <SchoolEmblem size={48} />
         <h1 className="text-xl font-bold text-foreground">{'নতুন পাসওয়ার্ড নির্ধারণ'}</h1>
+        {urlToken && (
+          <div className="rounded-xl border border-success/25 bg-success/5 p-3 text-sm text-success flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{'ওটিপি যাচাই সম্পন্ন হয়েছে। এবার আপনার নতুন পাসওয়ার্ড সেট করুন।'}</span>
+          </div>
+        )}
         <form onSubmit={handleReset} className="space-y-4">
-          <FormField label={'রিসেট টোকেন'} required>
-            <Input
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="যেমন: eyJhbGci..."
-              required
-            />
-          </FormField>
+          {!urlToken && (
+            <FormField label={'রিসেট টোকেন'} required>
+              <Input
+                value={manualToken}
+                onChange={(e) => setManualToken(e.target.value)}
+                placeholder="যেমন: eyJhbGci..."
+                required
+              />
+            </FormField>
+          )}
           <FormField label={'নতুন পাসওয়ার্ড'} required>
             <div className="relative">
               <Input
                 type={showPass ? 'text' : 'password'}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                placeholder="নতুন পাসওয়ার্ড লিখুন"
+                placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড লিখুন"
                 className="pr-10"
                 required
               />
@@ -1270,12 +1423,40 @@ export function ResetPasswordPage() {
               </button>
             </div>
           </FormField>
+          <FormField label={'পাসওয়ার্ড নিশ্চিত করুন'} required>
+            <Input
+              type={showPass ? 'text' : 'password'}
+              value={confirmPass}
+              onChange={(e) => setConfirmPass(e.target.value)}
+              placeholder="পুনরায় নতুন পাসওয়ার্ড লিখুন"
+              required
+            />
+          </FormField>
           <Button type="submit" variant="primary" className="w-full" disabled={resetting}>
-            {resetting ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+            {resetting ? 'সংরক্ষণ হচ্ছে...' : 'পাসওয়ার্ড সংরক্ষণ করুন'}
           </Button>
+          <Link href="/forgot-password" className="block text-center text-sm text-primary hover:underline">
+            {'পুনরায় ওটিপি অনুরোধ করুন'}
+          </Link>
         </form>
       </Card>
     </div>
+  );
+}
+
+export function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+          <Card className="max-w-md w-full p-7 text-center text-sm text-muted-foreground">
+            {'লোড হচ্ছে...'}
+          </Card>
+        </div>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
   );
 }
 

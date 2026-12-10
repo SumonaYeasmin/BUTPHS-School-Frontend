@@ -371,7 +371,6 @@ const ADMISSION_CAMPAIGN_ALLOWED_FIELDS = [
 ] as const;
 
 const PROFILE_ALLOWED_FIELDS = [
-  'publishStudentCount',
   'campusLandDecimals',
   'campusBuildingCount',
   'campusClassroomCount',
