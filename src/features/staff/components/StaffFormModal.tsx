@@ -953,7 +953,7 @@ export function StaffFormModal({
               error={errors.qualification?.message}
             >
               <Input
-                placeholder={'M.Sc, B.Ed'}
+                placeholder={'যেমন: M.Sc, B.Ed অথবা স্নাতকোত্তর, বি.এড'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.qualification)}
                 {...register('qualification')}

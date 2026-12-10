@@ -11,33 +11,13 @@ const nidRegex = /^(?:\d{10}|\d{13}|\d{17})$/;
 const strictBdPhoneRegex = /^01[3-9]\d{8}$/;
 
 /**
- * Matches standard Bangladesh High School & Employee educational qualifications
- * (e.g. "M.Sc, B.Ed", "B.A B.ed", "M.A (English), B.Ed", "HSC", "Eight", "কামিল", "স্নাতক, বি.এড").
- * Rejects unrelated business/arbitrary tokens like BBA/MBA or gibberish.
+ * Accepts any non-empty Bangla, English, or mixed educational qualification
+ * (2–150 characters, containing at least one Bangla or English letter).
  */
-const DEGREE_TOKEN_RE =
-  /^(?:PSC|PEC|JSC|JDC|Eight|Class\s*8|8\s*Pass|SSC|S\.S\.C|Dakhil|HSC|H\.S\.C|Alim|Diploma|B\.?A\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?Sc\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?Com\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?S\.?S\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|B\.?B\.?S\.?(?:\s*\(?(?:Hons|Honors|Pass)\)?)?|M\.?A\.?|M\.?Sc\.?|M\.?Com\.?|M\.?S\.?S\.?|M\.?B\.?S\.?|B\.?Ed\.?|M\.?Ed\.?|B\.?P\.?Ed\.?|M\.?P\.?Ed\.?|C\.?in\.?Ed|D\.?P\.?Ed|Fazil|Kamil|Ph\.?D|M\.?Phil|অষ্টম(?:\s*শ্রেণি)?|জেএসসি|এসএসসি|দাখিল|এইচএসসি|আলিম|ডিপ্লোমা|স্নাতক|স্নাতকোত্তর|অনার্স|মাস্টার্স|ফাজিল|কামিল|বি\.?এ|বি\.?এসসি|বি\.?কম|বি\.?এসএস|বি\.?বিএস|এম\.?এ|এম\.?এসসি|এম\.?কম|এম\.?এসএস|বি\.?এড|এম\.?এড|বি\.?পি\.?এড|ডিপিএড|পিএইচডি)(?:\s*(?:in\s+[A-Za-z&.\s]{2,35}|\([A-Za-z\u0980-\u09FF&.\s]{2,35}\)))?$/i;
-
-const SPACE_PAIR_TOKEN_RE =
-  /(?:PSC|PEC|JSC|JDC|Eight|SSC|S\.S\.C|Dakhil|HSC|H\.S\.C|Alim|Diploma|B\.?A\.?|B\.?Sc\.?|B\.?Com\.?|B\.?S\.?S\.?|B\.?B\.?S\.?|M\.?A\.?|M\.?Sc\.?|M\.?Com\.?|M\.?S\.?S\.?|M\.?B\.?S\.?|B\.?Ed\.?|M\.?Ed\.?|B\.?P\.?Ed\.?|M\.?P\.?Ed\.?|C\.?in\.?Ed|D\.?P\.?Ed|Fazil|Kamil|Ph\.?D|M\.?Phil|অষ্টম|জেএসসি|এসএসসি|দাখিল|এইচএসসি|আলিম|ডিপ্লোমা|স্নাতক|স্নাতকোত্তর|ফাজিল|কামিল|বি\.?এড?|বি\.?এসসি|বি\.?কম|বি\.?এসএস|এম\.?এড?|এম\.?এসসি|এম\.?কম|এম\.?এসএস|বি\.?পি\.?এড|ডিপিএড|পিএইচডি)/gi;
-
 export function isValidQualificationFormat(raw: string): boolean {
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 150) return false;
-
-  const segments = trimmed
-    .split(/[,/&+;]+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  if (segments.length === 0 || segments.length > 5) return false;
-
-  return segments.every((segment) => {
-    if (DEGREE_TOKEN_RE.test(segment)) return true;
-    // Allow space-separated degree pairs like "B.A B.ed" or "M.A. B.ed"
-    const remainder = segment.replace(SPACE_PAIR_TOKEN_RE, '').trim();
-    return remainder === '';
-  });
+  if (trimmed.length < 2 || trimmed.length > 150) return false;
+  return HAS_LETTER_RE.test(trimmed);
 }
 
 const HAS_LETTER_RE = /[A-Za-z\u0980-\u09FF]/;
@@ -91,7 +71,7 @@ export function isValidAddressFormat(raw: string): boolean {
 }
 
 const QUALIFICATION_ERROR_MSG =
-  'সঠিক যোগ্যতা লিখুন (যেমন: M.Sc, B.Ed বা B.A, B.Ed বা HSC)';
+  'সঠিক শিক্ষাগত যোগ্যতা লিখুন (বাংলা বা ইংরেজিতে কমপক্ষে ২ অক্ষর)';
 
 const optionalEmailSchema = z
   .string()
