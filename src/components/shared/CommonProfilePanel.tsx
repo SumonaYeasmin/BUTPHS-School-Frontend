@@ -84,9 +84,11 @@ function PasswordInput({
 export function CommonProfilePanel({
   roleLabel,
   extraMeta,
+  securityOnly = false,
 }: {
   roleLabel?: string;
   extraMeta?: string;
+  securityOnly?: boolean;
 }) {
   const auth = useAppSelector((s) => s.auth);
   const dispatch = useAppDispatch();
@@ -262,7 +264,7 @@ export function CommonProfilePanel({
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
       {/* Left 7 Cols: Profile Information + Change Password */}
       <div className="lg:col-span-7 space-y-6">
-        <Card className="p-6 space-y-5">
+        {!securityOnly && <Card className="p-6 space-y-5">
           {loadingProfile ? (
             <div className="space-y-4 animate-pulse">
               <div className="flex items-center gap-4 pb-4 border-b border-border">
@@ -445,7 +447,7 @@ export function CommonProfilePanel({
               </form>
             </>
           )}
-        </Card>
+        </Card>}
 
         {/* Change Password */}
         <Card className="p-6 space-y-4">

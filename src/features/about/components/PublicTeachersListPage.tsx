@@ -257,24 +257,10 @@ export function PublicTeachersListPage({
                 className="group bg-surface border border-border rounded-xl overflow-hidden flex flex-col justify-between hover:border-primary/45 transition-colors"
               >
                 <div>
-                  <div className="relative h-36 w-full overflow-hidden bg-surface-muted sm:h-auto sm:aspect-[4/4.2]">
-                    <StaffPortrait
-                      photo={member.photo}
-                      name={member.name}
-                      className="w-full h-full object-contain transition-transform duration-500 ease-out sm:object-cover sm:object-top sm:group-hover:scale-[1.03]"
-                    />
-                    {member.photo && dept && (
-                      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/55 via-black/15 to-transparent pointer-events-none" />
-                    )}
-                    {dept && (
-                      <span
-                        className={`absolute bottom-2.5 left-3.5 text-sm font-semibold ${
-                          member.photo ? 'text-white/95' : 'text-foreground'
-                        }`}
-                      >
-                        {dept.name}
-                      </span>
-                    )}
+                  <div className="flex justify-center border-b border-border/70 bg-surface-muted/50 px-3 py-4 sm:py-5">
+                    <div className="aspect-[7/9] w-24 max-w-full overflow-hidden rounded-lg bg-surface ring-1 ring-border sm:w-36">
+                      <StaffPortrait photo={member.photo} name={member.name} className="h-full w-full object-contain" />
+                    </div>
                   </div>
 
                   <div className="p-2.5 sm:p-4 space-y-1.5">
@@ -289,6 +275,9 @@ export function PublicTeachersListPage({
                     <p className="text-sm text-muted-foreground leading-snug">
                       {member.designation}
                     </p>
+                    {dept && (
+                      <p className="text-sm font-medium leading-snug text-primary">{dept.name}</p>
+                    )}
                     {member.qualification && (
                       <p className="flex items-center gap-1.5 text-sm text-muted-foreground pt-1">
                         <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" />

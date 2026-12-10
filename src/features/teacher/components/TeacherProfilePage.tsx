@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useMemo } from 'react';
-import { CheckCircle2, Lock } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { StaffFormModal } from '@/src/features/staff/components/StaffFormModal';
+import { StaffProfileView } from '@/src/features/staff/components/StaffProfile';
+import { CheckCircle2, Lock, Pencil } from 'lucide-react';
 import { useGetAuthProfileQuery } from '@/src/features/auth/api/auth.api';
 import {
   useGetMyTeacherAssignmentsQuery,
@@ -13,10 +15,11 @@ import {
   LoadingSkeleton,
   PageHeader,
 } from '@/src/components/shared/Feedback';
-import { Card } from '@/src/components/ui/primitives';
-import { formatDateLong, formatNumber } from '@/src/lib/formatters';
+import { Button, Card } from '@/src/components/ui/primitives';
+import { formatNumber } from '@/src/lib/formatters';
 
 export function TeacherProfilePage() {
+  const [editingProfile, setEditingProfile] = useState(false);
   const { data: meData, isLoading: loadingMe } = useGetAuthProfileQuery();
   const { data: myAssignments = [], isLoading: loadingAssignments } =
     useGetMyTeacherAssignmentsQuery();
@@ -65,13 +68,6 @@ export function TeacherProfilePage() {
   }
 
   const staff = meData.staff;
-  const fullName = staff?.name || meData.name || 'শিক্ষক';
-  const designation = staff?.designation || 'শিক্ষক';
-  const departmentName = staff?.department?.name || '—';
-  const employeeId = staff?.employeeId || '—';
-  const phone = staff?.phone || meData.phone || '—';
-  const email = staff?.email || meData.email || '—';
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -79,45 +75,36 @@ export function TeacherProfilePage() {
         description={'শিক্ষক পরিচিতি ও নির্ধারিত বিষয়ের বিবরণ'}
       />
 
-      <Card className="p-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-base">
-          <div>
-            <p className="text-sm text-muted-foreground">{'পূর্ণ নাম'}</p>
-            <p className="font-semibold mt-0.5">{fullName}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'পদবি ও বিভাগ'}</p>
-            <p className="font-medium mt-0.5">
-              {designation} · {departmentName}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'কর্মচারী আইডি'}</p>
-            <p className="font-mono mt-0.5">{employeeId}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'যোগদানের তারিখ'}</p>
-            <p className="tabular-nums mt-0.5">
-              {staff?.joiningDate ? formatDateLong(staff.joiningDate, 'bn') : '—'}
-            </p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'শিক্ষাগত যোগ্যতা'}</p>
-            <p className="mt-0.5">{staff?.qualification || '—'}</p>
-          </div>
-          <div>
-            <p className="text-sm text-muted-foreground">{'যোগাযোগ'}</p>
-            <p className="tabular-nums mt-0.5">
-              {phone} · {email}
-            </p>
-          </div>
-        </div>
-      </Card>
+      {staff ? (
+        <>
+          <StaffProfileView
+            staff={staff}
+            showTeachingDuties={false}
+            actions={
+              <Button type="button" onClick={() => setEditingProfile(true)}>
+                <Pencil className="h-4 w-4" aria-hidden="true" />
+                প্রোফাইল সম্পাদনা
+              </Button>
+            }
+          />
+          {editingProfile && (
+            <StaffFormModal
+              open
+              teacherProfile
+              onClose={() => setEditingProfile(false)}
+              member={staff}
+              defaultType={staff.staffType}
+            />
+          )}
+        </>
+      ) : (
+        <EmptyState
+          title="শিক্ষকের স্টাফ রেকর্ড পাওয়া যায়নি"
+          description="অ্যাকাউন্টের সঙ্গে স্টাফ রেকর্ড যুক্ত করতে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।"
+        />
+      )}
 
-      <CommonProfilePanel
-        roleLabel={`${designation}${departmentName !== '—' ? ` · ${departmentName}` : ''}`}
-        extraMeta={`ID: ${employeeId}`}
-      />
+      <CommonProfilePanel securityOnly />
 
       <Card className="p-5">
         <div className="flex items-center justify-between gap-2 mb-3">

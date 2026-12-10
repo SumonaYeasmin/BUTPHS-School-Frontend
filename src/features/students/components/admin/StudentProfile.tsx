@@ -22,6 +22,7 @@ import {
   Users,
 } from "lucide-react";
 import { formatDateShort, formatNumber } from "@/src/lib/formatters";
+import { resolveMediaUrl } from "@/src/lib/media-url";
 import { cn } from "@/src/lib/utils/cn";
 import { LoadingSkeleton } from "@/src/components/shared/Feedback";
 import { StatusBadge } from "@/src/components/shared/StatusBadge";
@@ -1048,7 +1049,7 @@ export function StudentProfile({
             >
               {student.photo ? (
                 <img
-                  src={student.photo}
+                  src={resolveMediaUrl(student.photo)}
                   alt={student.nameBn || student.nameEn}
                   className="w-full h-full object-cover"
                 />

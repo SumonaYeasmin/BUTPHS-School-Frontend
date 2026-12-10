@@ -328,10 +328,8 @@ export function FacultyStaffPreviewSection({
                   href={group.href + '/' + member.id}
                   className="group flex h-full flex-col items-center rounded-xl border border-border bg-surface px-3 py-5 text-center transition-colors sm:p-6 hover:border-primary/40"
                 >
-                  <div className="rounded-full">
-                    <div className="size-20 overflow-hidden rounded-full bg-surface-muted sm:size-24">
-                      <StaffPortrait key={member.photo} photo={member.photo} name={name} compact />
-                    </div>
+                  <div className="aspect-[7/9] w-20 overflow-hidden rounded-lg bg-surface-muted ring-1 ring-border sm:w-24">
+                    <StaffPortrait key={member.photo} photo={member.photo} name={name} className="h-full w-full object-contain" compact />
                   </div>
                   <h3 className="mt-4 break-words text-base font-bold sm:mt-5 leading-snug text-foreground transition-colors group-hover:text-primary">{name}</h3>
                   <p className="mt-1 break-words text-sm leading-relaxed text-muted-foreground">{member.designation}</p>

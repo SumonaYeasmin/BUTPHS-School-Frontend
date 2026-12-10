@@ -54,6 +54,15 @@ export interface PublicStaffSummary {
   }>;
 }
 
+export interface PublicStaffDetail extends PublicStaffSummary {
+  isMpo?: boolean;
+  mpoIndexNo?: string;
+  sectionClassTeachers?: Array<{
+    id: string;
+    section: { name: string; schoolClass: { name: string; nameBn?: string | null } };
+  }>;
+}
+
 export interface PublicWebsiteLayoutData {
   schoolProfile: SchoolProfile | null;
   contactInfo: ContactInformation | null;
@@ -451,9 +460,9 @@ export const contentApi = baseApi.injectEndpoints({
       providesTags: ['Institution'],
     }),
 
-    getPublicTeacherDetail: builder.query<PublicStaffSummary, string>({
+    getPublicTeacherDetail: builder.query<PublicStaffDetail, string>({
       query: (id) => ({ url: `/public/website/teachers/${id}`, method: 'GET' }),
-      transformResponse: (res: unknown) => unwrapResponse<PublicStaffSummary>(res),
+      transformResponse: (res: unknown) => unwrapResponse<PublicStaffDetail>(res),
       providesTags: ['Staff', 'Institution'],
     }),
 

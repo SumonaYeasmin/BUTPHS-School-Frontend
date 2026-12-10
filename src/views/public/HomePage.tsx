@@ -835,7 +835,7 @@ export function HomePage() {
             <SectionHeading title="শিক্ষকমণ্ডলী ও কর্মকর্তা-কর্মচারীবৃন্দ" />
             <HomeSectionState loading={homeLoading} error={homeError} label="শিক্ষক ও কর্মচারীর তালিকা"
               empty="কোনো শিক্ষক বা কর্মচারীর তথ্য প্রকাশিত নেই।" retry={refetchHome}
-              skeleton={<div className="grid grid-cols-1 gap-5 min-[420px]:grid-cols-2 lg:grid-cols-4">{[0, 1, 2, 3].map((index) => <div key={index} className="lp-glass rounded-3xl p-6"><div className="mx-auto size-24 rounded-full bg-surface-muted" /><div className="mx-auto mt-5 h-4 w-2/3 rounded bg-surface-muted" /><div className="mx-auto mt-3 h-3 w-1/2 rounded bg-surface-muted" /></div>)}</div>} />
+              skeleton={<div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">{[0, 1, 2, 3].map((index) => <div key={index} className="lp-glass rounded-xl px-3 py-5 sm:p-6"><div className="mx-auto aspect-[7/9] w-20 rounded-lg bg-surface-muted sm:w-24" /><div className="mx-auto mt-5 h-4 w-2/3 rounded bg-surface-muted" /><div className="mx-auto mt-3 h-3 w-1/2 rounded bg-surface-muted" /></div>)}</div>} />
           </section>
         ) : <FacultyStaffPreviewSection teachers={activeTeachers} staff={activeStaff} />}
 

@@ -287,4 +287,17 @@ export const staffEditSchema = z.object({
 
 export const staffSchema = staffCreateSchema;
 
+export const teacherProfileSchema = staffEditSchema.extend({
+  phone: z.string(),
+  email: z.string(),
+  emergencyContact: z.string().trim().refine(
+    (value) => !value || /^(\+?880|0)1[3-9]\d{8}$/.test(value),
+    { message: 'সঠিক জরুরি যোগাযোগ নম্বর দিন (যেমন: 018XXXXXXXX)' },
+  ),
+  qualification: z.string().trim().refine(
+    (value) => !value || isValidQualificationFormat(value),
+    { message: QUALIFICATION_ERROR_MSG },
+  ),
+});
+
 export type StaffFormValues = z.infer<typeof staffCreateSchema>;

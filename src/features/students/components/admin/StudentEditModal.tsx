@@ -12,6 +12,7 @@ import {
   Users,
 } from 'lucide-react';
 import { LoadingSkeleton } from '@/src/components/shared/Feedback';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import {
   Button,
   FormField,
@@ -583,7 +584,7 @@ export function StudentEditModal({
               <div className="w-24 aspect-[7/9] rounded-none border-2 border-white bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-border">
                 {form.photo ? (
                   <img
-                    src={form.photo}
+                    src={resolveMediaUrl(form.photo)}
                     alt={form.nameBn || form.nameEn || "Student photo"}
                     className="w-full h-full object-cover"
                   />
