@@ -167,23 +167,23 @@ export function PublicHeader({
     >
       <div
         ref={navRef}
-        className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-[68px] flex items-center justify-between gap-2 sm:gap-4 lg:gap-5"
+        className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-0.5 px-0.5 min-[360px]:px-1.5 min-[390px]:gap-2 min-[390px]:px-2 sm:h-[68px] sm:gap-4 sm:px-6 lg:gap-5 lg:px-8"
       >
         {/* Zone 1: Institutional Crest & Name */}
         <Link
           href="/"
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:shrink-0 focus-visible:outline-2 focus-visible:outline-ring rounded-lg"
+          className="flex min-w-0 flex-1 items-center gap-0.5 rounded-lg focus-visible:outline-2 focus-visible:outline-ring min-[390px]:gap-1.5 sm:gap-3 lg:flex-initial lg:shrink-0"
         >
           <img
             src="/logo-mark-transparent.png"
             alt=""
-            className="w-11 h-11 sm:w-12 sm:h-12 object-contain shrink-0"
+            className="size-7 shrink-0 object-contain min-[360px]:size-9 min-[390px]:size-11 sm:size-12"
           />
-          <div className="min-w-0">
-            <span className="block text-[15px] sm:text-lg lg:text-[15px] xl:text-lg font-extrabold text-[#0B1F5C] leading-tight line-clamp-2 lg:line-clamp-1 font-bn">
+          <div className="min-w-0 flex-1">
+            <span className="block truncate text-[15px] sm:text-lg lg:text-[15px] xl:text-lg font-extrabold text-[#0B1F5C] leading-tight font-bn">
               {identity.nameBn}
             </span>
-            <span className="block text-[11px] sm:text-[13px] font-semibold text-slate-800 leading-tight mt-0.5 tabular-nums">
+            <span className="mt-0.5 block text-[11px] font-semibold leading-tight text-slate-800 tabular-nums sm:text-[13px]">
               {[
                 identity.eiin ? `EIIN: ${identity.eiin}` : null,
                 `স্থাপিত ${identity.establishedBn}`,
@@ -241,20 +241,8 @@ export function PublicHeader({
                           : 'left-0'
                     }`}
                   >
-                    <div className="bg-surface/[0.97] rounded-3xl border border-white/60 ring-1 ring-primary/[0.06] shadow-[0_30px_60px_-24px_rgba(16,42,120,0.45)] overflow-hidden">
-                      <div className="px-5 py-3.5 bg-gradient-to-r from-primary/[0.07] via-secondary/[0.05] to-transparent border-b border-border/70 flex items-center justify-between">
-                        <div>
-                          <p className="text-sm font-semibold text-primary font-bn">
-                            {group.labelBn}
-                          </p>
-                          <p className="text-sm text-muted-foreground font-bn">{group.taglineBn}</p>
-                        </div>
-                        <span className="text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#C4A449]/20 text-[#7C5E10]">
-                          BUTPHS
-                        </span>
-                      </div>
-
-                      <div className="p-3 grid grid-cols-2 gap-1.5">
+                    <div className="bg-surface/[0.98] backdrop-blur-xl rounded-2xl border border-border/80 ring-1 ring-primary/[0.06] shadow-[0_24px_50px_-18px_rgba(16,42,120,0.35)] overflow-hidden">
+                      <div className="p-3.5 grid grid-cols-2 gap-1.5">
                         {group.children.map((item) => {
                           const Icon = NAV_ICON_MAP[item.icon] || FileSpreadsheet;
                           const active = pathname === item.href;
@@ -306,16 +294,18 @@ export function PublicHeader({
         </nav>
 
         {/* Zone 3: Quick Search, Primary Portal Action + Mobile Toggle */}
-        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div className="flex shrink-0 items-center sm:gap-2">
           {onOpenSearch && (
             <button
               type="button"
               onClick={onOpenSearch}
               aria-label="দ্রুত অনুসন্ধান করুন"
               title="দ্রুত অনুসন্ধান (Ctrl+K)"
-              className="inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-border/70 bg-surface/60 hover:bg-secondary/10 hover:text-secondary text-foreground transition-colors cursor-pointer shrink-0"
+              className="group inline-flex h-10 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-primary min-[360px]:w-9 sm:w-10 sm:rounded-full sm:border sm:border-border/70 sm:bg-surface/60 sm:transition-colors sm:hover:bg-primary/[0.06]"
             >
-              <Search className="w-4 h-4" aria-hidden="true" />
+              <span className="grid size-6 place-items-center rounded-md transition-colors group-hover:bg-primary/[0.06] min-[360px]:size-7 min-[360px]:translate-x-0.5 sm:translate-x-0 sm:group-hover:bg-transparent">
+                <Search className="size-[18px]" aria-hidden="true" />
+              </span>
             </button>
           )}
 
@@ -323,10 +313,10 @@ export function PublicHeader({
           {isAuthenticated ? (
             <Link
               href={dashboardPath}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-full transition-colors whitespace-nowrap shrink-0 font-bn shadow-[0_8px_20px_-10px_rgba(16,42,120,0.8)] h-9 sm:h-10"
+              className="hidden lg:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-[#102A78] hover:bg-school-green rounded-full transition-colors whitespace-nowrap shrink-0 font-bn shadow-[0_8px_20px_-10px_rgba(16,42,120,0.8)] h-10"
             >
               <LayoutDashboard className="w-4 h-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">ড্যাশবোর্ড</span>
+              <span>ড্যাশবোর্ড</span>
             </Link>
           ) : (
             <Link
@@ -343,9 +333,11 @@ export function PublicHeader({
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'নেভিগেশন মেনু বন্ধ করুন' : 'নেভিগেশন মেনু খুলুন'}
-            className="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 text-primary hover:bg-primary/[0.06] rounded-full transition-colors cursor-pointer"
+            className="group inline-flex h-10 w-6 shrink-0 cursor-pointer items-center justify-center rounded-lg text-primary min-[360px]:w-9 sm:w-10 sm:rounded-full sm:border sm:border-border/70 sm:bg-surface/60 sm:transition-colors sm:hover:bg-primary/[0.06] lg:hidden"
           >
-            {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span className="grid size-6 place-items-center rounded-md transition-colors group-hover:bg-primary/[0.06] min-[360px]:size-7 min-[360px]:-translate-x-0.5 sm:translate-x-0 sm:group-hover:bg-transparent">
+              {mobileOpen ? <X className="size-[18px]" aria-hidden="true" /> : <Menu className="size-[18px]" aria-hidden="true" />}
+            </span>
           </button>
         </div>
       </div>

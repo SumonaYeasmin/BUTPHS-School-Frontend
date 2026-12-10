@@ -115,6 +115,14 @@ const NOTICE_TABS: Array<{ id: HomeNoticeTab; labelBn: string }> = [
   { id: 'urgent', labelBn: 'জরুরি' },
 ];
 
+function balancedMetricWidth(index: number, count: number, maxPerRow: number): string {
+  const rows = Math.ceil(count / maxPerRow);
+  const cardsPerRow = Math.floor(count / rows);
+  const largerRows = count % rows;
+  const rowSize = index < largerRows * (cardsPerRow + 1) ? cardsPerRow + 1 : cardsPerRow;
+  return `${100 / rowSize}%`;
+}
+
 export function HomePage() {
   const [activeSlideIdx, setActiveSlideIdx] = useState(0);
   const [sliderPaused, setSliderPaused] = useState(false);
@@ -163,7 +171,6 @@ export function HomePage() {
     ? toBanglaDigits(firstClass) + '–' + toBanglaDigits(lastClass)
     : null;
   const stats = homeData?.stats;
-  const publishStudentStats = profile?.publishStudentCount && academicYear;
   const heritageYears = profile?.establishedYear ? new Date().getFullYear() - profile.establishedYear : null;
   const campusMetrics = [
     { label: 'মোট জমি', value: profile?.campusLandDecimals, icon: MapIcon, detail: 'শতক' },
@@ -177,7 +184,12 @@ export function HomePage() {
     { label: 'শ্রেণি', icon: GraduationCap, text: classRange ?? (classLevels.length ? classLevels.join(', ') : undefined), value: classRange || classLevels.length ? undefined : stats?.totalClasses ?? undefined },
     { label: 'শিক্ষক', icon: Users, value: stats?.totalTeachers ?? undefined },
     { label: 'কর্মকর্তা ও কর্মচারী', icon: Briefcase, value: stats ? Math.max(0, stats.totalStaff - stats.totalTeachers) : undefined },
-    { label: 'মোট শিক্ষার্থী', icon: GraduationCap, value: publishStudentStats ? stats?.totalStudents : undefined },
+    {
+      label: 'মোট শিক্ষার্থী',
+      icon: GraduationCap,
+      value: stats?.totalStudents,
+      hint: stats?.newAdmissions == null ? undefined : 'নতুন ভর্তি ' + toBanglaDigits(stats.newAdmissions),
+    },
     ...campusMetrics.map(({ label, icon, value, detail }) => ({
       label,
       icon,
@@ -185,6 +197,8 @@ export function HomePage() {
       unit: detail,
     })),
   ].filter((metric) => metric.value != null || ('text' in metric && metric.text));
+  const hasHeritageMetric = schoolMetrics[0]?.icon === Landmark;
+  const mobileMetricOffset = hasHeritageMetric ? 1 : 0;
   const contactInfo = homeData?.contactInfo;
   const showcaseVideo = useMemo(() => {
     const publishedGalleryIds = new Set(
@@ -641,7 +655,7 @@ export function HomePage() {
               </div>
             )}
 
-            {quickLinks.length > 0 && <div className="mt-3 sm:mt-8">{renderQuickLinks(true)}</div>}
+            {quickLinks.length > 0 && <div id="quick-links" className="mt-3 scroll-mt-24 sm:mt-8">{renderQuickLinks(true)}</div>}
           </div>
 
           <RiverWaves
@@ -653,7 +667,7 @@ export function HomePage() {
 
       {/* Quick links when no hero banner is available */}
       {!activeSlide && (
-        <div className="relative z-20 mx-auto max-w-[1440px] px-4 pt-8 sm:px-6 lg:px-8">
+        <div id="quick-links" className="relative z-20 mx-auto max-w-[1440px] scroll-mt-24 px-4 pt-8 sm:px-6 lg:px-8">
           {quickLinks.length > 0 ? renderQuickLinks(false) : (
             <HomeSectionState loading={homeLoading} error={homeError} label="দ্রুত প্রবেশ লিংক"
               empty="বর্তমানে সক্রিয় কোনো দ্রুত লিংক নেই।" retry={refetchHome}
@@ -662,7 +676,7 @@ export function HomePage() {
         </div>
       )}
       {activeSlide && quickLinks.length === 0 && (
-        <div className="relative z-20 mx-auto max-w-[1440px] px-4 pt-8 sm:px-6 lg:px-8">
+        <div id="quick-links" className="relative z-20 mx-auto max-w-[1440px] scroll-mt-24 px-4 pt-8 sm:px-6 lg:px-8">
           <HomeSectionState loading={false} error={homeError} label="দ্রুত প্রবেশ লিংক"
             empty="বর্তমানে সক্রিয় কোনো দ্রুত লিংক নেই।" retry={refetchHome} skeleton={null} />
         </div>
@@ -874,9 +888,19 @@ export function HomePage() {
                   skeleton={<div className="h-28 rounded-xl bg-surface-muted" />} />
               </div>
             ) : (
-              <dl className="-mb-px -mr-px grid grid-cols-3 sm:[grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr))]">
-                {schoolMetrics.map(({ label, value, text, suffix, hint, unit, icon: Icon }) => (
-                  <div key={label} className={`group relative flex min-w-0 flex-col gap-2 border-b border-r border-border bg-surface p-3 transition-colors hover:bg-tint-blue/60 sm:gap-3 sm:p-5 ${Icon === Landmark ? 'max-sm:col-span-full max-sm:flex-row max-sm:items-center max-sm:gap-3' : ''}`}>
+              <dl className="-mb-px -mr-px flex flex-wrap">
+                {schoolMetrics.map(({ label, value, text, suffix, hint, unit, icon: Icon }, index) => (
+                  <div
+                    key={label}
+                    style={{
+                      '--metric-mobile-width': Icon === Landmark
+                        ? '100%'
+                        : balancedMetricWidth(index - mobileMetricOffset, schoolMetrics.length - mobileMetricOffset, 3),
+                      '--metric-tablet-width': balancedMetricWidth(index, schoolMetrics.length, 4),
+                      '--metric-desktop-width': balancedMetricWidth(index, schoolMetrics.length, 5),
+                    } as React.CSSProperties}
+                    className={`group relative flex min-w-0 shrink-0 grow basis-[var(--metric-mobile-width)] flex-col gap-2 border-b border-r border-border bg-surface p-3 transition-colors hover:bg-tint-blue/60 sm:basis-[var(--metric-tablet-width)] sm:gap-3 sm:p-5 lg:basis-[var(--metric-desktop-width)] ${Icon === Landmark ? 'max-sm:flex-row max-sm:items-center max-sm:gap-3' : ''}`}
+                  >
                     <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-tint-blue text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground sm:size-10 sm:rounded-xl">
                       <Icon className="size-4 sm:size-5" aria-hidden="true" />
                     </span>
@@ -888,7 +912,11 @@ export function HomePage() {
                         {unit && <span className="ml-1 text-xs font-semibold sm:text-sm">{unit}</span>}
                       </dd>
                       <dt className={`text-sm font-semibold leading-snug text-foreground [overflow-wrap:anywhere] sm:mt-2 sm:text-base ${Icon === Landmark ? '' : 'mt-1'}`}>{label}</dt>
-                      {hint && <p className="text-sm text-muted-foreground max-sm:ml-auto max-sm:whitespace-nowrap max-sm:text-right max-sm:font-semibold sm:mt-0.5">{hint}</p>}
+                      {hint && (
+                        <p className={`text-sm text-muted-foreground sm:mt-0.5 ${Icon === Landmark ? 'max-sm:ml-auto max-sm:whitespace-nowrap max-sm:text-right max-sm:font-semibold' : 'mt-0.5 leading-snug'}`}>
+                          {hint}
+                        </p>
+                      )}
                     </div>
                   </div>
                 ))}

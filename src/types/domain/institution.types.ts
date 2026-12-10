@@ -1,7 +1,6 @@
 import { FacilityType, InstitutionContentType } from '../enums';
 
 export interface SchoolProfile {
-  publishStudentCount?: boolean;
   campusLandDecimals?: number | null;
   campusBuildingCount?: number | null;
   campusClassroomCount?: number | null;

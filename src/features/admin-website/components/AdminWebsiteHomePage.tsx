@@ -160,7 +160,6 @@ export function AdminWebsiteHomePage({
     eiin: '',
     schoolCode: '',
     establishedYear: '1898',
-    publishStudentCount: false,
     campusLandDecimals: '',
     campusBuildingCount: '',
     campusClassroomCount: '',
@@ -214,7 +213,6 @@ export function AdminWebsiteHomePage({
         eiin: db.schoolProfile.eiin ?? '',
         schoolCode: db.schoolProfile.schoolCode ?? '',
         establishedYear: String(db.schoolProfile.establishedYear ?? 1898),
-        publishStudentCount: db.schoolProfile.publishStudentCount ?? false,
         campusLandDecimals: String(db.schoolProfile.campusLandDecimals ?? ''),
         campusBuildingCount: String(db.schoolProfile.campusBuildingCount ?? ''),
         campusClassroomCount: String(db.schoolProfile.campusClassroomCount ?? ''),
@@ -259,7 +257,6 @@ export function AdminWebsiteHomePage({
     try {
       const existingSocial = db.schoolProfile?.socialLinks ?? {};
       await updateProfile({
-        publishStudentCount: profileForm.publishStudentCount,
         campusLandDecimals: profileForm.campusLandDecimals === '' ? null : Number(profileForm.campusLandDecimals),
         campusBuildingCount: profileForm.campusBuildingCount === '' ? null : Number(profileForm.campusBuildingCount),
         campusClassroomCount: profileForm.campusClassroomCount === '' ? null : Number(profileForm.campusClassroomCount),
@@ -598,9 +595,6 @@ export function AdminWebsiteHomePage({
                 ))}
               </div>
             </fieldset>
-            <FormField label="হোমপেজের একাডেমিক পরিসংখ্যান" hint="চলতি শিক্ষাবর্ষের ভর্তি রেকর্ড যাচাই করে চালু করুন।">
-              <Switch checked={profileForm.publishStudentCount} onChange={(publishStudentCount) => setProfileForm({ ...profileForm, publishStudentCount })} label="মোট শিক্ষার্থী ও নতুন ভর্তির সংখ্যা প্রকাশ করুন" />
-            </FormField>
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <Button type="submit" variant="primary" disabled={savingProfile}>
                 <Save className="w-4 h-4" />
