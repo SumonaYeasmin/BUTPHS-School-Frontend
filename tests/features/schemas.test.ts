@@ -259,9 +259,13 @@ test("Feature runtime validation schemas", async (t) => {
       assert.equal(isValidQualificationFormat("B.A B.ed"), true);
       assert.equal(isValidQualificationFormat("HSC"), true);
       assert.equal(isValidQualificationFormat("স্নাতক, বি.এড"), true);
-      assert.equal(isValidQualificationFormat("MBA"), false);
-      assert.equal(isValidQualificationFormat("BBA"), false);
-      assert.equal(isValidQualificationFormat("হাবিজাবি টেক্সট"), false);
+      assert.equal(isValidQualificationFormat("স্নাতকোত্তর (বাংলা), বি.এড"), true);
+      assert.equal(isValidQualificationFormat("MBA"), true);
+      assert.equal(isValidQualificationFormat("BBA"), true);
+      assert.equal(isValidQualificationFormat(""), false);
+      assert.equal(isValidQualificationFormat("A"), false);
+      assert.equal(isValidQualificationFormat("12345"), false);
+      assert.equal(isValidQualificationFormat("---"), false);
 
       assert.equal(isValidAddressFormat("উপসী, বিঝারী, নড়িয়া, শরীয়তপুর"), true);
       assert.equal(isValidAddressFormat("উপসী, নড়িয়া, শরীয়তপুর"), false);
