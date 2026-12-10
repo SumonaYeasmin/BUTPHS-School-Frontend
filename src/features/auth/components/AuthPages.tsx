@@ -44,7 +44,175 @@ import {
 } from '../api/auth.api';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
-import { DemoLoginCards, type DemoAccount } from './DemoLoginCards';
+
+type AuthShellProps = {
+  eyebrow: string;
+  tagline: string;
+  features: { icon: React.ComponentType<{ className?: string }>; text: string }[];
+  stats: { value: string; label: string }[];
+  rightNote: string;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+};
+
+function AuthShell({
+  eyebrow,
+  tagline,
+  features,
+  stats,
+  rightNote,
+  title,
+  subtitle,
+  children,
+}: AuthShellProps) {
+  return (
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7FB]">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#081642] text-white">
+        <img
+          src="/images/bhs_new_campus_facade_1795245345055.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 mix-blend-luminosity"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#102A78]/95 via-[#0B1E59]/90 to-[#050E2E]/98"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#C4A449]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -bottom-28 w-96 h-96 rounded-full border border-[#C4A449]/30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -bottom-14 w-64 h-64 rounded-full border border-[#C4A449]/20"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-14">
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/80 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
+            </Link>
+            <span className="inline-flex items-center rounded-full border border-[#C4A449]/40 bg-[#C4A449]/10 px-3 py-1 text-xs font-semibold text-[#E2C15A] tabular-nums whitespace-nowrap">
+              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
+            </span>
+          </div>
+
+          <div className="space-y-8 my-auto py-10">
+            <div className="inline-flex p-1.5 rounded-full bg-white shadow-2xl ring-4 ring-[#C4A449]/40">
+              <SchoolEmblem size={84} className="ring-0" />
+            </div>
+
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#E2C15A]">
+                <span className="h-px w-8 bg-[#C4A449]" />
+                {eyebrow}
+              </span>
+              <h1 className="text-3xl xl:text-[2.6rem] font-bold leading-[1.2] tracking-tight text-white">
+                {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+              </h1>
+              <p className="text-base font-medium text-white/70 italic">{tagline}</p>
+            </div>
+
+            <ul className="space-y-3 max-w-md">
+              {features.map(({ icon: Icon, text }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] backdrop-blur-md px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C4A449]/15 text-[#E2C15A] ring-1 ring-[#C4A449]/30">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-medium text-white/90">{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-4 tabular-nums">
+            {stats.map((s, i) => (
+              <div key={s.label} className={i > 0 ? 'border-l border-white/15 pl-4' : ''}>
+                <p className={`text-lg font-bold ${i === 0 ? 'text-[#E2C15A]' : 'text-white'}`}>
+                  {s.value}
+                </p>
+                <p className="text-xs text-white/65 mt-0.5">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+
+      <main className="relative lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-40 w-[460px] h-[460px] rounded-full bg-[#102A78]/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-32 w-[380px] h-[380px] rounded-full bg-[#C4A449]/[0.10] blur-3xl"
+        />
+
+        <div className="relative flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
+          <Link
+            href="/"
+            className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{'মূল ওয়েবসাইট'}</span>
+          </Link>
+          <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">{rightNote}</p>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5 text-[#9E7C1E]" />
+            {'সুরক্ষিত সংযোগ'}
+          </span>
+        </div>
+
+        <div className="relative flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
+          <div className="w-full max-w-[460px] space-y-6">
+            <div className="flex items-center gap-3.5 lg:hidden pb-3 border-b border-border">
+              <SchoolEmblem size={48} />
+              <div>
+                <p className="font-bold text-foreground text-base leading-snug">
+                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-3xl sm:text-[2rem] font-bold tracking-tight text-[#0B1E59]">
+                {title}
+              </h2>
+              <p className="text-base text-muted-foreground leading-relaxed">{subtitle}</p>
+            </div>
+
+            <div className="rounded-2xl bg-white shadow-[0_20px_50px_-20px_rgba(16,42,120,0.35)] ring-1 ring-[#102A78]/10 p-6 sm:p-8">
+              {children}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const dispatch = useAppDispatch();
@@ -56,7 +224,6 @@ export function LoginPage() {
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
-  const [activeDemoRole, setActiveDemoRole] = useState<DemoAccount['key'] | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
@@ -176,22 +343,6 @@ export function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async (
-    email: string,
-    password: string,
-    roleKey: DemoAccount['key']
-  ) => {
-    setActiveDemoRole(roleKey);
-    try {
-      const res = await loginApi({ email: email.trim(), password }).unwrap();
-      completePortalSession(res);
-    } catch (err: any) {
-      toast.error(err?.data?.message || err?.message || 'ডেমো লগইন ব্যর্থ হয়েছে।');
-    } finally {
-      setActiveDemoRole(null);
-    }
-  };
-
   const resetToIdentify = () => {
     setStep('IDENTIFY');
     setPasswordInput('');
@@ -199,74 +350,120 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel (BUTPHS Royal Navy, Cerulean & Heritage Gold) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-gradient-to-br from-[#102A78] via-[#0B1E59] to-[#081642] text-white">
-        <div
-          className="pointer-events-none absolute -right-24 -bottom-24 w-80 h-80 rounded-full border border-[#C4A449]/30"
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7FB]">
+      {/* Left brand panel */}
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#081642] text-white">
+        <img
+          src="/images/bhs_new_campus_facade_1795245345055.jpg"
+          alt=""
           aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 mix-blend-luminosity"
         />
         <div
-          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-school-green-light/45"
           aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#102A78]/95 via-[#0B1E59]/90 to-[#050E2E]/98"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#C4A449]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -bottom-28 w-96 h-96 rounded-full border border-[#C4A449]/30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -bottom-14 w-64 h-64 rounded-full border border-[#C4A449]/20"
         />
 
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
+        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-14">
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/80 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
             </Link>
-            <span className="text-sm font-medium text-[#E2C15A] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center rounded-full border border-[#C4A449]/40 bg-[#C4A449]/10 px-3 py-1 text-xs font-semibold text-[#E2C15A] tabular-nums whitespace-nowrap">
               {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
             </span>
           </div>
 
-          <div className="space-y-6 my-auto py-8">
-            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-2 ring-[#C4A449]/50">
-              <SchoolEmblem size={76} className="ring-0" />
+          <div className="space-y-8 my-auto py-10">
+            <div className="inline-flex p-1.5 rounded-full bg-white shadow-2xl ring-4 ring-[#C4A449]/40">
+              <SchoolEmblem size={84} className="ring-0" />
             </div>
 
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-school-green-light">
-                {'ডিজিটাল ক্যাম্পাস ম্যানেজমেন্ট পোর্টাল'}
-              </p>
-              <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#E2C15A]">
+                <span className="h-px w-8 bg-[#C4A449]" />
+                {'ডিজিটাল ক্যাম্পাস পোর্টাল'}
+              </span>
+              <h1 className="text-3xl xl:text-[2.6rem] font-bold leading-[1.2] tracking-tight text-white">
                 {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
               </h1>
-              <p className="text-base font-medium text-[#E2C15A]">
-                {'Bijhari Upashi Tara Prasanna High School · “শিক্ষাই আলো, জ্ঞানই শক্তি”'}
+              <p className="text-base font-medium text-white/70 italic">
+                {'“শিক্ষাই আলো, জ্ঞানই শক্তি”'}
               </p>
             </div>
 
-            <p className="text-base text-white/80 leading-relaxed max-w-md">
-              {'প্রশাসন, শিক্ষক, অভিভাবক ও শিক্ষার্থীদের জন্য একক ও নিরাপদ ডিজিটাল প্ল্যাটফর্ম — হাজিরা, পরীক্ষা, ফলাফল ও একাডেমিক কার্যক্রম পরিচালনার আধুনিক ব্যবস্থা।'}
-            </p>
+            <ul className="space-y-3 max-w-md">
+              {[
+                { icon: ShieldCheck, text: 'এনক্রিপ্টেড ও নিরাপদ অ্যাক্সেস' },
+                { icon: BookOpen, text: 'হাজিরা, পরীক্ষা ও ফলাফল এক জায়গায়' },
+                { icon: Users, text: 'শিক্ষক ও অভিভাবকদের জন্য সমন্বিত প্ল্যাটফর্ম' },
+              ].map(({ icon: Icon, text }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] backdrop-blur-md px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C4A449]/15 text-[#E2C15A] ring-1 ring-[#C4A449]/30">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-medium text-white/90">{text}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-4 tabular-nums">
             <div>
               <p className="text-lg font-bold text-[#E2C15A]">{'১২৮+ বছর'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'শিক্ষার ঐতিহ্য'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'শিক্ষার ঐতিহ্য'}</p>
             </div>
             <div className="border-l border-white/15 pl-4">
               <p className="text-lg font-bold text-white">{'৬ষ্ঠ – ১০ম'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'বিজ্ঞান · মানবিক · ব্যবসায়'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'বিজ্ঞান · মানবিক · ব্যবসায়'}</p>
             </div>
             <div className="border-l border-white/15 pl-4">
               <p className="text-lg font-bold text-white">{'উপসী'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'নড়িয়া, শরীয়তপুর'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'নড়িয়া, শরীয়তপুর'}</p>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* Right Sign-In Workspace */}
-      <main className="lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen bg-background">
-        <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
+      {/* Right sign-in workspace */}
+      <main className="relative lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-40 w-[460px] h-[460px] rounded-full bg-[#102A78]/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-32 w-[380px] h-[380px] rounded-full bg-[#C4A449]/[0.10] blur-3xl"
+        />
+
+        <div className="relative flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
           <Link
             href="/"
             className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
@@ -277,11 +474,15 @@ export function LoginPage() {
           <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">
             {'শিক্ষাবর্ষ ২০২৬ · সমন্বিত পোর্টাল অ্যাক্সেস'}
           </p>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5 text-[#9E7C1E]" />
+            {'সুরক্ষিত সংযোগ'}
+          </span>
         </div>
 
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
-          <div className="w-full max-w-[440px] space-y-7">
-            <div className="flex items-center gap-3.5 lg:hidden pb-2 border-b border-border">
+        <div className="relative flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
+          <div className="w-full max-w-[460px] space-y-6">
+            <div className="flex items-center gap-3.5 lg:hidden pb-3 border-b border-border">
               <SchoolEmblem size={48} />
               <div>
                 <p className="font-bold text-foreground text-base leading-snug">
@@ -293,11 +494,9 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {step === 'SET_PASSWORD'
-                  ? 'নতুন পাসওয়ার্ড সেট করুন'
-                  : 'পোর্টাল সাইন ইন'}
+            <div className="space-y-3">
+              <h2 className="text-3xl sm:text-[2rem] font-bold tracking-tight text-[#0B1E59]">
+                {step === 'SET_PASSWORD' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'পোর্টাল সাইন ইন'}
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed">
                 {step === 'IDENTIFY' &&
@@ -309,7 +508,8 @@ export function LoginPage() {
               </p>
             </div>
 
-            <Card className="p-6 sm:p-7">
+            <div className="relative rounded-2xl bg-white shadow-[0_20px_50px_-20px_rgba(16,42,120,0.35)] ring-1 ring-[#102A78]/10 overflow-hidden">
+              <div className="p-6 sm:p-8">
               {step === 'IDENTIFY' && (
                 <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
                   <FormField
@@ -491,13 +691,9 @@ export function LoginPage() {
                   </Button>
                 </form>
               )}
-            </Card>
+              </div>
+            </div>
 
-            <DemoLoginCards
-              onSelectAccount={handleDemoLogin}
-              isLoading={isLoggingIn}
-              activeRole={activeDemoRole}
-            />
 
             <p className="text-center text-sm text-muted-foreground">
               {'অ্যাকাউন্ট সহায়তার জন্য '}
@@ -627,72 +823,23 @@ export function AccountantLoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
-        <img
-          src="/images/hero_campus_heritage_1795136893336.jpg"
-          alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
-        />
-
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/" className="inline-flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 overflow-hidden p-1 shadow-md">
-                <img
-                  src={SCHOOL_LOGO_SRC}
-                  alt={'লোগো'}
-                  className="w-full h-full object-cover rounded-xl"
-                />
-              </div>
-              <div>
-                <p className="text-base font-bold text-white leading-tight">
-                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-                </p>
-                <p className="text-sm text-white/80">{'অ্যাকাউন্টস ও হিসাবরক্ষণ বিভাগ'}</p>
-              </div>
-            </Link>
-          </div>
-
-          <div className="space-y-4 max-w-md">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold tracking-wide">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {'অ্যাকাউন্ট্যান্ট পোর্টাল গেট'}
-            </span>
-            <h1 className="text-3xl xl:text-4xl font-bold leading-tight">
-              {'বিদ্যালয়ের আর্থিক ও ফি ব্যবস্থাপনা পোর্টাল'}
-            </h1>
-            <p className="text-base text-white/85 leading-relaxed">
-              {'৬ষ্ঠ থেকে ১০ম শ্রেণির ভর্তি ফি, মাসিক বেতন, পরীক্ষার ফি গ্রহণ, মানি রিসিপ্ট প্রিন্ট, বকেয়া হিসাব এবং দৈনন্দিন আয়-ব্যয় ভাউচার পরিচালনা করুন।'}
-            </p>
-          </div>
-
-          <p className="text-sm text-white/70">
-            {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · EIIN: ১১৩৫৮৫'}
-          </p>
-        </div>
-      </aside>
-
-      <main className="lg:col-span-6 xl:col-span-7 flex items-center justify-center p-6 sm:p-10">
-        <Card className="w-full max-w-md p-6 sm:p-8 space-y-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-              <Lock className="w-3.5 h-3.5" />
-              {'অ্যাকাউন্ট্যান্ট লগইন'}
-            </div>
-            <h2 className="text-2xl font-bold text-foreground">
-              {'হিসাবরক্ষণ পোর্টালে প্রবেশ করুন'}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {'অ্যাডমিন কর্তৃক প্রদত্ত আপনার ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'}
-            </p>
-          </div>
-
+    <AuthShell
+      eyebrow={'অ্যাকাউন্টস ও হিসাবরক্ষণ বিভাগ'}
+      tagline={'আর্থিক ও ফি ব্যবস্থাপনা পোর্টাল'}
+      features={[
+        { icon: ShieldCheck, text: 'ফি সংগ্রহ ও মানি রিসিপ্ট প্রিন্ট' },
+        { icon: BookOpen, text: 'বকেয়া হিসাব ও মাসিক বেতন ব্যবস্থাপনা' },
+        { icon: Award, text: 'দৈনন্দিন আয়-ব্যয় ভাউচার' },
+      ]}
+      stats={[
+        { value: '১২৮+ বছর', label: 'শিক্ষার ঐতিহ্য' },
+        { value: '৬ষ্ঠ – ১০ম', label: 'ভর্তি ও পরীক্ষার ফি' },
+        { value: 'উপসী', label: 'নড়িয়া, শরীয়তপুর' },
+      ]}
+      rightNote={'শিক্ষাবর্ষ ২০২৬ · হিসাবরক্ষণ অ্যাক্সেস'}
+      title={'হিসাবরক্ষণ পোর্টালে প্রবেশ করুন'}
+      subtitle={'অ্যাডমিন কর্তৃক প্রদত্ত আপনার ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'}
+    >
           {step === 'IDENTIFY' && (
             <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
               <FormField
@@ -831,7 +978,7 @@ export function AccountantLoginPage() {
             </form>
           )}
 
-          <div className="pt-4 border-t border-border flex items-center justify-between text-sm">
+          <div className="mt-6 pt-5 border-t border-border flex items-center justify-between text-sm">
             <Link href="/login" className="text-primary hover:underline font-medium">
               {'সাধারণ পোর্টাল লগইন'}
             </Link>
@@ -839,9 +986,7 @@ export function AccountantLoginPage() {
               {'পাসওয়ার্ড ভুলে গেছেন?'}
             </Link>
           </div>
-        </Card>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -898,108 +1043,23 @@ export function AdminGateLoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel (Aligned with Portal Theme) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
-        <img
-          src="/images/hero_campus_heritage_1795136893336.jpg"
-          alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
-        />
-
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-white transition-colors whitespace-nowrap"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
-            </Link>
-            <span className="text-sm font-medium text-white/80 tabular-nums whitespace-nowrap">
-              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
-            </span>
-          </div>
-
-          <div className="space-y-6 my-auto py-8">
-            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-1 ring-white/30">
-              <SchoolEmblem size={76} className="ring-0" />
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-white/85">
-                {'সুরক্ষিত প্রশাসনিক কন্ট্রোল প্যানেল'}
-              </p>
-              <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
-                {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-              </h1>
-              <p className="text-base font-medium text-white/85">
-                {'“শিক্ষাই আলো, জ্ঞানই শক্তি” · অ্যাডমিন গেটওয়ে'}
-              </p>
-            </div>
-
-            <p className="text-base text-white/80 leading-relaxed max-w-md">
-              {'শুধুমাত্র অনুমোদিত সিস্টেম অ্যাডমিনিস্ট্রেটরদের জন্য সংরক্ষিত প্রবেশাধিকার — ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড এবং নিরাপত্তা অ্যাক্সেস কী দিয়ে প্রবেশ করুন।'}
-            </p>
-          </div>
-
-          <div className="pt-5 border-t border-white/15 flex items-center gap-3 text-sm text-white/75">
-            <ShieldCheck className="w-4 h-4 text-[#E2C15A] shrink-0" />
-            <span>
-              {'বহু-স্তরীয় নিরাপত্তা ও অডিট লগ দ্বারা সুরক্ষিত'}
-            </span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Right Sign-In Workspace */}
-      <main className="lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen bg-background">
-        <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
-          <Link
-            href="/"
-            className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{'মূল ওয়েবসাইট'}</span>
-          </Link>
-          <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">
-            {'শিক্ষাবর্ষ ২০২৬ · প্রশাসনিক অ্যাক্সেস'}
-          </p>
-        </div>
-
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
-          <div className="w-full max-w-[440px] space-y-7">
-            <div className="flex items-center gap-3.5 lg:hidden pb-2 border-b border-border">
-              <SchoolEmblem size={48} />
-              <div>
-                <p className="font-bold text-foreground text-base leading-snug">
-                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-                </p>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{'সুরক্ষিত অ্যাডমিন গেটওয়ে'}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {'অ্যাডমিনিস্ট্রেটর সাইন ইন'}
-              </h2>
-              <p className="text-base text-muted-foreground leading-relaxed">
-                {'আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড ও নিরাপত্তা অ্যাক্সেস কী প্রদান করুন।'}
-              </p>
-            </div>
-
-            <Card className="p-6 sm:p-7">
+    <AuthShell
+      eyebrow={'সুরক্ষিত প্রশাসনিক কন্ট্রোল প্যানেল'}
+      tagline={'“শিক্ষাই আলো, জ্ঞানই শক্তি” · অ্যাডমিন গেটওয়ে'}
+      features={[
+        { icon: ShieldCheck, text: 'বহু-স্তরীয় নিরাপত্তা ও অডিট লগ' },
+        { icon: ShieldAlert, text: 'নিরাপত্তা অ্যাক্সেস কী দিয়ে সুরক্ষিত' },
+        { icon: Users, text: 'শুধুমাত্র অনুমোদিত অ্যাডমিনিস্ট্রেটর' },
+      ]}
+      stats={[
+        { value: '১২৮+ বছর', label: 'শিক্ষার ঐতিহ্য' },
+        { value: '৬ষ্ঠ – ১০ম', label: 'বিজ্ঞান · মানবিক · ব্যবসায়' },
+        { value: 'উপসী', label: 'নড়িয়া, শরীয়তপুর' },
+      ]}
+      rightNote={'শিক্ষাবর্ষ ২০২৬ · প্রশাসনিক অ্যাক্সেস'}
+      title={'অ্যাডমিনিস্ট্রেটর সাইন ইন'}
+      subtitle={'আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড ও নিরাপত্তা অ্যাক্সেস কী প্রদান করুন।'}
+    >
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   label={'ইমেইল অথবা মোবাইল নম্বর'}
@@ -1078,11 +1138,7 @@ export function AdminGateLoginPage() {
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </form>
-            </Card>
-          </div>
-        </div>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 
