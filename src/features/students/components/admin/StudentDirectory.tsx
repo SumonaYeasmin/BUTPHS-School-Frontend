@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatNumber } from '@/src/lib/formatters';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import { cn } from '@/src/lib/utils/cn';
 import { LoadingSkeleton } from '@/src/components/shared/Feedback';
 import { DataTable } from '@/src/components/shared/DataTable';
@@ -689,7 +690,7 @@ export function StudentDirectory({
                 >
                   {row.original.photo ? (
                     <img
-                      src={row.original.photo}
+                      src={resolveMediaUrl(row.original.photo)}
                       alt={row.original.nameBn}
                       className="w-full h-full object-cover"
                     />

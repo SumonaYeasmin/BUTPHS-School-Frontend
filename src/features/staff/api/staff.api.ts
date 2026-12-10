@@ -1,5 +1,7 @@
 import { baseApi } from '@/src/lib/api/base-api';
 import { env } from '@/src/lib/env';
+import { setCredentials } from '@/src/store/slices/authSlice';
+import type { RootState } from '@/src/store/store';
 import type { CardStatus } from '@/src/types/enums';
 import type {
   Department,
@@ -152,6 +154,23 @@ export const staffApi = baseApi.injectEndpoints({
       query: ({ id, body }) => ({ url: `/staff/${id}`, method: 'PATCH', body }),
       invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
+    updateOwnTeacherProfile: builder.mutation<Staff, FormData>({
+      query: (body) => ({ url: '/staff/me', method: 'PATCH', body }),
+      transformResponse: (response: Envelope<Staff>) => response.data,
+      invalidatesTags: ['AuthProfile', 'Staff', 'Institution'],
+      async onQueryStarted(_body, { dispatch, getState, queryFulfilled }) {
+        const result = await queryFulfilled.catch(() => null);
+        if (!result) return;
+        const { accessToken, user } = (getState() as RootState).auth;
+        const staff = result.data;
+        if (accessToken && user && staff.userId === user.id && staff.status === 'ACTIVE') {
+          dispatch(setCredentials({
+            accessToken,
+            user: { ...user, name: staff.name, designation: staff.designation },
+          }));
+        }
+      },
+    }),
     deleteStaff: builder.mutation<void, string>({
       query: (id) => ({ url: `/staff/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Staff', 'Institution', 'Audit'],
@@ -212,6 +231,7 @@ export const {
   useArchiveStaffStructureMutation,
   useCreateStaffMutation,
   useUpdateStaffMutation,
+  useUpdateOwnTeacherProfileMutation,
   useDeleteStaffMutation,
   useCreateStaffPortalAccountMutation,
   useToggleStaffPortalAccessMutation,

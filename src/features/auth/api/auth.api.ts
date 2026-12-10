@@ -1,4 +1,5 @@
 import { baseApi } from '@/src/lib/api/base-api';
+import type { Staff } from '@/src/types/entities';
 
 export interface LoginPayload { email: string; password: string }
 export interface PortalInitiatePayload { identifier: string }
@@ -33,20 +34,8 @@ export interface LoginResponseData {
   };
 }
 
-export interface AuthProfileStaff {
-  id: string;
-  employeeId?: string | null;
-  name: string;
-  designation: string;
-  qualification?: string | null;
-  staffType: string;
-  phone?: string | null;
-  email?: string | null;
-  presentAddress?: string | null;
-  permanentAddress?: string | null;
-  emergencyContact?: string | null;
-  joiningDate?: string | null;
-  department?: { id: string; name: string; code?: string | null } | null;
+export interface AuthProfileStaff extends Staff {
+  staffStructure?: { id: string; designation: string } | null;
 }
 
 export interface AuthProfileParent {
