@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AlertTriangle, Eye, KeyRound, Pencil, Plus, Search, ShieldCheck, ShieldOff, Trash2, Users, X } from 'lucide-react';
+import { AlertTriangle, ChevronLeft, ChevronRight, Eye, KeyRound, Pencil, Plus, Search, ShieldCheck, ShieldOff, Trash2, Users, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
@@ -234,14 +234,6 @@ export function StaffDirectory({
   const activeMpoStaff = stats?.mpo?.activeStaff ?? 0;
   const activeMpoTeachers = stats?.mpo?.activeTeachers ?? 0;
   const activeMpoNonTeachers = stats?.mpo?.activeNonTeachers ?? 0;
-  const tabs: Array<{ key: StaffDirectoryKind; label: string }> = [
-    { key: 'all', label: 'সকল' },
-    { key: 'teachers', label: 'শিক্ষক' },
-    { key: 'officers', label: 'কর্মকর্তা' },
-    { key: 'employees', label: 'কর্মচারী' },
-    { key: 'former-teachers', label: 'প্রাক্তন শিক্ষকবৃন্দ' },
-  ];
-
   const defaultCreateType =
     filter === 'officers'
       ? StaffType.OFFICER
@@ -276,8 +268,8 @@ export function StaffDirectory({
   return (
     <div className="space-y-5">
       {/* 4 Summary KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-        <Card className="p-5 flex flex-col justify-between gap-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 sm:gap-4">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'বর্তমান শিক্ষক'}
           </p>
@@ -285,7 +277,7 @@ export function StaffDirectory({
             {formatNumber(activeTeachers, numLocale)}
           </p>
         </Card>
-        <Card className="p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'কর্মকর্তা'}
           </p>
@@ -293,7 +285,7 @@ export function StaffDirectory({
             {formatNumber(activeOfficers, numLocale)}
           </p>
         </Card>
-        <Card className="p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'কর্মচারী'}
           </p>
@@ -301,7 +293,7 @@ export function StaffDirectory({
             {formatNumber(activeEmployees, numLocale)}
           </p>
         </Card>
-        <Card className="p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'প্রাক্তন শিক্ষকবৃন্দ'}
           </p>
@@ -309,7 +301,7 @@ export function StaffDirectory({
             {formatNumber(formerTeachers, numLocale)}
           </p>
         </Card>
-        <Card className="p-5 flex flex-col justify-between gap-2">
+        <Card className="col-span-2 min-w-0 p-3.5 sm:col-span-1 sm:p-5 flex flex-col justify-between gap-2">
           <p className="text-base font-bold text-foreground">
             {'এমপিওভুক্ত (কর্মরত)'}
           </p>
@@ -323,32 +315,25 @@ export function StaffDirectory({
       </div>
 
       {/* Category Filter Tabs + Add Button */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface p-1.5">
-          {tabs.map((tab) => {
-            const active = filter === tab.key;
-            return (
-              <button
-                key={tab.key}
-                type="button"
-                onClick={() => {
-                  setFilter(tab.key);
-                  setPostFilter('ALL');
-                  setPage(1);
-                }}
-                className={`inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-primary text-primary-foreground font-semibold shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-surface-muted/60'
-                }`}
-              >
-                <span className="leading-none">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      <div className="grid grid-cols-2 sm:flex sm:items-center sm:justify-between gap-3">
+        <Select
+          value={filter}
+          onChange={(event) => {
+            setFilter(event.target.value as StaffDirectoryKind);
+            setPostFilter('ALL');
+            setPage(1);
+          }}
+          className="w-full min-w-0 sm:w-auto sm:min-w-[220px]"
+          aria-label={'স্টাফের ধরন'}
+        >
+          <option value="all">{'সকল'}</option>
+          <option value="teachers">{'শিক্ষক'}</option>
+          <option value="officers">{'কর্মকর্তা'}</option>
+          <option value="employees">{'কর্মচারী'}</option>
+          <option value="former-teachers">{'প্রাক্তন শিক্ষকবৃন্দ'}</option>
+        </Select>
 
-        <Button variant="primary" size="sm" onClick={openCreate}>
+        <Button variant="primary" size="sm" onClick={openCreate} className="w-full sm:w-auto justify-center">
           <Plus className="w-4 h-4" />
           <span>{createButtonLabel}</span>
         </Button>
@@ -411,7 +396,7 @@ export function StaffDirectory({
           )}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           <Select
             disabled={filterControlsDisabled}
             value={postFilter}
@@ -507,7 +492,7 @@ export function StaffDirectory({
       {/* Responsive Horizontally Scrollable Table */}
       <Card className="overflow-hidden">
         <div className="w-full overflow-x-auto">
-          <table className="w-full min-w-[700px] lg:min-w-full text-base">
+          <table className="w-full min-w-[980px] text-base">
             <thead className="bg-surface-muted text-sm text-muted-foreground border-b border-border">
               <tr>
                 <th className="p-3.5 text-left whitespace-nowrap">{'আইডি'}</th>
@@ -575,7 +560,7 @@ export function StaffDirectory({
                         <StatusBadge enumName="StaffType" value={member.staffType} />
                         {member.isMpo ? (
                           <span
-                            className="text-xs font-semibold text-emerald-700"
+                            className="text-sm font-semibold text-emerald-700"
                             title={
                               member.mpoIndexNo
                                 ? `এমপিও ইনডেক্স: ${member.mpoIndexNo}`
@@ -708,19 +693,21 @@ export function StaffDirectory({
 
         {/* Backend Pagination Footer */}
         {meta && meta.totalPages > 1 && (
-          <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-t border-border bg-surface-muted/30">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex items-center justify-between gap-2 px-4 py-3 border-t border-border bg-surface-muted/30">
+            <p className="min-w-0 text-sm text-muted-foreground">
               {`মোট ${formatNumber(meta.total, 'bn')} জনের মধ্যে পৃষ্ঠা ${formatNumber(meta.page, 'bn')} / ${formatNumber(meta.totalPages, 'bn')}`}
             </p>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5">
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
                 disabled={!meta.hasPreviousPage || isFetching}
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
+                aria-label="পূর্ববর্তী পৃষ্ঠা"
               >
-                {'পূর্ববর্তী'}
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">{'পূর্ববর্তী'}</span>
               </Button>
               <Button
                 type="button"
@@ -728,8 +715,10 @@ export function StaffDirectory({
                 variant="outline"
                 disabled={!meta.hasNextPage || isFetching}
                 onClick={() => setPage((p) => p + 1)}
+                aria-label="পরবর্তী পৃষ্ঠা"
               >
-                {'পরবর্তী'}
+                <span className="hidden sm:inline">{'পরবর্তী'}</span>
+                <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             </div>
           </div>

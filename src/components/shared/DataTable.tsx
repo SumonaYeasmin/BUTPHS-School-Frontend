@@ -39,6 +39,10 @@ export interface DataTableProps<T extends object> {
     exporting?: boolean;
   };
   renderMobileCard?: (row: T) => React.ReactNode;
+  renderSubRows?: (row: T) => React.ReactNode;
+  onRowClick?: (row: T) => void;
+  getRowClassName?: (row: T) => string;
+  tableClassName?: string;
 }
 
 function getRowValue<T extends object>(row: T, key?: string): unknown {
@@ -59,6 +63,10 @@ export function DataTable<T extends object>({
   pageSize = 10,
   hideToolbar = false,
   renderMobileCard,
+  renderSubRows,
+  onRowClick,
+  getRowClassName,
+  tableClassName,
   server,
 }: DataTableProps<T>) {
   const [sortKey, setSortKey] = useState<string | null>(null);
@@ -142,7 +150,7 @@ export function DataTable<T extends object>({
       {!hideToolbar && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto sm:flex-1">
-            <div className="relative w-full sm:max-w-xs">
+            <div className="relative w-full sm:max-w-sm">
               <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <Input
                 aria-label={searchPlaceholder ?? 'অনুসন্ধান...'}
@@ -159,10 +167,22 @@ export function DataTable<T extends object>({
             </div>
             {toolbarLeftExtra}
           </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 shrink-0">
+          <div
+            className={
+              toolbarExtra && exportFilename
+                ? 'grid grid-cols-2 sm:flex sm:items-center sm:justify-end gap-2 w-full sm:w-auto shrink-0'
+                : 'flex flex-wrap items-center justify-end gap-2 shrink-0'
+            }
+          >
             {toolbarExtra}
             {exportFilename && (
-              <Button variant="outline" size="sm" onClick={handleExport} disabled={server ? (server.exporting || !server.meta?.total) : totalFiltered === 0}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExport}
+                disabled={server ? (server.exporting || !server.meta?.total) : totalFiltered === 0}
+                className={toolbarExtra ? 'w-full sm:w-auto whitespace-nowrap' : 'whitespace-nowrap'}
+              >
                 <Download className="w-3.5 h-3.5" />
                 {'CSV ডাউনলোড'}
               </Button>
@@ -195,7 +215,7 @@ export function DataTable<T extends object>({
                 : 'overflow-x-auto bg-surface border border-border rounded-[var(--radius)]'
             }
           >
-            <table className="w-full text-base text-left border-collapse">
+            <table className={`w-full text-base text-left border-collapse ${tableClassName ?? ''}`}>
               <thead className="bg-surface-muted/70 border-b border-border text-sm font-semibold text-muted-foreground uppercase tracking-wider">
                 <tr>
                   {columns.map((col, idx) => {
@@ -222,48 +242,69 @@ export function DataTable<T extends object>({
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className={renderSubRows ? '' : 'divide-y divide-border'}>
                 {pagedRows.map((item, rIdx) => (
-                  <tr key={rIdx} className="hover:bg-surface-muted/40 transition-colors">
-                    {columns.map((col, cIdx) => {
-                      const colId = col.id ?? col.accessorKey ?? `col-${cIdx}`;
-                      const val = getRowValue(item, col.accessorKey);
-                      const content = col.cell
-                        ? col.cell({ row: { original: item }, getValue: () => val })
-                        : val !== null && val !== undefined
-                          ? String(val)
-                          : '—';
-                      return (
-                        <td key={colId} className="px-4 py-3 align-middle">
-                          {content}
-                        </td>
-                      );
-                    })}
-                  </tr>
+                  <React.Fragment key={rIdx}>
+                    <tr
+                      onClick={
+                        onRowClick
+                          ? (e) => {
+                              if (
+                                (e.target as HTMLElement).closest(
+                                  'a, button, input, select, textarea',
+                                )
+                              ) {
+                                return;
+                              }
+                              onRowClick(item);
+                            }
+                          : undefined
+                      }
+                      className={`hover:bg-surface-muted/40 transition-colors ${renderSubRows ? 'border-b border-border' : ''} ${getRowClassName ? getRowClassName(item) : ''}`}
+                    >
+                      {columns.map((col, cIdx) => {
+                        const colId = col.id ?? col.accessorKey ?? `col-${cIdx}`;
+                        const val = getRowValue(item, col.accessorKey);
+                        const content = col.cell
+                          ? col.cell({ row: { original: item }, getValue: () => val })
+                          : val !== null && val !== undefined
+                            ? String(val)
+                            : '—';
+                        return (
+                          <td key={colId} className="px-4 py-3 align-middle">
+                            {content}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                    {renderSubRows?.(item)}
+                  </React.Fragment>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm sm:text-base text-muted-foreground">
-            <span className="tabular-nums">{paginationSummary}</span>
-            <div className="flex items-center gap-1.5">
+          <div className="flex items-center justify-between gap-2 text-sm sm:text-base text-muted-foreground">
+            <span className="min-w-0 tabular-nums">{paginationSummary}</span>
+            <div className="flex shrink-0 items-center justify-end gap-1.5">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => server?.meta ? server.onPage(server.meta.page - 1) : setPageIndex((p) => Math.max(0, p - 1))}
                 disabled={server ? !server.meta?.hasPreviousPage : safePageIndex <= 0}
+                aria-label="পূর্ববর্তী পৃষ্ঠা"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
-                {'পূর্ববর্তী'}
+                <span className="hidden sm:inline">{'পূর্ববর্তী'}</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => server?.meta ? server.onPage(server.meta.page + 1) : setPageIndex((p) => Math.min(pageCount - 1, p + 1))}
                 disabled={server ? !server.meta?.hasNextPage : safePageIndex >= pageCount - 1}
+                aria-label="পরবর্তী পৃষ্ঠা"
               >
-                {'পরবর্তী'}
+                <span className="hidden sm:inline">{'পরবর্তী'}</span>
                 <ChevronRight className="w-3.5 h-3.5" />
               </Button>
             </div>
