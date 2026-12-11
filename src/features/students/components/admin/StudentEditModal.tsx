@@ -84,6 +84,7 @@ function cleanDecimal(value: string, maxLength = 4): string {
 
 const BD_PHONE_RE = /^01[3-9]\d{8}$/;
 const NID_RE = /^(?:\d{10}|\d{13}|\d{17})$/;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface StudentEditFormState {
   nameEn: string;
@@ -108,16 +109,29 @@ interface StudentEditFormState {
   roll: string;
   formSerialNo: string;
   remarks: string;
+  fatherAlive: boolean;
   fatherNameBn: string;
   fatherNameEn: string;
   fatherOccupation: string;
   fatherPhone: string;
+  fatherEmail: string;
   fatherNid: string;
+  motherAlive: boolean;
   motherNameBn: string;
   motherNameEn: string;
   motherOccupation: string;
   motherPhone: string;
+  motherEmail: string;
   motherNid: string;
+  primaryGuardianType: 'FATHER' | 'MOTHER' | 'LEGAL_GUARDIAN';
+  guardianMonthlyIncome: string;
+  hasSeparateGuardian: boolean;
+  legalGuardianNameBn: string;
+  legalGuardianNameEn: string;
+  legalGuardianRelation: string;
+  legalGuardianPhone: string;
+  legalGuardianNid: string;
+  legalGuardianAddress: string;
   previousSchoolName: string;
   previousSchoolAddress: string;
   prevExamPassingYear: string;
@@ -149,16 +163,29 @@ const EMPTY_FORM_STATE: StudentEditFormState = {
   roll: '',
   formSerialNo: '',
   remarks: '',
+  fatherAlive: true,
   fatherNameBn: '',
   fatherNameEn: '',
   fatherOccupation: '',
   fatherPhone: '',
+  fatherEmail: '',
   fatherNid: '',
+  motherAlive: true,
   motherNameBn: '',
   motherNameEn: '',
   motherOccupation: '',
   motherPhone: '',
+  motherEmail: '',
   motherNid: '',
+  primaryGuardianType: 'FATHER',
+  guardianMonthlyIncome: '',
+  hasSeparateGuardian: false,
+  legalGuardianNameBn: '',
+  legalGuardianNameEn: '',
+  legalGuardianRelation: '',
+  legalGuardianPhone: '',
+  legalGuardianNid: '',
+  legalGuardianAddress: '',
   previousSchoolName: '',
   previousSchoolAddress: '',
   prevExamPassingYear: '',
@@ -246,12 +273,26 @@ export function StudentEditModal({
             parent: db?.parents.find((item) => item.id === link.parentId),
           }));
 
-    const father = stParents.find(
+    const fatherEntry = stParents.find(
       (p) => p.link.relationship === RelationshipType.FATHER,
-    )?.parent;
-    const mother = stParents.find(
+    );
+    const motherEntry = stParents.find(
       (p) => p.link.relationship === RelationshipType.MOTHER,
-    )?.parent;
+    );
+    const legalEntry = stParents.find(
+      (p) => p.link.relationship === RelationshipType.GUARDIAN,
+    );
+    const father = fatherEntry?.parent;
+    const mother = motherEntry?.parent;
+    const legalGuardian = legalEntry?.parent;
+    const primaryEntry =
+      stParents.find((p) => p.link.isPrimary) ?? fatherEntry ?? motherEntry ?? legalEntry;
+    const resolvedPrimaryType: 'FATHER' | 'MOTHER' | 'LEGAL_GUARDIAN' =
+      primaryEntry?.link.relationship === RelationshipType.MOTHER
+        ? 'MOTHER'
+        : primaryEntry?.link.relationship === RelationshipType.GUARDIAN
+          ? 'LEGAL_GUARDIAN'
+          : 'FATHER';
     const stCards =
       student.rfidcards ??
       (db?.rfidCards ?? []).filter((item) => item.studentId === student.id);
@@ -283,16 +324,36 @@ export function StudentEditModal({
       roll: activeEnr?.roll ? String(activeEnr.roll) : '',
       formSerialNo: activeEnr?.formSerialNo ?? '',
       remarks: activeEnr?.remarks ?? '',
+      fatherAlive: student.fatherAlive ?? true,
       fatherNameBn: father?.nameBn ?? '',
       fatherNameEn: father?.name ?? '',
       fatherOccupation: father?.occupation ?? '',
-      fatherPhone: father?.phone ?? '',
+      fatherPhone: father?.phone && father.phone !== 'N/A' ? father.phone : '',
+      fatherEmail: father?.email ?? '',
       fatherNid: father?.nid ?? '',
+      motherAlive: student.motherAlive ?? true,
       motherNameBn: mother?.nameBn ?? '',
       motherNameEn: mother?.name ?? '',
       motherOccupation: mother?.occupation ?? '',
-      motherPhone: mother?.phone ?? '',
+      motherPhone: mother?.phone && mother.phone !== 'N/A' ? mother.phone : '',
+      motherEmail: mother?.email ?? '',
       motherNid: mother?.nid ?? '',
+      primaryGuardianType: resolvedPrimaryType,
+      guardianMonthlyIncome:
+        primaryEntry?.parent?.monthlyIncome !== undefined &&
+        primaryEntry?.parent?.monthlyIncome !== null
+          ? String(primaryEntry.parent.monthlyIncome)
+          : '',
+      hasSeparateGuardian: Boolean(legalGuardian),
+      legalGuardianNameBn: legalGuardian?.nameBn ?? '',
+      legalGuardianNameEn: legalGuardian?.name ?? '',
+      legalGuardianRelation: legalGuardian?.occupation ?? '',
+      legalGuardianPhone:
+        legalGuardian?.phone && legalGuardian.phone !== 'N/A'
+          ? legalGuardian.phone
+          : '',
+      legalGuardianNid: legalGuardian?.nid ?? '',
+      legalGuardianAddress: legalGuardian?.address ?? '',
       previousSchoolName: student.previousSchoolName ?? '',
       previousSchoolAddress: student.previousSchoolAddress ?? '',
       prevExamPassingYear: student.prevExamPassingYear
@@ -453,12 +514,31 @@ export function StudentEditModal({
       toast.error('মাতার মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।');
       return;
     }
+    if (form.fatherEmail.trim() && !EMAIL_RE.test(form.fatherEmail.trim())) {
+      toast.error('পিতার সঠিক ইমেইল ঠিকানা লিখুন।');
+      return;
+    }
+    if (form.motherEmail.trim() && !EMAIL_RE.test(form.motherEmail.trim())) {
+      toast.error('মাতার সঠিক ইমেইল ঠিকানা লিখুন।');
+      return;
+    }
     if (form.fatherNid.trim() && !NID_RE.test(form.fatherNid.trim())) {
       toast.error('পিতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।');
       return;
     }
     if (form.motherNid.trim() && !NID_RE.test(form.motherNid.trim())) {
       toast.error('মাতার এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।');
+      return;
+    }
+    if (
+      form.legalGuardianPhone.trim() &&
+      !BD_PHONE_RE.test(form.legalGuardianPhone.trim())
+    ) {
+      toast.error('আইনগত অভিভাবকের মোবাইল নম্বর ১১ ডিজিটের সঠিক বাংলাদেশি নম্বর হতে হবে।');
+      return;
+    }
+    if (form.legalGuardianNid.trim() && !NID_RE.test(form.legalGuardianNid.trim())) {
+      toast.error('আইনগত অভিভাবকের এনআইডি ১০, ১৩ অথবা ১৭ ডিজিটের হতে হবে।');
       return;
     }
     if (form.prevExamGpa.trim()) {
@@ -542,19 +622,37 @@ export function StudentEditModal({
       payload.remarks = form.remarks.trim();
     }
 
-    if (fatherLink) {
-      payload.fatherNameBn = form.fatherNameBn.trim();
-      payload.fatherNameEn = form.fatherNameEn.trim();
-      payload.fatherOccupation = form.fatherOccupation.trim();
-      payload.fatherPhone = form.fatherPhone.trim();
-      payload.fatherNid = form.fatherNid.trim();
+    payload.fatherAlive = form.fatherAlive;
+    payload.fatherNameBn = form.fatherNameBn.trim();
+    payload.fatherNameEn = form.fatherNameEn.trim();
+    payload.fatherOccupation = form.fatherOccupation.trim();
+    payload.fatherPhone = form.fatherPhone.trim();
+    payload.fatherEmail = form.fatherEmail.trim();
+    payload.fatherNid = form.fatherNid.trim();
+
+    payload.motherAlive = form.motherAlive;
+    payload.motherNameBn = form.motherNameBn.trim();
+    payload.motherNameEn = form.motherNameEn.trim();
+    payload.motherOccupation = form.motherOccupation.trim();
+    payload.motherPhone = form.motherPhone.trim();
+    payload.motherEmail = form.motherEmail.trim();
+    payload.motherNid = form.motherNid.trim();
+
+    payload.primaryGuardianType = form.primaryGuardianType;
+    if (form.guardianMonthlyIncome.trim()) {
+      const incomeNum = Number(form.guardianMonthlyIncome.trim());
+      if (!Number.isNaN(incomeNum) && incomeNum >= 0) {
+        payload.guardianMonthlyIncome = incomeNum;
+      }
     }
-    if (motherLink) {
-      payload.motherNameBn = form.motherNameBn.trim();
-      payload.motherNameEn = form.motherNameEn.trim();
-      payload.motherOccupation = form.motherOccupation.trim();
-      payload.motherPhone = form.motherPhone.trim();
-      payload.motherNid = form.motherNid.trim();
+
+    if (form.hasSeparateGuardian || form.primaryGuardianType === 'LEGAL_GUARDIAN') {
+      payload.legalGuardianNameBn = form.legalGuardianNameBn.trim();
+      payload.legalGuardianNameEn = form.legalGuardianNameEn.trim();
+      payload.legalGuardianRelation = form.legalGuardianRelation.trim();
+      payload.legalGuardianPhone = form.legalGuardianPhone.trim();
+      payload.legalGuardianNid = form.legalGuardianNid.trim();
+      payload.legalGuardianAddress = form.legalGuardianAddress.trim();
     }
 
     try {
@@ -905,147 +1003,326 @@ export function StudentEditModal({
             </section>
           )}
 
-          {/* 3. Father & Mother Info */}
-          {(fatherLink || motherLink) && (
-            <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-3.5">
-              <div className="flex items-center gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
+          {/* 3. Father, Mother & Guardian Info */}
+          <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:text-base font-bold text-primary border-b border-border/70 pb-2">
+              <div className="flex items-center gap-2">
                 <Users className="w-4 h-4" aria-hidden="true" />
-                <h3>{"৩. পিতা ও মাতার তথ্য"}</h3>
+                <h3>{"৩. পিতা, মাতা ও অভিভাবকের তথ্য"}</h3>
               </div>
+              <div className="flex items-center gap-4 text-xs font-medium text-foreground">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.fatherAlive}
+                    onChange={(event) =>
+                      setForm({ ...form, fatherAlive: event.target.checked })
+                    }
+                    className="w-4 h-4 accent-primary rounded cursor-pointer"
+                  />
+                  <span>{"পিতা জীবিত"}</span>
+                </label>
+                <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.motherAlive}
+                    onChange={(event) =>
+                      setForm({ ...form, motherAlive: event.target.checked })
+                    }
+                    className="w-4 h-4 accent-primary rounded cursor-pointer"
+                  />
+                  <span>{"মাতা জীবিত"}</span>
+                </label>
+              </div>
+            </div>
 
-              {fatherLink && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <FormField label={"পিতার নাম (বাংলায়)"}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <FormField label={"পিতার নাম (বাংলায়)"}>
+                <Input
+                  placeholder="পিতার বাংলা নাম"
+                  value={form.fatherNameBn}
+                  onChange={(event) =>
+                    setForm({ ...form, fatherNameBn: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"পিতার নাম (ইংরেজিতে)"}>
+                <Input
+                  placeholder="পিতার ইংরেজি নাম"
+                  value={form.fatherNameEn}
+                  onChange={(event) =>
+                    setForm({ ...form, fatherNameEn: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"পিতার মোবাইল নম্বর"}>
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={11}
+                  placeholder="017XXXXXXXX"
+                  className="font-mono tabular-nums"
+                  value={form.fatherPhone}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      fatherPhone: cleanDigits(event.target.value, 11),
+                    })
+                  }
+                />
+              </FormField>
+              <FormField label={"পিতার ইমেইল (ঐচ্ছিক)"}>
+                <Input
+                  type="email"
+                  placeholder="father@example.com"
+                  value={form.fatherEmail}
+                  onChange={(event) =>
+                    setForm({ ...form, fatherEmail: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"পিতার এনআইডি ও পেশা"}>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    inputMode="numeric"
+                    maxLength={17}
+                    placeholder="এনআইডি"
+                    className="font-mono tabular-nums"
+                    value={form.fatherNid}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        fatherNid: cleanDigits(event.target.value, 17),
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="পেশা"
+                    value={form.fatherOccupation}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        fatherOccupation: event.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </FormField>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-dashed border-border/70">
+              <FormField label={"মাতার নাম (বাংলায়)"}>
+                <Input
+                  placeholder="মাতার বাংলা নাম"
+                  value={form.motherNameBn}
+                  onChange={(event) =>
+                    setForm({ ...form, motherNameBn: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"মাতার নাম (ইংরেজিতে)"}>
+                <Input
+                  placeholder="মাতার ইংরেজি নাম"
+                  value={form.motherNameEn}
+                  onChange={(event) =>
+                    setForm({ ...form, motherNameEn: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"মাতার মোবাইল নম্বর"}>
+                <Input
+                  type="tel"
+                  inputMode="numeric"
+                  maxLength={11}
+                  placeholder="018XXXXXXXX"
+                  className="font-mono tabular-nums"
+                  value={form.motherPhone}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      motherPhone: cleanDigits(event.target.value, 11),
+                    })
+                  }
+                />
+              </FormField>
+              <FormField label={"মাতার ইমেইল (ঐচ্ছিক)"}>
+                <Input
+                  type="email"
+                  placeholder="mother@example.com"
+                  value={form.motherEmail}
+                  onChange={(event) =>
+                    setForm({ ...form, motherEmail: event.target.value })
+                  }
+                />
+              </FormField>
+              <FormField label={"মাতার এনআইডি ও পেশা"}>
+                <div className="grid grid-cols-2 gap-2">
+                  <Input
+                    inputMode="numeric"
+                    maxLength={17}
+                    placeholder="এনআইডি"
+                    className="font-mono tabular-nums"
+                    value={form.motherNid}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        motherNid: cleanDigits(event.target.value, 17),
+                      })
+                    }
+                  />
+                  <Input
+                    placeholder="পেশা"
+                    value={form.motherOccupation}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        motherOccupation: event.target.value,
+                      })
+                    }
+                  />
+                </div>
+              </FormField>
+            </div>
+
+            {/* Primary Guardian & Monthly Income */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-dashed border-border/70">
+              <FormField label={"প্রধান অভিভাবক"}>
+                <Select
+                  value={form.primaryGuardianType}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      primaryGuardianType: event.target.value as
+                        | 'FATHER'
+                        | 'MOTHER'
+                        | 'LEGAL_GUARDIAN',
+                    })
+                  }
+                >
+                  <option value="FATHER">{"পিতা"}</option>
+                  <option value="MOTHER">{"মাতা"}</option>
+                  <option value="LEGAL_GUARDIAN">{"আইনগত অভিভাবক"}</option>
+                </Select>
+              </FormField>
+              <FormField label={"অভিভাবকের মাসিক আয় (টাকা)"}>
+                <Input
+                  inputMode="numeric"
+                  placeholder="যেমন: 25000 (ঐচ্ছিক)"
+                  className="tabular-nums"
+                  value={form.guardianMonthlyIncome}
+                  onChange={(event) =>
+                    setForm({
+                      ...form,
+                      guardianMonthlyIncome: cleanDigits(event.target.value, 9),
+                    })
+                  }
+                />
+              </FormField>
+            </div>
+
+            <div className="pt-2">
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-muted-foreground cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={
+                    form.hasSeparateGuardian ||
+                    form.primaryGuardianType === 'LEGAL_GUARDIAN'
+                  }
+                  disabled={form.primaryGuardianType === 'LEGAL_GUARDIAN'}
+                  onChange={(event) =>
+                    setForm({ ...form, hasSeparateGuardian: event.target.checked })
+                  }
+                  className="w-4 h-4 accent-primary rounded cursor-pointer"
+                />
+                <span>{"পিতা/মাতা ব্যতীত পৃথক আইনগত অভিভাবক যোগ করুন / সম্পাদনা করুন"}</span>
+              </label>
+
+              {(form.hasSeparateGuardian ||
+                form.primaryGuardianType === 'LEGAL_GUARDIAN') && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mt-3 pt-3 border-t border-dashed border-border/70">
+                  <FormField label={"অভিভাবকের নাম (বাংলায়)"}>
                     <Input
-                      placeholder="পিতার বাংলা নাম"
-                      value={form.fatherNameBn}
-                      onChange={(event) =>
-                        setForm({ ...form, fatherNameBn: event.target.value })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={"পিতার নাম (ইংরেজিতে)"}>
-                    <Input
-                      placeholder="পিতার ইংরেজি নাম"
-                      value={form.fatherNameEn}
-                      onChange={(event) =>
-                        setForm({ ...form, fatherNameEn: event.target.value })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={"পিতার মোবাইল নম্বর"}>
-                    <Input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={11}
-                      placeholder="017XXXXXXXX"
-                      className="font-mono tabular-nums"
-                      value={form.fatherPhone}
+                      placeholder="অভিভাবকের বাংলা নাম"
+                      value={form.legalGuardianNameBn}
                       onChange={(event) =>
                         setForm({
                           ...form,
-                          fatherPhone: cleanDigits(event.target.value, 11),
+                          legalGuardianNameBn: event.target.value,
                         })
                       }
                     />
                   </FormField>
-                  <FormField label={"পিতার এনআইডি ও পেশা"}>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        inputMode="numeric"
-                        maxLength={17}
-                        placeholder="এনআইডি"
-                        className="font-mono tabular-nums"
-                        value={form.fatherNid}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            fatherNid: cleanDigits(event.target.value, 17),
-                          })
-                        }
-                      />
-                      <Input
-                        placeholder="পেশা"
-                        value={form.fatherOccupation}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            fatherOccupation: event.target.value,
-                          })
-                        }
-                      />
-                    </div>
-                  </FormField>
-                </div>
-              )}
-
-              {motherLink && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-3 border-t border-dashed border-border/70">
-                  <FormField label={"মাতার নাম (বাংলায়)"}>
+                  <FormField label={"অভিভাবকের নাম (ইংরেজিতে)"}>
                     <Input
-                      placeholder="মাতার বাংলা নাম"
-                      value={form.motherNameBn}
-                      onChange={(event) =>
-                        setForm({ ...form, motherNameBn: event.target.value })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={"মাতার নাম (ইংরেজিতে)"}>
-                    <Input
-                      placeholder="মাতার ইংরেজি নাম"
-                      value={form.motherNameEn}
-                      onChange={(event) =>
-                        setForm({ ...form, motherNameEn: event.target.value })
-                      }
-                    />
-                  </FormField>
-                  <FormField label={"মাতার মোবাইল নম্বর"}>
-                    <Input
-                      type="tel"
-                      inputMode="numeric"
-                      maxLength={11}
-                      placeholder="018XXXXXXXX"
-                      className="font-mono tabular-nums"
-                      value={form.motherPhone}
+                      placeholder="অভিভাবকের ইংরেজি নাম"
+                      value={form.legalGuardianNameEn}
                       onChange={(event) =>
                         setForm({
                           ...form,
-                          motherPhone: cleanDigits(event.target.value, 11),
+                          legalGuardianNameEn: event.target.value,
                         })
                       }
                     />
                   </FormField>
-                  <FormField label={"মাতার এনআইডি ও পেশা"}>
-                    <div className="grid grid-cols-2 gap-2">
-                      <Input
-                        inputMode="numeric"
-                        maxLength={17}
-                        placeholder="এনআইডি"
-                        className="font-mono tabular-nums"
-                        value={form.motherNid}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            motherNid: cleanDigits(event.target.value, 17),
-                          })
-                        }
-                      />
-                      <Input
-                        placeholder="পেশা"
-                        value={form.motherOccupation}
-                        onChange={(event) =>
-                          setForm({
-                            ...form,
-                            motherOccupation: event.target.value,
-                          })
-                        }
-                      />
-                    </div>
+                  <FormField label={"শিক্ষার্থীর সাথে সম্পর্ক"}>
+                    <Input
+                      placeholder="যেমন: চাচা, মামা, দাদা"
+                      value={form.legalGuardianRelation}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          legalGuardianRelation: event.target.value,
+                        })
+                      }
+                    />
+                  </FormField>
+                  <FormField label={"অভিভাবকের মোবাইল নম্বর"}>
+                    <Input
+                      type="tel"
+                      inputMode="numeric"
+                      maxLength={11}
+                      placeholder="019XXXXXXXX"
+                      className="font-mono tabular-nums"
+                      value={form.legalGuardianPhone}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          legalGuardianPhone: cleanDigits(event.target.value, 11),
+                        })
+                      }
+                    />
+                  </FormField>
+                  <FormField label={"অভিভাবকের এনআইডি"}>
+                    <Input
+                      inputMode="numeric"
+                      maxLength={17}
+                      placeholder="এনআইডি নম্বর"
+                      className="font-mono tabular-nums"
+                      value={form.legalGuardianNid}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          legalGuardianNid: cleanDigits(event.target.value, 17),
+                        })
+                      }
+                    />
+                  </FormField>
+                  <FormField label={"অভিভাবকের ঠিকানা"}>
+                    <Input
+                      placeholder="বর্তমান ঠিকানা"
+                      value={form.legalGuardianAddress}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          legalGuardianAddress: event.target.value,
+                        })
+                      }
+                    />
                   </FormField>
                 </div>
               )}
-            </section>
-          )}
+            </div>
+          </section>
 
           {/* 4. Address & Previous Academic Record */}
           <section className="rounded-2xl border border-border/80 bg-surface-muted/20 p-4 space-y-4">
