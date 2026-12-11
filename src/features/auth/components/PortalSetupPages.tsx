@@ -42,12 +42,15 @@ import { useAppDispatch } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
 import { Button, FormField, Input } from '@/src/components/ui/primitives';
 
-const RESEND_COOLDOWN_SECONDS = 60;
+function getSecondsUntil(targetTimestamp?: number): number {
+  if (!targetTimestamp) return 0;
+  return Math.max(0, Math.ceil((targetTimestamp - Date.now()) / 1000));
+}
 
-function getRemainingCooldown(otpSentAt?: number): number {
-  if (!otpSentAt) return 0;
-  const elapsed = Math.floor((Date.now() - otpSentAt) / 1000);
-  return Math.max(0, RESEND_COOLDOWN_SECONDS - elapsed);
+function formatCountdownMmSs(totalSeconds: number): string {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 const PORTAL_SHELL_CONFIG = {
@@ -88,6 +91,7 @@ export function VerifyPortalOtpPage() {
   const [session, setSession] = useState<PortalSetupSession | null>(null);
   const [checkedSession, setCheckedSession] = useState(false);
   const [cooldown, setCooldown] = useState(0);
+  const [otpRemaining, setOtpRemaining] = useState(0);
   const [formError, setFormError] = useState<string | null>(null);
   const [resendNotice, setResendNotice] = useState<string | null>(null);
 
@@ -106,17 +110,29 @@ export function VerifyPortalOtpPage() {
       return;
     }
     setSession(stored);
-    setCooldown(getRemainingCooldown(stored.otpSentAt));
+    setCooldown(
+      getSecondsUntil(
+        stored.resendAvailableAt ??
+          (stored.otpSentAt ? stored.otpSentAt + 60 * 1000 : undefined),
+      ),
+    );
+    setOtpRemaining(
+      getSecondsUntil(
+        stored.otpExpiresAt ??
+          (stored.otpSentAt ? stored.otpSentAt + 300 * 1000 : undefined),
+      ),
+    );
     setCheckedSession(true);
   }, [router]);
 
   useEffect(() => {
-    if (cooldown <= 0) return;
+    if (cooldown <= 0 && otpRemaining <= 0) return;
     const timer = window.setInterval(() => {
       setCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+      setOtpRemaining((prev) => (prev <= 1 ? 0 : prev - 1));
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [cooldown]);
+  }, [cooldown, otpRemaining]);
 
   const handleBackToLogin = () => {
     const target = session?.portal === 'accountant' ? '/accountant/login' : '/login';
@@ -166,16 +182,22 @@ export function VerifyPortalOtpPage() {
           ? (res.maskedEmail || res.maskedPhone || session.maskedTarget)
           : (res.maskedPhone || res.maskedEmail || session.maskedTarget);
 
+      const now = Date.now();
+      const resendSec = res.resendCooldownSeconds ?? 60;
+      const expiresSec = res.otpExpiresInSeconds ?? 300;
       const updated: PortalSetupSession = {
         ...session,
         channel: ch,
         maskedTarget: masked ?? null,
         setupToken: undefined,
-        otpSentAt: Date.now(),
+        otpSentAt: now,
+        otpExpiresAt: now + expiresSec * 1000,
+        resendAvailableAt: now + resendSec * 1000,
       };
       savePortalSetupSession(updated);
       setSession(updated);
-      setCooldown(RESEND_COOLDOWN_SECONDS);
+      setCooldown(resendSec);
+      setOtpRemaining(expiresSec);
       form.reset({ otp: '' });
       setResendNotice(
         ch === 'email'
@@ -264,6 +286,15 @@ export function VerifyPortalOtpPage() {
             className="tracking-widest text-center font-mono text-lg h-12"
           />
         </FormField>
+
+        <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+          <span>{'ওটিপির মেয়াদ'}</span>
+          <span className={otpRemaining <= 0 ? 'font-semibold text-destructive' : 'font-semibold text-foreground'}>
+            {otpRemaining > 0
+              ? `${formatCountdownMmSs(otpRemaining)} মিনিট`
+              : 'মেয়াদ শেষ হয়েছে — নতুন ওটিপি পাঠান'}
+          </span>
+        </div>
 
         <Button
           type="submit"

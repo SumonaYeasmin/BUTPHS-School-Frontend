@@ -375,13 +375,13 @@ export function StudentDirectory({
 
   return (
     <div className="space-y-5">
-      {/* 1. Institutional Summary Strip — Single flat container divided by hairlines */}
-      <Card className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-border overflow-hidden">
-        <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
+      {/* 1. Institutional Summary Cards */}
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-base font-bold text-foreground">
             {'মোট ভর্তি শিক্ষার্থী'}
           </span>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-foreground tracking-tight">
               {formatNumber(totalEnrolled, 'bn')}
             </span>
@@ -392,26 +392,26 @@ export function StudentDirectory({
           <p className="text-sm text-muted-foreground tabular-nums">
             {`সক্রিয় ${formatNumber(activeCount, 'bn')} · অন্যান্য ${formatNumber(inactiveOrOtherCount, 'bn')}`}
           </p>
-        </div>
+        </Card>
 
-        <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-base font-bold text-foreground">
             {'ছাত্র ও ছাত্রী অনুপাত'}
           </span>
-          <div className="flex items-baseline justify-between gap-3 tabular-nums">
-            <div>
+          <div className="grid grid-cols-2 gap-2 tabular-nums">
+            <div className="min-w-0">
               <span className="text-2xl font-extrabold text-foreground tracking-tight">
                 {formatNumber(boysCount, 'bn')}
               </span>
-              <span className="ml-1.5 text-sm text-muted-foreground font-medium">
+              <span className="block text-sm text-muted-foreground font-medium">
                 {'ছাত্র'} ({formatNumber(boysPercent, 'bn')}%)
               </span>
             </div>
-            <div className="text-right">
+            <div className="min-w-0 text-right">
               <span className="text-2xl font-extrabold text-foreground tracking-tight">
                 {formatNumber(girlsCount, 'bn')}
               </span>
-              <span className="ml-1.5 text-sm text-muted-foreground font-medium">
+              <span className="block text-sm text-muted-foreground font-medium">
                 {'ছাত্রী'} ({formatNumber(girlsPercent, 'bn')}%)
               </span>
             </div>
@@ -420,13 +420,13 @@ export function StudentDirectory({
             <div style={{ width: `${boysPercent}%` }} className="bg-[#102A78] h-full" />
             <div style={{ width: `${girlsPercent}%` }} className="bg-secondary h-full" />
           </div>
-        </div>
+        </Card>
 
-        <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-base font-bold text-foreground">
             {'গড় বার্ষিক উপস্থিতি'}
           </span>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="text-2xl sm:text-3xl font-extrabold tabular-nums text-primary tracking-tight">
               {avgAttendance !== null ? `${formatNumber(avgAttendance, 'bn')}%` : '—'}
             </span>
@@ -443,13 +443,13 @@ export function StudentDirectory({
             <span>{'দৈনিক হাজিরা রেজিস্টার'}</span>
             <ArrowUpRight className="w-4 h-4" />
           </Link>
-        </div>
+        </Card>
 
-        <div className="p-4 sm:p-5 flex flex-col justify-between gap-2">
+        <Card className="min-w-0 p-3.5 sm:p-5 flex flex-col justify-between gap-2">
           <span className="text-base font-bold text-foreground">
             {'অনলাইন ভর্তি আবেদন'}
           </span>
-          <div className="flex items-baseline gap-2">
+          <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span
               className={cn(
                 'text-2xl sm:text-3xl font-extrabold tabular-nums tracking-tight',
@@ -471,70 +471,14 @@ export function StudentDirectory({
             </span>
             <ArrowUpRight className="w-4 h-4" />
           </Link>
-        </div>
-      </Card>
+        </Card>
+      </div>
 
-      {/* 2. Class Navigation Strip & Unified Filter Toolbar */}
+      {/* 2. Unified Search & Filter Toolbar */}
       <Card className="overflow-hidden">
-        {/* Class tabs row */}
-        <div
-          className="flex items-center gap-1 px-4 pt-3 border-b border-border overflow-x-auto"
-          role="tablist"
-          aria-label={'শ্রেণি অনুযায়ী ফিল্টার'}
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={classId === 'ALL'}
-            onClick={() => {
-              setClassId('ALL');
-              setSectionId('ALL');
-              setGroupId('ALL');
-            }}
-            className={cn(
-              'px-4 py-2.5 text-base font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums',
-              classId === 'ALL'
-                ? 'border-primary text-primary font-bold'
-                : 'border-transparent text-muted-foreground hover:text-foreground'
-            )}
-          >
-            {'সকল শ্রেণি'}{' '}
-            <span className="text-sm font-medium opacity-80">({formatNumber(totalEnrolled, 'bn')})</span>
-          </button>
-
-          {classCounts.map((cls) => {
-            const active = classId === cls.id;
-            return (
-              <button
-                key={cls.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => {
-                  setClassId(cls.id);
-                  setSectionId('ALL');
-                  if (cls.numericValue < 9) {
-                    setGroupId('ALL');
-                  }
-                }}
-                className={cn(
-                  'px-4 py-2.5 text-base font-medium border-b-2 -mb-px transition-colors whitespace-nowrap shrink-0 cursor-pointer tabular-nums',
-                  active
-                    ? 'border-primary text-primary font-bold'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                )}
-              >
-                {cls.label}{' '}
-                <span className="text-sm font-medium opacity-80">({formatNumber(cls.count, 'bn')})</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Search + Filter Controls Row */}
         <div className="p-4 space-y-3">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-            <div className="relative w-full xl:w-72 shrink-0">
+            <div className="relative w-full xl:w-56 shrink-0">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <Input
                 value={searchQuery}
@@ -554,11 +498,37 @@ export function StudentDirectory({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5">
+              <Select
+                value={classId}
+                onChange={(event) => {
+                  const nextClassId = event.target.value;
+                  const nextClass = classCounts.find((item) => item.id === nextClassId);
+                  setClassId(nextClassId);
+                  setSectionId('ALL');
+                  if (nextClassId === 'ALL' || (nextClass?.numericValue ?? 0) < 9) {
+                    setGroupId('ALL');
+                  }
+                }}
+                className="w-full min-w-0 sm:w-auto sm:min-w-[128px] h-10 text-sm font-medium"
+                triggerClassName="px-2.5"
+                aria-label={'শ্রেণি'}
+              >
+                <option value="ALL">
+                  {`সকল শ্রেণি (${formatNumber(totalEnrolled, 'bn')})`}
+                </option>
+                {classCounts.map((cls) => (
+                  <option key={cls.id} value={cls.id}>
+                    {`${cls.label} (${formatNumber(cls.count, 'bn')})`}
+                  </option>
+                ))}
+              </Select>
+
               <Select
                 value={sectionId}
                 onChange={(event) => setSectionId(event.target.value)}
-                className="w-auto min-w-[128px] h-10 text-sm font-medium"
+                className="w-full min-w-0 sm:w-auto sm:min-w-[112px] h-10 text-sm font-medium"
+                triggerClassName="px-2.5"
                 aria-label={'শাখা'}
               >
                 <option value="ALL">{'সকল শাখা'}</option>
@@ -573,7 +543,8 @@ export function StudentDirectory({
                 <Select
                   value={groupId}
                   onChange={(event) => setGroupId(event.target.value)}
-                  className="w-auto min-w-[144px] h-10 text-sm font-medium"
+                  className="w-full min-w-0 sm:w-auto sm:min-w-[128px] h-10 text-sm font-medium"
+                  triggerClassName="px-2.5"
                   aria-label={'বিভাগ'}
                 >
                   <option value="ALL">{'সকল বিভাগ'}</option>
@@ -588,7 +559,8 @@ export function StudentDirectory({
               <Select
                 value={genderFilter}
                 onChange={(event) => setGenderFilter(event.target.value)}
-                className="w-auto min-w-[124px] h-10 text-sm font-medium"
+                className="w-full min-w-0 sm:w-auto sm:min-w-[108px] h-10 text-sm font-medium"
+                triggerClassName="px-2.5"
                 aria-label={'লিঙ্গ'}
               >
                 <option value="ALL">{'সকল লিঙ্গ'}</option>
@@ -599,7 +571,8 @@ export function StudentDirectory({
               <Select
                 value={status}
                 onChange={(event) => setStatus(event.target.value)}
-                className="w-auto min-w-[136px] h-10 text-sm font-medium"
+                className="w-full min-w-0 sm:w-auto sm:min-w-[120px] h-10 text-sm font-medium"
+                triggerClassName="px-2.5"
                 aria-label={'অবস্থা'}
               >
                 <option value="ALL">{'সকল অবস্থা'}</option>
@@ -611,15 +584,11 @@ export function StudentDirectory({
             </div>
           </div>
 
-          {/* Quiet metadata strip */}
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-sm text-muted-foreground">
-            <span className="tabular-nums">
-              {hasActiveFilters
-                ? `মোট ${formatNumber(totalEnrolled, 'bn')} জনের মধ্যে ${formatNumber(rows.length, 'bn')} জন শিক্ষার্থী দেখানো হচ্ছে`
-                : `মোট ${formatNumber(rows.length, 'bn')} জন ভর্তি শিক্ষার্থী · শ্রেণি ও রোল অনুসারে সাজানো`}
-            </span>
-
-            {hasActiveFilters && (
+          {hasActiveFilters && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-border text-sm text-muted-foreground">
+              <span className="tabular-nums">
+                {`মোট ${formatNumber(totalEnrolled, 'bn')} জনের মধ্যে ${formatNumber(rows.length, 'bn')} জন শিক্ষার্থী দেখানো হচ্ছে`}
+              </span>
               <button
                 type="button"
                 onClick={resetFilters}
@@ -628,16 +597,17 @@ export function StudentDirectory({
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{'ফিল্টার রিসেট করুন'}</span>
               </button>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </Card>
 
-      {/* 3. High-Density Table View Only */}
+      {/* 3. Responsive Directory Table */}
       <DataTable
         data={rows}
         hideToolbar
         pageSize={15}
+        tableClassName="min-w-[1120px]"
         emptyTitle={'কোনো শিক্ষার্থী পাওয়া যায়নি'}
         emptyAction={
           hasActiveFilters ? (
@@ -868,76 +838,6 @@ export function StudentDirectory({
             ),
           },
         ]}
-        renderMobileCard={(row) => (
-          <div className="space-y-2.5">
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <Link
-                  href={`/admin/students/${row.id}`}
-                  className="font-semibold text-foreground hover:text-primary block truncate"
-                >
-                  {row.nameBn}
-                </Link>
-                <p className="text-sm text-muted-foreground tabular-nums mt-0.5">
-                  {row.studentId} · {row.classLabel} ({row.sectionLabel}) · {'রোল'}{' '}
-                  {formatNumber(row.roll, 'bn')}
-                </p>
-                {(row.boardRegistrationNo || row.boardRoll) && (
-                  <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
-                    {row.boardRegistrationNo ? `রেজি: ${row.boardRegistrationNo}` : 'রেজি: —'}
-                    {' · '}
-                    {row.boardRoll ? `বোর্ড রোল: ${row.boardRoll}` : 'বোর্ড রোল: —'}
-                  </p>
-                )}
-              </div>
-              <StatusBadge enumName="StudentStatus" value={row.status} />
-            </div>
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-border text-sm">
-              <div className="min-w-0">
-                <span className="text-muted-foreground">{row.guardianName}</span>
-                {row.guardianPhone !== '—' && (
-                  <a
-                    href={`tel:${row.guardianPhone}`}
-                    className="block text-primary font-mono hover:underline"
-                  >
-                    {row.guardianPhone}
-                  </a>
-                )}
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <Link
-                  href={`/admin/students/${row.id}`}
-                  className="inline-flex h-9 px-2.5 items-center gap-1 rounded-md text-primary hover:bg-primary/10 font-medium"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>{'প্রোফাইল'}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setEditingStudentId(row.id)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted cursor-pointer"
-                  aria-label={'সম্পাদনা'}
-                >
-                  <Pencil className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setDeletingStudent({
-                      id: row.id,
-                      name: row.nameBn,
-                      studentId: row.studentId,
-                    })
-                  }
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 cursor-pointer"
-                  aria-label={'মুছে ফেলুন'}
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
       />
 
       <Modal

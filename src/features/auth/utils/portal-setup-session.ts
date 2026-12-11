@@ -6,6 +6,8 @@ export interface PortalSetupSession {
   portal: 'portal' | 'accountant';
   setupToken?: string;
   otpSentAt?: number;
+  otpExpiresAt?: number;
+  resendAvailableAt?: number;
 }
 
 const PORTAL_SETUP_STORAGE_KEY = 'butphs_portal_first_login_setup';
@@ -36,6 +38,9 @@ export function loadPortalSetupSession(): PortalSetupSession | null {
       portal: parsed.portal === 'accountant' ? 'accountant' : 'portal',
       setupToken: typeof parsed.setupToken === 'string' ? parsed.setupToken : undefined,
       otpSentAt: typeof parsed.otpSentAt === 'number' ? parsed.otpSentAt : undefined,
+      otpExpiresAt: typeof parsed.otpExpiresAt === 'number' ? parsed.otpExpiresAt : undefined,
+      resendAvailableAt:
+        typeof parsed.resendAvailableAt === 'number' ? parsed.resendAvailableAt : undefined,
     };
   } catch {
     return null;

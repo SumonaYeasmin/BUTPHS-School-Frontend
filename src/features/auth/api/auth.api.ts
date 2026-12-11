@@ -10,6 +10,8 @@ export interface PortalInitiateResponseData {
   name: string;
   maskedPhone?: string | null;
   maskedEmail?: string | null;
+  otpExpiresInSeconds?: number;
+  resendCooldownSeconds?: number;
 }
 export interface PortalVerifyOtpPayload {
   identifier: string;

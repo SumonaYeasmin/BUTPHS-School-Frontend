@@ -19,9 +19,12 @@ export interface ParentListItem {
   occupation?: string | null;
   monthlyIncome?: number | null;
   address?: string | null;
+  relationship?: RelationshipType | null;
+  isPrimary?: boolean;
   childrenCount: number;
   smsCount: number;
   childrenSummary: string;
+  subGuardians?: ParentListItem[];
   createdAt: string;
   updatedAt: string;
 }

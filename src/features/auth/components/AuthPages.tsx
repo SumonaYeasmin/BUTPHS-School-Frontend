@@ -282,13 +282,16 @@ export function LoginPage() {
           : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
+        const now = Date.now();
         savePortalSetupSession({
           identifier: res.identifier,
           name: res.name,
           channel: ch,
           maskedTarget: masked,
           portal: 'portal',
-          otpSentAt: Date.now(),
+          otpSentAt: now,
+          otpExpiresAt: now + (res.otpExpiresInSeconds ?? 300) * 1000,
+          resendAvailableAt: now + (res.resendCooldownSeconds ?? 60) * 1000,
         });
         router.push('/login/verify-otp');
       } else {
@@ -658,13 +661,16 @@ export function AccountantLoginPage() {
           : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
+        const now = Date.now();
         savePortalSetupSession({
           identifier: res.identifier,
           name: res.name,
           channel: ch,
           maskedTarget: masked,
           portal: 'accountant',
-          otpSentAt: Date.now(),
+          otpSentAt: now,
+          otpExpiresAt: now + (res.otpExpiresInSeconds ?? 300) * 1000,
+          resendAvailableAt: now + (res.resendCooldownSeconds ?? 60) * 1000,
         });
         router.push('/login/verify-otp');
       } else {
