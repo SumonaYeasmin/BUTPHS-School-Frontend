@@ -1,5 +1,5 @@
-import { baseApi } from '@/src/lib/api/base-api';
-import type { RelationshipType } from '@/src/types/enums';
+import { baseApi } from "@/src/lib/api/base-api";
+import type { RelationshipType } from "@/src/types/enums";
 
 export interface ParentPortalUser {
   id: string;
@@ -63,6 +63,12 @@ export interface ParentChildLink {
   isPrimary: boolean;
   isEmergencyContact: boolean;
   isSmsReceiver: boolean;
+  currentPrimaryParent?: {
+    id: string;
+    name: string;
+    nameBn?: string | null;
+    relationship: RelationshipType;
+  } | null;
   currentClass?: string | null;
   currentSection?: string | null;
   currentRoll?: number | null;
@@ -128,18 +134,20 @@ export const parentsApi = baseApi.injectEndpoints({
         page?: number;
         limit?: number;
         search?: string;
-        portalStatus?: 'ALL' | 'ACTIVE' | 'PENDING' | 'NONE';
-        sortBy?: 'name' | 'phone' | 'occupation' | 'createdAt';
-        sortOrder?: 'asc' | 'desc';
+        portalStatus?: "ALL" | "ACTIVE" | "PENDING" | "NONE";
+        sortBy?: "name" | "phone" | "occupation" | "createdAt";
+        sortOrder?: "asc" | "desc";
       } | void
     >({
       query: (params) => ({
-        url: '/academic/parents',
-        method: 'GET',
+        url: "/academic/parents",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (
-        response: Envelope<ParentListItem[]> & { meta?: ParentsPageResult['meta'] }
+        response: Envelope<ParentListItem[]> & {
+          meta?: ParentsPageResult["meta"];
+        },
       ): ParentsPageResult => ({
         items: response.data ?? [],
         meta: response.meta ?? {
@@ -151,12 +159,13 @@ export const parentsApi = baseApi.injectEndpoints({
           hasPreviousPage: false,
         },
       }),
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     getParentById: builder.query<ParentDetailData, string>({
-      query: (id) => ({ url: `/academic/parents/${id}`, method: 'GET' }),
-      transformResponse: (response: Envelope<ParentDetailData>) => response.data,
-      providesTags: ['Students'],
+      query: (id) => ({ url: `/academic/parents/${id}`, method: "GET" }),
+      transformResponse: (response: Envelope<ParentDetailData>) =>
+        response.data,
+      providesTags: ["Students"],
     }),
     getParentCoverage: builder.query<
       ParentCoverageResult,
@@ -166,15 +175,15 @@ export const parentsApi = baseApi.injectEndpoints({
         page?: number;
         limit?: number;
         sortBy?: string;
-        sortOrder?: 'asc' | 'desc';
+        sortOrder?: "asc" | "desc";
       } | void
     >({
       query: (params) => ({
-        url: '/academic/parents/coverage',
-        method: 'GET',
+        url: "/academic/parents/coverage",
+        method: "GET",
         params: params
           ? {
-              ...(params.onlyGaps ? { onlyGaps: 'true' } : {}),
+              ...(params.onlyGaps ? { onlyGaps: "true" } : {}),
               ...(params.search ? { search: params.search } : {}),
               ...(params.page ? { page: params.page } : {}),
               ...(params.limit ? { limit: params.limit } : {}),
@@ -183,8 +192,9 @@ export const parentsApi = baseApi.injectEndpoints({
             }
           : undefined,
       }),
-      transformResponse: (response: Envelope<ParentCoverageResult>) => response.data,
-      providesTags: ['Students'],
+      transformResponse: (response: Envelope<ParentCoverageResult>) =>
+        response.data,
+      providesTags: ["Students"],
     }),
     updateParent: builder.mutation<
       ParentListItem,
@@ -202,18 +212,18 @@ export const parentsApi = baseApi.injectEndpoints({
     >({
       query: ({ id, ...body }) => ({
         url: `/academic/parents/${id}`,
-        method: 'PATCH',
+        method: "PATCH",
         body,
       }),
       transformResponse: (response: Envelope<ParentListItem>) => response.data,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     removeParent: builder.mutation<void, { id: string }>({
       query: ({ id }) => ({
         url: `/academic/parents/${id}`,
-        method: 'DELETE',
+        method: "DELETE",
       }),
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     updateParentLink: builder.mutation<
       unknown,
@@ -222,24 +232,23 @@ export const parentsApi = baseApi.injectEndpoints({
         relationship?: RelationshipType;
         isPrimary?: boolean;
         isEmergencyContact?: boolean;
-        isSmsReceiver?: boolean;
       }
     >({
       query: ({ id, ...body }) => ({
         url: `/academic/parents/links/${id}`,
-        method: 'PATCH',
+        method: "PATCH",
         body,
       }),
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     createParentPortalAccount: builder.mutation<ParentListItem, string>({
       query: (id) => ({
         url: `/academic/parents/${id}/portal-account`,
-        method: 'POST',
+        method: "POST",
         body: {},
       }),
       transformResponse: (response: Envelope<ParentListItem>) => response.data,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     toggleParentPortalAccess: builder.mutation<
       ParentListItem,
@@ -247,11 +256,11 @@ export const parentsApi = baseApi.injectEndpoints({
     >({
       query: ({ id, isActive }) => ({
         url: `/academic/parents/${id}/portal-access`,
-        method: 'PATCH',
+        method: "PATCH",
         body: { isActive },
       }),
       transformResponse: (response: Envelope<ParentListItem>) => response.data,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
   }),
   overrideExisting: true,
