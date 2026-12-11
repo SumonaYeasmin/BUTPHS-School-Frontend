@@ -1,108 +1,107 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { formatYear } from '@/src/lib/formatters';
-import { useParams, useSearchParams } from '@/src/lib/navigation';
-import {
-  ArrowLeft,
-  ArrowRight,
-  Building2,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
-  GraduationCap,
-  Mail,
-  MapPin,
-  Maximize2,
-  Phone,
-  Printer,
-  Search,
-  X,
-} from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Flag, Target } from 'lucide-react';
 import { useGetPublicWebsiteHomeQuery } from '@/src/store/api';
-import { ErrorState,
-  EmptyState,
-  getCampusPhoto,
-  getCommitteePortrait,
-  getLeadershipPortrait,
-  getStaffPortrait,
-  InstitutionalArtwork,
-  LoadingSkeleton,
-  PageHeader,
-  SchoolEmblem,
-} from '@/src/components/shared/Feedback';
-import { Button, Card, Input, Select } from '@/src/components/ui/primitives';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { formatDateLong, formatNumber } from '@/src/lib/formatters';
-import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
-import { triggerPrint } from '@/src/lib/utils/cn';
+import { ErrorState, LoadingSkeleton } from '@/src/components/shared/Feedback';
+import { Card } from '@/src/components/ui/primitives';
 
 export function AboutOverviewPage() {
   const { data: db, isLoading, isError, refetch } = useGetPublicWebsiteHomeQuery();
+
   useEffect(() => {
     if (isLoading || typeof window === 'undefined') return;
     if (window.location.hash === '#mission-vision') {
-      document.getElementById('mission-vision')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('mission-vision')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     }
   }, [isLoading]);
 
-  if (isLoading) return <div className="max-w-[1440px] mx-auto p-6"><LoadingSkeleton /></div>;
-  if (isError || !db) return <div className="max-w-[1440px] mx-auto p-6"><ErrorState onRetry={refetch} /></div>;
+  if (isLoading) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <LoadingSkeleton rows={4} />
+      </div>
+    );
+  }
+  if (isError || !db) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <ErrorState onRetry={refetch} />
+      </div>
+    );
+  }
+
+  const mission = db.schoolProfile?.mission?.trim();
+  const vision = db.schoolProfile?.vision?.trim();
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-10 space-y-8">
-      <PageHeader
-        title={'বিদ্যালয় পরিচিতি'}
-        description={db.schoolProfile?.address ?? ''}
-      />
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <div className="lg:col-span-7 space-y-5">
-          <Card className="p-6 space-y-4">
-            <div className="flex items-center gap-4">
-              <SchoolEmblem size={64} />
+    <div className="relative isolate min-h-[60vh] overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -left-24 top-8 h-64 w-64 rounded-full bg-primary/5 blur-3xl sm:h-80 sm:w-80" />
+        <div className="absolute -right-24 bottom-0 h-64 w-64 rounded-full bg-amber-500/5 blur-3xl sm:h-80 sm:w-80" />
+      </div>
+
+      <div
+        id="mission-vision"
+        className="mx-auto max-w-6xl scroll-mt-24 px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-20"
+      >
+        <header className="text-left">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {'লক্ষ্য ও উদ্দেশ্য'}
+          </h1>
+        </header>
+
+        <section
+          aria-label="লক্ষ্য ও উদ্দেশ্য"
+          className="mt-8 grid grid-cols-1 gap-5 sm:mt-10 sm:gap-6 lg:grid-cols-2"
+        >
+          <Card className="group relative h-full overflow-hidden border-primary/15 bg-gradient-to-br from-primary/5 via-surface to-surface p-6 shadow-sm transition-shadow hover:shadow-lg sm:p-8 lg:p-10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-primary/5 transition-transform duration-500 group-hover:scale-125"
+            />
+            <div className="relative flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary sm:h-14 sm:w-14">
+                <Target className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
+              </div>
               <div>
-                <h2 className="text-xl font-bold text-primary">{db.schoolProfile?.name ?? '—'}</h2>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {db.schoolProfile?.name ?? 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'} · EIIN: {formatYear(Number(db.schoolProfile?.eiin || 113585), 'bn')} · কোড: {db.schoolProfile?.schoolCode ?? 'BUTPHS'} · স্থাপিত{' '}
-                  {formatYear(db.schoolProfile?.establishedYear ?? 1898, 'bn')}
-                </p>
+                <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+                  {'আমাদের লক্ষ্য'}
+                </h2>
               </div>
             </div>
-            <p className="text-base text-foreground/90 leading-relaxed">{db.schoolProfile?.description}</p>
-            <p className="text-sm font-medium text-primary pt-3 border-t border-border">
-              {'মূলমন্ত্র:'} “{db.schoolProfile?.motto ?? '—'}”
+            <p className="relative mt-6 border-l-2 border-primary/30 pl-4 text-base leading-8 text-muted-foreground whitespace-pre-line sm:pl-5 sm:text-lg">
+              {mission || 'লক্ষ্য সম্পর্কে তথ্য এখনো যোগ করা হয়নি।'}
             </p>
           </Card>
 
-          <section id="mission-vision" className="scroll-mt-24 grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Card className="p-6 space-y-2.5">
-              <h3 className="text-lg font-bold text-primary">{'আমাদের লক্ষ্য'}</h3>
-              <p className="text-base text-muted-foreground leading-relaxed">{db.schoolProfile?.mission}</p>
-            </Card>
-            <Card className="p-6 space-y-2.5">
-              <h3 className="text-lg font-bold text-primary">{'আমাদের দৃষ্টিভঙ্গি'}</h3>
-              <p className="text-base text-muted-foreground leading-relaxed">{db.schoolProfile?.vision}</p>
-            </Card>
-          </section>
-        </div>
-        <div className="lg:col-span-5 space-y-4">
-          <InstitutionalArtwork variant="campus-heritage" title={db.schoolProfile?.name ?? ''} subtitle={db.schoolProfile?.establishedYear ? `স্থাপিত ${formatYear(db.schoolProfile.establishedYear, 'bn')} · ${db.schoolProfile?.name ?? ''}` : ''} className="h-56" />
-          <Card className="p-5 space-y-3">
-            <h3 className="text-base font-bold text-foreground">{'সম্পর্কিত বিভাগ'}</h3>
-            <div className="grid grid-cols-2 gap-2.5 text-sm">
-              <Link href="/about/history" className="text-primary hover:underline">{'ইতিহাস ও ঐতিহ্য'}</Link>
-              <Link href="/about/facilities" className="text-primary hover:underline">{'ক্যাম্পাস সুবিধা'}</Link>
-              <Link href="/about/chairman-message" className="text-primary hover:underline">{'সভাপতির বাণী'}</Link>
-              <Link href="/about/head-teacher-message" className="text-primary hover:underline">{'প্রধান শিক্ষকের বাণী'}</Link>
-              <Link href="/about/management-committee" className="text-primary hover:underline">{'ম্যানেজিং কমিটি'}</Link>
-              <Link href="/about/teachers" className="text-primary hover:underline">{'শিক্ষকমণ্ডলী'}</Link>
-              <Link href="/gallery" className="text-primary hover:underline">{'ফটো গ্যালারি'}</Link>
+          <Card className="group relative h-full overflow-hidden border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-surface to-surface p-6 shadow-sm transition-shadow hover:shadow-lg sm:p-8 lg:p-10">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-12 -top-12 h-36 w-36 rounded-full bg-amber-500/5 transition-transform duration-500 group-hover:scale-125"
+            />
+            <div className="relative flex items-center gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700 sm:h-14 sm:w-14">
+                <Flag className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-xl font-bold text-foreground sm:text-2xl">
+                  {'আমাদের উদ্দেশ্য'}
+                </h2>
+              </div>
             </div>
+            <p className="relative mt-6 border-l-2 border-amber-500/35 pl-4 text-base leading-8 text-muted-foreground whitespace-pre-line sm:pl-5 sm:text-lg">
+              {vision || 'উদ্দেশ্য সম্পর্কে তথ্য এখনো যোগ করা হয়নি।'}
+            </p>
           </Card>
-        </div>
+        </section>
       </div>
     </div>
   );
 }
-

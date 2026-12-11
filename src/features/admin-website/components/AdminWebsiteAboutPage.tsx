@@ -21,6 +21,8 @@ import {
   Save,
   Search,
   Tag,
+  Target,
+  Flag,
   Trash2,
   Upload,
   X,
@@ -43,6 +45,7 @@ import {
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
+import { AdminCmsLoadError } from './AdminCmsLoadError';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import {
   Button,
@@ -123,7 +126,7 @@ export function AdminWebsiteAboutPage({
 }: {
   defaultTab?: 'history' | 'mission' | 'leadership' | 'administrators' | 'committee' | 'facilities';
 }) {
-  const { data: db, isLoading } = useGetAdminCmsBundleQuery();
+  const { data: db, isLoading, isError, error, refetch } = useGetAdminCmsBundleQuery();
   const [updateProfile, { isLoading: savingMission }] = useUpdateCmsProfileMutation();
   const [uploadCmsMedia, { isLoading: uploadingMedia }] = useUploadCmsMediaMutation();
   const [upsertCms, { isLoading: saving }] = useUpsertCmsItemMutation();
@@ -131,12 +134,11 @@ export function AdminWebsiteAboutPage({
   const [toggleCms] = useToggleCmsItemMutation();
   const [tab, setTab] = useState(defaultTab);
 
-  // Mission & Vision State
+  // Mission & objective content
   const [mission, setMission] = useState('');
-  const [vision, setVision] = useState('');
-  const [description, setDescription] = useState('');
+  const [objective, setObjective] = useState('');
 
-  // History / Content Modal
+  // Campus story content shown on the history page
   const [contentModalOpen, setContentModalOpen] = useState(false);
   const [contentForm, setContentForm] = useState({
     id: '',
@@ -201,33 +203,38 @@ export function AdminWebsiteAboutPage({
   useEffect(() => {
     if (!db?.schoolProfile) return;
     setMission(db.schoolProfile.mission ?? '');
-    setVision(db.schoolProfile.vision ?? '');
-    setDescription(db.schoolProfile.description ?? '');
+    setObjective(db.schoolProfile.vision ?? '');
   }, [db]);
 
-  if (isLoading || !db) return <LoadingSkeleton />;
+  if (isLoading && !db) return <LoadingSkeleton />;
+  if (!db) {
+    return isError ? (
+      <AdminCmsLoadError error={error} onRetry={refetch} />
+    ) : (
+      <LoadingSkeleton />
+    );
+  }
 
   const handleSaveMission = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
       await updateProfile({
         mission: mission.trim() || null,
-        vision: vision.trim() || null,
-        description: description.trim() || null,
+        vision: objective.trim() || null,
       }).unwrap();
-      toast.success('লক্ষ্য ও দৃষ্টিভঙ্গি সফলভাবে সংরক্ষিত হয়েছে।');
+      toast.success('লক্ষ্য ও উদ্দেশ্য সফলভাবে সংরক্ষিত হয়েছে।');
     } catch (error) {
       toast.error((error as { message?: string }).message ?? 'সংরক্ষণে সমস্যা হয়েছে।');
     }
   };
 
-  const openContentEditor = (c?: InstitutionContent) => {
+  const openContentEditor = (content?: InstitutionContent) => {
     setContentForm({
-      id: c?.id ?? '',
-      type: c?.type ?? InstitutionContentType.INFRASTRUCTURE,
-      title: c?.title ?? '',
-      description: c?.description ?? '',
-      isPublished: c?.isPublished ?? true,
+      id: content?.id ?? '',
+      type: content?.type ?? InstitutionContentType.INFRASTRUCTURE,
+      title: content?.title ?? '',
+      description: content?.description ?? '',
+      isPublished: content?.isPublished ?? true,
     });
     setContentModalOpen(true);
   };
@@ -292,7 +299,7 @@ export function AdminWebsiteAboutPage({
     <div className="space-y-6">
       <PageHeader
         title={'পরিচিতি ও নেতৃত্ব ব্যবস্থাপনা (About CMS)'}
-        description={'বিদ্যালয়ের ইতিহাস, লক্ষ্য ও দৃষ্টিভঙ্গি, প্রধান শিক্ষক ও সভাপতির বাণী, ম্যানেজিং কমিটি এবং ক্যাম্পাস সুবিধাসমূহ সম্পাদনা করুন।'}
+        description={'বিদ্যালয়ের ইতিহাস, লক্ষ্য ও উদ্দেশ্য, প্রধান শিক্ষক ও সভাপতির বাণী, ম্যানেজিং কমিটি এবং ক্যাম্পাস সুবিধাসমূহ সম্পাদনা করুন।'}
         actions={
           <Link href="/about" target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm" className="whitespace-nowrap">
@@ -307,12 +314,18 @@ export function AdminWebsiteAboutPage({
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'history', label: 'ইতিহাস ও পরিচিতি', count: db.institutionContents.length },
-          { value: 'mission', label: 'লক্ষ্য ও দৃষ্টিভঙ্গি' },
+          {
+            value: 'history',
+            label: 'ইতিহাস ও পরিচিতি',
+            count: db.institutionContents.filter(
+              (content) => content.type !== InstitutionContentType.INTRODUCTION
+            ).length,
+          },
+          { value: 'mission', label: 'লক্ষ্য ও উদ্দেশ্য' },
           { value: 'leadership', label: 'নেতৃত্বের বাণী', count: db.leadershipMessages.length },
-          { value: 'administrators', label: 'সহকারী প্রধান ও প্রশাসক', count: db.administrators.length },
+          { value: 'administrators', label: 'সহকারী প্রধান শিক্ষক', count: db.administrators.length },
           { value: 'committee', label: 'ম্যানেজিং কমিটি', count: db.managingCommittee.length },
-          { value: 'facilities', label: 'অবকাঠামো ও সুবিধা', count: db.facilities.length },
+          { value: 'facilities', label: 'সুযোগ সুবিধা', count: db.facilities.length },
         ]}
       />
 
@@ -328,69 +341,108 @@ export function AdminWebsiteAboutPage({
             </Button>
           </div>
           <div className="grid gap-4">
-            {db.institutionContents.map((c) => {
-              const isLockedDoc =
-                c.type === InstitutionContentType.HISTORY ||
-                c.type === InstitutionContentType.TRADITION;
-              return (
-                <Card key={c.id} className="p-5 space-y-2.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <StatusBadge enumName="InstitutionContentType" value={c.type} />
-                      <h3 className="text-base font-bold text-foreground">{c.title}</h3>
-                    </div>
-                    {isLockedDoc ? (
-                      <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700">
-                        <Lock className="w-3.5 h-3.5" />
-                        {'স্থায়ী দলিল (Fixed)'}
-                      </span>
-                    ) : (
-                      <div className="flex items-center gap-2">
-                        <Switch
-                          checked={c.isPublished}
-                          onChange={() => toggleCms({ collection: 'institutionContents', id: c.id, field: 'isPublished' })}
-                          label={c.isPublished ? 'প্রকাশিত' : 'খসড়া'}
-                        />
-                        <Button variant="outline" size="sm" onClick={() => openContentEditor(c)}>
-                          <Pencil className="w-3.5 h-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={async () => {
-                            await deleteCms({ collection: 'institutionContents', id: c.id }).unwrap();
-                            toast.success('কনটেন্ট মুছে ফেলা হয়েছে।');
-                          }}
-                        >
-                          <Trash2 className="w-3.5 h-3.5 text-destructive" />
-                        </Button>
+            {db.institutionContents
+              .filter((content) => content.type !== InstitutionContentType.INTRODUCTION)
+              .map((c) => {
+                const isLockedDoc =
+                  c.type === InstitutionContentType.HISTORY ||
+                  c.type === InstitutionContentType.TRADITION;
+                return (
+                  <Card key={c.id} className="p-5 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <StatusBadge enumName="InstitutionContentType" value={c.type} />
+                        <h3 className="text-base font-bold text-foreground">{c.title}</h3>
                       </div>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{c.description}</p>
-                </Card>
-              );
-            })}
+                      {isLockedDoc ? (
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-700">
+                          <Lock className="w-3.5 h-3.5" />
+                          {'স্থায়ী দলিল (Fixed)'}
+                        </span>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <Switch
+                            checked={c.isPublished}
+                            onChange={() => toggleCms({ collection: 'institutionContents', id: c.id, field: 'isPublished' })}
+                            label={c.isPublished ? 'প্রকাশিত' : 'খসড়া'}
+                          />
+                          <Button variant="outline" size="sm" onClick={() => openContentEditor(c)}>
+                            <Pencil className="w-3.5 h-3.5" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={async () => {
+                              await deleteCms({ collection: 'institutionContents', id: c.id }).unwrap();
+                              toast.success('কনটেন্ট মুছে ফেলা হয়েছে।');
+                            }}
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-destructive" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-sm text-muted-foreground leading-relaxed">{c.description}</p>
+                  </Card>
+                );
+              })}
           </div>
         </div>
       )}
 
       {tab === 'mission' && (
-        <Card className="p-6">
-          <form onSubmit={handleSaveMission} className="space-y-5 max-w-3xl">
-            <FormField label={'বিদ্যালয় পরিচিতি সারসংক্ষেপ'}>
-              <Textarea placeholder="বিদ্যালয় পরিচিতি সারসংক্ষেপ লিখুন..." rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
-            </FormField>
-            <FormField label={'আমাদের লক্ষ্য (Mission)'} required>
-              <Textarea placeholder="আমাদের লক্ষ্য (Mission) লিখুন..." rows={4} value={mission} onChange={(e) => setMission(e.target.value)} />
-            </FormField>
-            <FormField label={'আমাদের দৃষ্টিভঙ্গি (Vision)'} required>
-              <Textarea placeholder="আমাদের দৃষ্টিভঙ্গি (Vision) লিখুন..." rows={4} value={vision} onChange={(e) => setVision(e.target.value)} />
-            </FormField>
-            <Button type="submit" variant="primary" disabled={savingMission}>
-              <Save className="w-4 h-4" />
-              {savingMission ? 'সংরক্ষণ হচ্ছে...' : 'লক্ষ্য ও দৃষ্টিভঙ্গি সংরক্ষণ করুন'}
-            </Button>
+        <Card className="overflow-hidden">
+          <form onSubmit={handleSaveMission} className="space-y-6 p-4 sm:p-6">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+              <section className="space-y-5 rounded-2xl border border-primary/15 bg-gradient-to-br from-primary/5 via-surface to-surface p-5 sm:p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Target className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground">আমাদের লক্ষ্য</h3>
+                    <p className="text-sm text-muted-foreground">ওয়েবসাইটের লক্ষ্য কার্ডে এই লেখা দেখানো হবে।</p>
+                  </div>
+                </div>
+                <FormField label={'লক্ষ্যের বিবরণ'} required>
+                  <Textarea
+                    required
+                    placeholder="বিদ্যালয়ের লক্ষ্য লিখুন..."
+                    rows={6}
+                    value={mission}
+                    onChange={(e) => setMission(e.target.value)}
+                  />
+                </FormField>
+              </section>
+
+              <section className="space-y-5 rounded-2xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-surface to-surface p-5 sm:p-6">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-700">
+                    <Flag className="h-6 w-6" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-bold text-foreground">আমাদের উদ্দেশ্য</h3>
+                    <p className="text-sm text-muted-foreground">ওয়েবসাইটের উদ্দেশ্য কার্ডে এই লেখা দেখানো হবে।</p>
+                  </div>
+                </div>
+                <FormField label={'উদ্দেশ্যের বিবরণ'} required>
+                  <Textarea
+                    required
+                    placeholder="বিদ্যালয়ের উদ্দেশ্য লিখুন..."
+                    rows={6}
+                    value={objective}
+                    onChange={(e) => setObjective(e.target.value)}
+                  />
+                </FormField>
+              </section>
+            </div>
+
+            <div className="flex justify-end border-t border-border pt-5">
+              <Button type="submit" variant="primary" disabled={savingMission}>
+                <Save className="w-4 h-4" />
+                {savingMission ? 'সংরক্ষণ হচ্ছে...' : 'লক্ষ্য ও উদ্দেশ্য সংরক্ষণ করুন'}
+              </Button>
+            </div>
           </form>
         </Card>
       )}
@@ -605,7 +657,7 @@ export function AdminWebsiteAboutPage({
               {'নতুন সুবিধা যুক্ত করুন'}
             </Button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {db.facilities.map((f) => (
               <Card key={f.id} className="p-5 space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
@@ -669,7 +721,6 @@ export function AdminWebsiteAboutPage({
               onChange={(e) => setContentForm({ ...contentForm, type: e.target.value as InstitutionContentType })}
             >
               <option value={InstitutionContentType.INFRASTRUCTURE}>{'অবকাঠামো'}</option>
-              <option value={InstitutionContentType.INTRODUCTION}>{'পরিচিতি'}</option>
             </Select>
           </FormField>
           <FormField label={'শিরোনাম'} required>

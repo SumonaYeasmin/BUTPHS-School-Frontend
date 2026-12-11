@@ -45,6 +45,7 @@ import {
   PageHeader,
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
+import { AdminCmsLoadError } from './AdminCmsLoadError';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import {
   Button,
@@ -128,11 +129,11 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
  * ============================================================================ */
 
 export function AdminWebsiteMediaPage({
-  defaultTab = 'gallery',
+  defaultTab = 'admission',
 }: {
   defaultTab?: 'gallery' | 'admission' | 'achievements';
 }) {
-  const { data: db, isLoading } = useGetAdminCmsBundleQuery();
+  const { data: db, isLoading, isError, error, refetch } = useGetAdminCmsBundleQuery();
   const { data: schoolClasses = [] } = useGetSchoolClassesQuery({ isActive: true });
   const [uploadCmsMedia, { isLoading: uploadingMedia }] = useUploadCmsMediaMutation();
   const [upsertCms, { isLoading: saving }] = useUpsertCmsItemMutation();
@@ -281,7 +282,14 @@ export function AdminWebsiteMediaPage({
     });
   }, [db?.admissionContent]);
 
-  if (isLoading || !db) return <LoadingSkeleton />;
+  if (isLoading && !db) return <LoadingSkeleton />;
+  if (!db) {
+    return isError ? (
+      <AdminCmsLoadError error={error} onRetry={refetch} />
+    ) : (
+      <LoadingSkeleton />
+    );
+  }
 
   const livePreviewMap = {
     gallery: { href: '/gallery', label: 'পাবলিক গ্যালারি দেখুন' },
@@ -461,13 +469,13 @@ export function AdminWebsiteMediaPage({
         value={tab}
         onChange={setTab}
         items={[
-          { value: 'gallery', label: 'ছবি ও ভিডিও গ্যালারি', count: db.galleries.length },
           { value: 'admission', label: 'ভর্তি ক্যাম্পেইন ও ফরম' },
           { value: 'achievements', label: 'অর্জন ও স্বীকৃতি', count: db.achievements.length },
+          { value: 'gallery', label: 'ছবি ও ভিডিও গ্যালারি', count: db.galleries.length },
         ]}
       />
 
-      {/* ==================== TAB 1: GALLERY ==================== */}
+      {/* ==================== TAB: GALLERY ==================== */}
       {tab === 'gallery' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -607,20 +615,20 @@ export function AdminWebsiteMediaPage({
         </div>
       )}
 
-      {/* ==================== TAB 2: ADMISSION CAMPAIGN & FORM CMS ==================== */}
+      {/* ==================== TAB: ADMISSION CAMPAIGN & FORM CMS ==================== */}
       {tab === 'admission' && (
-        <form onSubmit={handleSaveAdmission} className="space-y-6">
-          <Card className="p-6 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-border">
+        <form onSubmit={handleSaveAdmission} className="space-y-4">
+          <Card className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-col justify-between gap-3 border-b border-border pb-3 sm:flex-row sm:items-center">
               <div>
-                <h3 className="text-base font-bold text-foreground">
+                <h3 className="text-base font-bold leading-tight text-foreground">
                   {'ভর্তি ক্যাম্পেইন ও হোমপেজ ব্যানার নিয়ন্ত্রণ'}
                 </h3>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground sm:text-sm">
                   {'ভর্তি কার্যক্রম চালু/বন্ধ করুন, যোগ্য শ্রেণি, তারিখ ও ফি হালনাগাদ করুন — হোমপেজ ও সকল ভর্তি পেজে সাথে সাথে প্রতিফলিত হবে।'}
                 </p>
               </div>
-              <div className="flex flex-col sm:items-end gap-2.5 shrink-0">
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
                 <Link href="/admission/apply" target="_blank" rel="noopener noreferrer">
                   <Button type="button" variant="outline" size="sm" className="whitespace-nowrap">
                     <Eye className="w-3.5 h-3.5" />
@@ -628,7 +636,7 @@ export function AdminWebsiteMediaPage({
                     <ExternalLink className="w-3.5 h-3.5" />
                   </Button>
                 </Link>
-                <div className="flex flex-wrap items-center gap-4">
+                <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-muted/50 px-3 py-2">
                   <Switch
                     checked={admForm.isPublished}
                     onChange={(v) => setAdmForm({ ...admForm, isPublished: v })}
@@ -643,162 +651,172 @@ export function AdminWebsiteMediaPage({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <FormField label={'ভর্তি কার্যক্রম অবস্থা'}>
-                <Select
-                  value={admForm.admissionStatus}
-                  onChange={(e) =>
-                    setAdmForm({ ...admForm, admissionStatus: e.target.value as 'OPEN' | 'UPCOMING' | 'CLOSED' })
-                  }
-                >
-                  <option value="OPEN">{'ভর্তি চলছে (Open)'}</option>
-                  <option value="UPCOMING">{'শীঘ্রই শুরু (Upcoming)'}</option>
-                  <option value="CLOSED">{'ভর্তি বন্ধ (Closed)'}</option>
-                </Select>
-              </FormField>
-              <FormField label={'শিক্ষাবর্ষ'}>
-                <Input placeholder="শিক্ষাবর্ষ লিখুন" value={admForm.academicSession} onChange={(e) => setAdmForm({ ...admForm, academicSession: e.target.value })} />
-              </FormField>
-              <FormField label={'আবেদন ফি (টাকা)'}>
-                <Input placeholder="আবেদন ফি (টাকা) লিখুন" type="number" value={admForm.applicationFee} onChange={(e) => setAdmForm({ ...admForm, applicationFee: Number(e.target.value) })} />
-              </FormField>
-              <FormField label={'আবেদন শুরু'}>
-                <Input type="date" value={admForm.startDate} onChange={(e) => setAdmForm({ ...admForm, startDate: e.target.value })} />
-              </FormField>
-              <FormField label={'আবেদনের শেষ তারিখ'}>
-                <Input type="date" value={admForm.endDate} onChange={(e) => setAdmForm({ ...admForm, endDate: e.target.value })} />
-              </FormField>
-              <FormField label={'ভর্তি পরীক্ষার তারিখ'}>
-                <Input type="date" value={admForm.admissionTestDate} onChange={(e) => setAdmForm({ ...admForm, admissionTestDate: e.target.value })} />
-              </FormField>
-            </div>
+            <section className="space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">{'ভর্তি সময়সূচি ও ফি'}</h4>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <FormField label={'ভর্তি কার্যক্রম অবস্থা'}>
+                  <Select
+                    value={admForm.admissionStatus}
+                    onChange={(e) =>
+                      setAdmForm({ ...admForm, admissionStatus: e.target.value as 'OPEN' | 'UPCOMING' | 'CLOSED' })
+                    }
+                  >
+                    <option value="OPEN">{'ভর্তি চলছে (Open)'}</option>
+                    <option value="UPCOMING">{'শীঘ্রই শুরু (Upcoming)'}</option>
+                    <option value="CLOSED">{'ভর্তি বন্ধ (Closed)'}</option>
+                  </Select>
+                </FormField>
+                <FormField label={'শিক্ষাবর্ষ'}>
+                  <Input placeholder="শিক্ষাবর্ষ লিখুন" value={admForm.academicSession} onChange={(e) => setAdmForm({ ...admForm, academicSession: e.target.value })} />
+                </FormField>
+                <FormField label={'আবেদন ফি (টাকা)'}>
+                  <Input placeholder="আবেদন ফি লিখুন" type="number" value={admForm.applicationFee} onChange={(e) => setAdmForm({ ...admForm, applicationFee: Number(e.target.value) })} />
+                </FormField>
+                <FormField label={'আবেদন শুরু'}>
+                  <Input type="date" value={admForm.startDate} onChange={(e) => setAdmForm({ ...admForm, startDate: e.target.value })} />
+                </FormField>
+                <FormField label={'আবেদনের শেষ তারিখ'}>
+                  <Input type="date" value={admForm.endDate} onChange={(e) => setAdmForm({ ...admForm, endDate: e.target.value })} />
+                </FormField>
+                <FormField label={'ভর্তি পরীক্ষার তারিখ'}>
+                  <Input type="date" value={admForm.admissionTestDate} onChange={(e) => setAdmForm({ ...admForm, admissionTestDate: e.target.value })} />
+                </FormField>
+              </div>
+            </section>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField label={'হোমপেজ ও ভর্তি ব্যানার শিরোনাম'}>
-                <Input placeholder="হোমপেজ ও ভর্তি ব্যানার শিরোনাম লিখুন" value={admForm.bannerTitle} onChange={(e) => setAdmForm({ ...admForm, bannerTitle: e.target.value })} />
-              </FormField>
-              <FormField label={'ভর্তিযোগ্য শ্রেণি (Eligible Classes)'}>
-                <Input
-                  value={admForm.eligibleClasses}
-                  onChange={(e) => setAdmForm({ ...admForm, eligibleClasses: e.target.value })}
-                  placeholder={'যেমন: ৬ষ্ঠ–৯ম শ্রেণি (বিজ্ঞান, মানবিক ও ব্যবসায় শিক্ষা)'}
-                />
-              </FormField>
-              <FormField label={'মুদ্রণযোগ্য ফরমের শিরোনাম (/admission/download-form)'}>
-                <Input placeholder="তথ্য লিখুন" value={admForm.title} onChange={(e) => setAdmForm({ ...admForm, title: e.target.value })} />
-              </FormField>
-              <FormField label={'ভর্তি হেল্পলাইন নম্বর'}>
-                <Input placeholder="মোবাইল নম্বর লিখুন (যেমন: 017XXXXXXXX)" value={admForm.helplinePhone} onChange={(e) => setAdmForm({ ...admForm, helplinePhone: e.target.value })} />
-              </FormField>
-              <div className="md:col-span-2">
-                <FormField label={'ব্যানার উপ-শিরোনাম / বিবরণ'}>
-                  <Textarea placeholder="ব্যানার উপ-শিরোনাম / বিবরণ লিখুন..." rows={2} value={admForm.bannerSubtitle} onChange={(e) => setAdmForm({ ...admForm, bannerSubtitle: e.target.value })} />
+            <section className="space-y-3 border-t border-border pt-4">
+              <h4 className="text-sm font-semibold text-foreground">{'ব্যানার ও আবেদন তথ্য'}</h4>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <FormField label={'হোমপেজ ও ভর্তি ব্যানার শিরোনাম'}>
+                  <Input placeholder="হোমপেজ ও ভর্তি ব্যানার শিরোনাম লিখুন" value={admForm.bannerTitle} onChange={(e) => setAdmForm({ ...admForm, bannerTitle: e.target.value })} />
                 </FormField>
-              </div>
-              {schoolClasses.length > 0 && (
-                <div className="md:col-span-2 space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <label className="text-sm font-semibold text-foreground">
-                      {'অনলাইন আবেদনের জন্য উন্মুক্ত শ্রেণিসমূহ (/admission/apply)'}
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAdmForm((prev) => ({
-                          ...prev,
-                          publicOpenClassIds: schoolClasses.map((c) => c.id),
-                        }))
-                      }
-                      className="text-xs font-semibold text-primary hover:underline cursor-pointer"
-                    >
-                      {'সব শ্রেণি নির্বাচন করুন'}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2.5">
-                    {[...schoolClasses]
-                      .sort((a, b) => a.numericValue - b.numericValue)
-                      .map((cls) => {
-                        const allOpenByDefault = admForm.publicOpenClassIds.length === 0;
-                        const checked =
-                          allOpenByDefault || admForm.publicOpenClassIds.includes(cls.id);
-                        return (
-                          <label
-                            key={cls.id}
-                            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-[var(--radius)] border text-sm font-medium cursor-pointer select-none transition-colors ${
-                              checked
-                                ? 'border-primary bg-primary/10 text-foreground'
-                                : 'border-border bg-surface text-muted-foreground hover:text-foreground'
-                            }`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={(e) => {
-                                const baseIds = allOpenByDefault
-                                  ? schoolClasses.map((c) => c.id)
-                                  : admForm.publicOpenClassIds;
-                                const nextIds = e.target.checked
-                                  ? Array.from(new Set([...baseIds, cls.id]))
-                                  : baseIds.filter((id) => id !== cls.id);
-                                if (nextIds.length === 0) {
-                                  toast.info(
-                                    'অন্তত একটি শ্রেণি উন্মুক্ত রাখুন অথবা স্ট্যাটাস "ভর্তি বন্ধ" করুন।'
-                                  );
-                                  return;
-                                }
-                                setAdmForm((prev) => ({
-                                  ...prev,
-                                  publicOpenClassIds: nextIds,
-                                }));
-                              }}
-                              className="w-4 h-4 accent-primary"
-                            />
-                            <span>{cls.nameBn || cls.name}</span>
-                          </label>
-                        );
-                      })}
-                  </div>
+                <FormField label={'ভর্তিযোগ্য শ্রেণি'}>
+                  <Input
+                    value={admForm.eligibleClasses}
+                    onChange={(e) => setAdmForm({ ...admForm, eligibleClasses: e.target.value })}
+                    placeholder={'যেমন: ৬ষ্ঠ–৯ম শ্রেণি'}
+                  />
+                </FormField>
+                <FormField label={'মুদ্রণযোগ্য ফরমের শিরোনাম'}>
+                  <Input placeholder="তথ্য লিখুন" value={admForm.title} onChange={(e) => setAdmForm({ ...admForm, title: e.target.value })} />
+                </FormField>
+                <FormField label={'ভর্তি হেল্পলাইন নম্বর'}>
+                  <Input placeholder="যেমন: 017XXXXXXXX" value={admForm.helplinePhone} onChange={(e) => setAdmForm({ ...admForm, helplinePhone: e.target.value })} />
+                </FormField>
+                <div className="sm:col-span-2">
+                  <FormField label={'ব্যানার উপ-শিরোনাম / বিবরণ'}>
+                    <Textarea placeholder="ব্যানার উপ-শিরোনাম / বিবরণ লিখুন..." rows={2} value={admForm.bannerSubtitle} onChange={(e) => setAdmForm({ ...admForm, bannerSubtitle: e.target.value })} />
+                  </FormField>
                 </div>
-              )}
-              <div className="md:col-span-2">
-                <FormField label={'অফিসিয়াল ফরম পিডিএফ (R2 আপলোড বা URL)'}>
-                  <div className="space-y-2">
-                    <input
-                      type="file"
-                      accept=".pdf,application/pdf"
-                      disabled={uploadingMedia}
-                      onChange={async (e) => {
-                        const file = e.target.files?.[0];
-                        if (!file) return;
-                        try {
-                          const uploaded = await uploadCmsMedia({ file, folder: 'admission' }).unwrap();
-                          setAdmForm((prev) => ({ ...prev, formPdfUrl: uploaded.url }));
-                          toast.success('ভর্তি ফরম পিডিএফ R2-তে আপলোড হয়েছে।');
-                        } catch (error) {
-                          toast.error((error as { message?: string }).message ?? 'পিডিএফ আপলোড ব্যর্থ হয়েছে।');
-                        }
-                      }}
-                      className="block w-full text-sm text-muted-foreground file:mr-3 file:py-1.5 file:px-3 file:rounded-[var(--radius)] file:border file:border-border file:bg-surface-muted file:text-foreground cursor-pointer disabled:opacity-50"
-                    />
-                    <Input
-                      value={admForm.formPdfUrl}
-                      onChange={(e) => setAdmForm({ ...admForm, formPdfUrl: e.target.value })}
-                      placeholder="https://..., /cms/media?key=..., বা #official-admission-form"
-                    />
-                  </div>
-                </FormField>
               </div>
-            </div>
+            </section>
+
+            {schoolClasses.length > 0 && (
+              <section className="space-y-3 border-t border-border pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-sm font-semibold text-foreground">{'অনলাইন আবেদনের জন্য উন্মুক্ত শ্রেণিসমূহ'}</h4>
+                    <p className="text-xs text-muted-foreground">{'আবেদন পোর্টালে যে শ্রেণিগুলো দেখানো হবে'}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setAdmForm((prev) => ({
+                        ...prev,
+                        publicOpenClassIds: schoolClasses.map((c) => c.id),
+                      }))
+                    }
+                    className="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                  >
+                    {'সব শ্রেণি নির্বাচন করুন'}
+                  </button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[...schoolClasses]
+                    .sort((a, b) => a.numericValue - b.numericValue)
+                    .map((cls) => {
+                      const allOpenByDefault = admForm.publicOpenClassIds.length === 0;
+                      const checked =
+                        allOpenByDefault || admForm.publicOpenClassIds.includes(cls.id);
+                      return (
+                        <label
+                          key={cls.id}
+                          className={`inline-flex cursor-pointer select-none items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
+                            checked
+                              ? 'border-primary/40 bg-primary/5 text-foreground'
+                              : 'border-border bg-surface text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              const baseIds = allOpenByDefault
+                                ? schoolClasses.map((c) => c.id)
+                                : admForm.publicOpenClassIds;
+                              const nextIds = e.target.checked
+                                ? Array.from(new Set([...baseIds, cls.id]))
+                                : baseIds.filter((id) => id !== cls.id);
+                              if (nextIds.length === 0) {
+                                toast.info(
+                                  'অন্তত একটি শ্রেণি উন্মুক্ত রাখুন অথবা স্ট্যাটাস "ভর্তি বন্ধ" করুন।'
+                                );
+                                return;
+                              }
+                              setAdmForm((prev) => ({
+                                ...prev,
+                                publicOpenClassIds: nextIds,
+                              }));
+                            }}
+                            className="h-4 w-4 accent-primary"
+                          />
+                          <span>{cls.nameBn || cls.name}</span>
+                        </label>
+                      );
+                    })}
+                </div>
+              </section>
+            )}
+
+            <section className="space-y-3 border-t border-border pt-4">
+              <h4 className="text-sm font-semibold text-foreground">{'অফিসিয়াল ফরম পিডিএফ'}</h4>
+              <FormField label={'ফরমের PDF আপলোড বা URL'}>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    disabled={uploadingMedia}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const uploaded = await uploadCmsMedia({ file, folder: 'admission' }).unwrap();
+                        setAdmForm((prev) => ({ ...prev, formPdfUrl: uploaded.url }));
+                        toast.success('ভর্তি ফরম পিডিএফ R2-তে আপলোড হয়েছে।');
+                      } catch (error) {
+                        toast.error((error as { message?: string }).message ?? 'পিডিএফ আপলোড ব্যর্থ হয়েছে।');
+                      }
+                    }}
+                    className="block w-full rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-muted-foreground file:mr-3 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:py-1.5 file:font-medium file:text-foreground cursor-pointer disabled:opacity-50"
+                  />
+                  <Input
+                    value={admForm.formPdfUrl}
+                    onChange={(e) => setAdmForm({ ...admForm, formPdfUrl: e.target.value })}
+                    placeholder="PDF URL অথবা #official-admission-form"
+                  />
+                </div>
+              </FormField>
+            </section>
           </Card>
 
           {/* Required Documents & Guidelines CMS */}
-          <Card className="p-6 space-y-5">
-            <div className="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-border">
+          <Card className="space-y-4 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
               <div>
                 <h3 className="text-base font-bold text-foreground">
                   {'প্রয়োজনীয় কাগজপত্রের তালিকা ও ফরম কাঠামো'}
                 </h3>
-                <p className="text-sm text-muted-foreground mt-0.5">
+                <p className="mt-0.5 text-xs text-muted-foreground sm:text-sm">
                   {'ভর্তির প্রয়োজনীয় কাগজপত্রের তালিকা এখান থেকে যুক্ত, পরিবর্তন বা অপসারণ করুন।'}
                 </p>
               </div>
@@ -811,12 +829,11 @@ export function AdminWebsiteMediaPage({
               </Link>
             </div>
 
-            {/* Required Documents List */}
-            <div className="space-y-3">
+            <div className="space-y-2">
               <p className="text-sm font-semibold text-foreground">
                 {'ভর্তির প্রয়োজনীয় কাগজপত্রের তালিকা (/admission/requirements)'}
               </p>
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 gap-2 lg:grid-cols-2">
                 {admForm.requiredDocuments.map((doc, idx) => (
                   <div key={idx} className="flex items-center gap-2">
                     <Input placeholder="তথ্য লিখুন"
@@ -866,7 +883,7 @@ export function AdminWebsiteMediaPage({
             </div>
 
             {/* Read-only notice for Fixed 13-Point Form & Institutional Codes */}
-            <div className="rounded-[var(--radius)] border border-amber-500/30 bg-amber-500/10 p-4 space-y-2 text-sm">
+            <div className="space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs sm:text-sm">
               <div className="flex items-center gap-2 font-bold text-foreground">
                 <Lock className="w-4 h-4 text-amber-600 shrink-0" />
                 <span>{'স্থায়ী ১৩-দফা ভর্তি ফরম কাঠামো ও অঙ্গীকারনামা (Fixed)'}</span>
@@ -876,7 +893,7 @@ export function AdminWebsiteMediaPage({
               </p>
             </div>
 
-            <div className="pt-2 flex justify-end">
+            <div className="flex justify-end border-t border-border pt-3">
               <Button type="submit" variant="primary" disabled={savingAdmission || uploadingMedia}>
                 <Save className="w-4 h-4" />
                 {savingAdmission ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
@@ -908,7 +925,7 @@ export function AdminWebsiteMediaPage({
         destructive
       />
 
-      {/* ==================== TAB 3: ACHIEVEMENTS ==================== */}
+      {/* ==================== TAB: ACHIEVEMENTS ==================== */}
       {tab === 'achievements' && (
         <div className="space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">

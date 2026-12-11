@@ -150,7 +150,7 @@ function getAcademicYearLabel(academicsDb: unknown): string {
 }
 
 /**
- * Clean public student overview page (`/about/students`) focused strictly on
+ * Clean public student overview page (`/academics/students`) focused strictly on
  * class, section, and stream-wise student counts.
  */
 export function PublicStudentsPage() {
@@ -238,8 +238,8 @@ export function PublicStudentsPage() {
           {'হোম'}
         </Link>
         <span aria-hidden="true" className="text-muted-foreground">/</span>
-        <Link href="/about" className="text-muted-foreground font-normal hover:text-primary transition-colors">
-          {'পরিচিতি'}
+        <Link href="/academics" className="text-muted-foreground font-normal hover:text-primary transition-colors">
+          {'একাডেমিক'}
         </Link>
         <span aria-hidden="true" className="text-muted-foreground">/</span>
         <span className="text-foreground font-bold">{'শিক্ষার্থী তথ্য'}</span>

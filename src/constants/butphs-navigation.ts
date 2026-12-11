@@ -3,6 +3,7 @@ export type NavIconKey =
   | 'chairman'
   | 'headteacher'
   | 'committee'
+  | 'facilities'
   | 'teachers'
   | 'staff'
   | 'students'
@@ -120,10 +121,10 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'history',
       },
       {
-        label: 'Student Overview',
-        labelBn: 'শিক্ষার্থী তথ্য',
-        href: '/about/students',
-        description: 'শ্রেণি ও বিভাগভিত্তিক শিক্ষার্থী তালিকা',
+        label: 'Our Stars (Alumni)',
+        labelBn: 'কৃতি প্রাক্তন শিক্ষার্থী',
+        href: '/about/stars',
+        description: 'দেশ-বিদেশে প্রতিষ্ঠিত আমাদের গর্বিত নক্ষত্রবৃন্দ',
         icon: 'students',
       },
       {
@@ -134,11 +135,11 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         icon: 'mission',
       },
       {
-        label: 'Our Stars (Alumni)',
-        labelBn: 'কৃতি প্রাক্তন শিক্ষার্থী',
-        href: '/about/stars',
-        description: 'দেশ-বিদেশে প্রতিষ্ঠিত আমাদের গর্বিত নক্ষত্রবৃন্দ',
-        icon: 'students',
+        label: 'Campus Facilities',
+        labelBn: 'সুযোগ সুবিধা',
+        href: '/about/facilities',
+        description: 'বিজ্ঞানাগার, আইসিটি ল্যাব, গ্রন্থাগার ও ক্যাম্পাস সুবিধা',
+        icon: 'facilities',
       },
     ],
   },
@@ -161,6 +162,13 @@ export const PUBLIC_NAV_GROUPS: NavGroup[] = [
         href: '/academics/results',
         description: 'শিক্ষার্থী আইডি দিয়ে মার্কশিট অনুসন্ধান',
         icon: 'results',
+      },
+      {
+        label: 'Student Overview',
+        labelBn: 'শিক্ষার্থী তথ্য',
+        href: '/academics/students',
+        description: 'শ্রেণি ও বিভাগভিত্তিক শিক্ষার্থী তালিকা',
+        icon: 'students',
       },
       {
         label: 'Class Routine',
