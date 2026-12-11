@@ -55,6 +55,7 @@ const NAV_ICON_MAP: Record<NavIconKey, LucideIcon> = {
   teachers: GraduationCap,
   staff: Briefcase,
   students: Users,
+  facilities: Building2,
   mission: Target,
   routine: Calendar,
   syllabus: BookOpen,
