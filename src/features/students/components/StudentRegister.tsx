@@ -23,6 +23,7 @@ export function StudentRegister({
   yearId?: string;
 }) {
   const [admitted, setAdmitted] = useState<AdminAdmissionResult | null>(null);
+  const [formKey, setFormKey] = useState(0);
 
   const { data: academicYears = [], isLoading: loadingYears } =
     useGetAcademicYearsQuery();
@@ -75,22 +76,23 @@ export function StudentRegister({
     return <LoadingSkeleton />;
   }
 
-  if (admitted) {
-    return (
+  return (
+    <>
+      <UnifiedAdmissionForm
+        key={formKey}
+        mode="admin"
+        db={liveCatalog}
+        yearId={resolvedYearId}
+        onAdminSuccess={(result) => {
+          setAdmitted(result);
+          setFormKey((prev) => prev + 1);
+        }}
+      />
       <AdmissionConfirmationView
         db={liveCatalog}
         result={admitted}
-        onAdmitAnother={() => setAdmitted(null)}
+        onClose={() => setAdmitted(null)}
       />
-    );
-  }
-
-  return (
-    <UnifiedAdmissionForm
-      mode="admin"
-      db={liveCatalog}
-      yearId={resolvedYearId}
-      onAdminSuccess={(result) => setAdmitted(result)}
-    />
+    </>
   );
 }

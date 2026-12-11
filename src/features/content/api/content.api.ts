@@ -37,6 +37,7 @@ export interface PublicStaffSummary {
   staffType: string;
   departmentId?: string | null;
   displayOrder?: number | null;
+  designationRank?: number | null;
   department?: { id: string; name: string } | null;
   bio?: string | null;
   gender?: string | null;
@@ -50,6 +51,15 @@ export interface PublicStaffSummary {
       schoolClass?: { id: string; name: string; nameBn?: string | null } | null;
       subject?: { id: string; name: string; nameBn?: string | null } | null;
     } | null;
+  }>;
+}
+
+export interface PublicStaffDetail extends PublicStaffSummary {
+  isMpo?: boolean;
+  mpoIndexNo?: string;
+  sectionClassTeachers?: Array<{
+    id: string;
+    section: { name: string; schoolClass: { name: string; nameBn?: string | null } };
   }>;
 }
 
@@ -361,7 +371,6 @@ const ADMISSION_CAMPAIGN_ALLOWED_FIELDS = [
 ] as const;
 
 const PROFILE_ALLOWED_FIELDS = [
-  'publishStudentCount',
   'campusLandDecimals',
   'campusBuildingCount',
   'campusClassroomCount',
@@ -450,9 +459,9 @@ export const contentApi = baseApi.injectEndpoints({
       providesTags: ['Institution'],
     }),
 
-    getPublicTeacherDetail: builder.query<PublicStaffSummary, string>({
+    getPublicTeacherDetail: builder.query<PublicStaffDetail, string>({
       query: (id) => ({ url: `/public/website/teachers/${id}`, method: 'GET' }),
-      transformResponse: (res: unknown) => unwrapResponse<PublicStaffSummary>(res),
+      transformResponse: (res: unknown) => unwrapResponse<PublicStaffDetail>(res),
       providesTags: ['Staff', 'Institution'],
     }),
 

@@ -1,112 +1,91 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
-import { ExternalLink, Printer, UserPlus, CheckCircle2 } from 'lucide-react';
-import { triggerPrint } from '@/src/lib/utils/cn';
-import { Button, Card } from '@/src/components/ui/primitives';
-import { PrintableAdmissionConfirmationSlip } from '@/src/components/print/PrintDocuments';
+import { CheckCircle2 } from 'lucide-react';
+import { Button, Modal } from '@/src/components/ui/primitives';
 import {
   type AdmissionCatalogData,
-  getOptionalSubjectsForClassGroup,
-  resolvePrimaryGuardianPhone,
   type AdminAdmissionResult,
 } from '@/src/features/admission';
-import type { SchoolProfile } from '@/src/types/entities';
+import { formatNumber } from '@/src/lib/formatters';
 
 export function AdmissionConfirmationView({
   db,
   result,
-  onAdmitAnother,
+  onClose,
 }: {
   db: AdmissionCatalogData;
-  result: AdminAdmissionResult;
-  onAdmitAnother: () => void;
+  result: AdminAdmissionResult | null;
+  onClose: () => void;
 }) {
+  if (!result) return null;
+
   const { student, enrollment, formValues } = result;
   const enrolledAny = enrollment as unknown as {
     schoolClass?: { name: string; nameBn?: string };
     section?: { name: string };
-    group?: { name: string; nameBn?: string } | null;
-    academicYear?: { name: string };
-    optionalClassSubject?: {
-      subject?: { name: string; nameBn?: string; officialCode?: string | null };
-    } | null;
   };
-  const cls = db.classes.find((c) => c.id === enrollment.classId) ?? enrolledAny.schoolClass;
-  const sec = db.sections.find((s) => s.id === enrollment.sectionId) ?? enrolledAny.section;
-  const grp = db.academicGroups.find((g) => g.id === enrollment.groupId) ?? enrolledAny.group;
-  const yr = db.academicYears.find((y) => y.id === enrollment.academicYearId) ?? enrolledAny.academicYear;
-  const optionals = enrollment.optionalClassSubjectId
-    ? getOptionalSubjectsForClassGroup(db, enrollment.classId, enrollment.groupId, enrollment.academicYearId)
-    : [];
-  const chosenOpt = optionals.find((o) => o.classSubjectId === enrollment.optionalClassSubjectId);
-  const optionalSubjectName = chosenOpt
-    ? chosenOpt.nameBn
-    : enrolledAny.optionalClassSubject?.subject
-    ? enrolledAny.optionalClassSubject.subject.nameBn || enrolledAny.optionalClassSubject.subject.name
-    : null;
-  const school: SchoolProfile =
-    db.schoolProfile ??
-    ({
-      id: 'default',
-      name: 'Bijhari Upashi Tara Prasanna High School',
-      nameBn: 'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়',
-      nameEn: 'Bijhari Upashi Tara Prasanna High School',
-      eiin: '113585',
-      address: 'নড়িয়া, শরীয়তপুর',
-      createdAt: '',
-      updatedAt: '',
-    } as SchoolProfile);
+  const cls =
+    db.classes.find((c) => c.id === enrollment.classId) ??
+    enrolledAny.schoolClass;
+  const sec =
+    db.sections.find((s) => s.id === enrollment.sectionId) ??
+    enrolledAny.section;
+
+  const studentName =
+    student.nameBn || student.nameEn || formValues.studentNameBn || 'শিক্ষার্থী';
+  const classLabel = cls ? cls.nameBn || cls.name : '';
+  const sectionLabel = sec?.name ? ` (${sec.name})` : '';
 
   return (
-    <div className="space-y-5">
-      <Card className="p-5 border-success/40 bg-success/5 no-print">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <p className="text-base font-bold text-success flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5" />
-              {'শিক্ষার্থী সফলভাবে ভর্তি সম্পন্ন হয়েছে!'}
-            </p>
-            <p className="text-sm text-muted-foreground tabular-nums">
-              {'শিক্ষার্থী আইডি:'}{' '}
-              <strong className="font-mono text-foreground">{student.studentId}</strong> ·{' '}
-              {'রোল:'}{' '}
-              <strong className="font-mono text-foreground">{enrollment.roll}</strong>
-            </p>
+    <Modal
+      open={Boolean(result)}
+      onClose={onClose}
+      title="শিক্ষার্থী ভর্তি সম্পন্ন হয়েছে"
+      size="sm"
+    >
+      <div className="space-y-5">
+        <div className="flex flex-col items-center text-center gap-3 pt-1">
+          <div className="w-12 h-12 rounded-full bg-success/10 text-success flex items-center justify-center">
+            <CheckCircle2 className="w-7 h-7" />
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="primary" size="sm" onClick={triggerPrint}>
-              <Printer className="w-4 h-4" />
-              {'ভর্তি ও আইডি স্লিপ প্রিন্ট'}
-            </Button>
-            <Link href={`/admin/students/${student.id}`}>
-              <Button variant="outline" size="sm">
-                <ExternalLink className="w-4 h-4" />
-                {'প্রোফাইল দেখুন'}
-              </Button>
-            </Link>
-            <Button variant="ghost" size="sm" onClick={onAdmitAnother}>
-              <UserPlus className="w-4 h-4" />
-              {'আরও একজন ভর্তি করুন'}
-            </Button>
+          <div className="space-y-1">
+            <p className="text-base font-bold text-foreground">{studentName}</p>
+            <p className="text-sm text-muted-foreground">
+              নতুন শিক্ষার্থী হিসেবে সফলভাবে নিবন্ধিত হয়েছেন।
+            </p>
           </div>
         </div>
-      </Card>
 
-      <PrintableAdmissionConfirmationSlip
-        school={school}
-        student={student}
-        enrollment={enrollment}
-        classNameLabel={cls ? (cls.nameBn || cls.name) : ''}
-        sectionName={sec?.name ?? ''}
-        groupName={grp ? (grp.nameBn || grp.name) : null}
-        academicYearName={yr?.name ?? ''}
-        fatherName={formValues.fatherNameBn}
-        motherName={formValues.motherNameBn}
-        guardianPhone={resolvePrimaryGuardianPhone(formValues)}
-        optionalSubjectName={optionalSubjectName}
-      />
-    </div>
+        <div className="rounded-xl border border-border bg-surface-muted/40 p-3.5 space-y-2 text-sm tabular-nums">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">শিক্ষার্থী আইডি</span>
+            <span className="font-mono font-semibold text-foreground">
+              {student.studentId}
+            </span>
+          </div>
+          {classLabel && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">শ্রেণি ও শাখা</span>
+              <span className="font-semibold text-foreground">
+                {`${classLabel}${sectionLabel}`}
+              </span>
+            </div>
+          )}
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-muted-foreground">রোল নম্বর</span>
+            <span className="font-mono font-semibold text-foreground">
+              {formatNumber(enrollment.roll, 'bn')}
+            </span>
+          </div>
+        </div>
+
+        <div className="flex justify-end">
+          <Button type="button" variant="primary" size="sm" onClick={onClose}>
+            {'ঠিক আছে'}
+          </Button>
+        </div>
+      </div>
+    </Modal>
   );
 }

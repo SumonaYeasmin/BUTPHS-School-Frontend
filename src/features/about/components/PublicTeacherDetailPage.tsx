@@ -1,23 +1,12 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
-import { useParams, useSearchParams } from '@/src/lib/navigation';
+import { useParams } from '@/src/lib/navigation';
 import {
   ArrowLeft,
   ArrowRight,
-  Building2,
-  Calendar,
-  ChevronLeft,
-  ChevronRight,
   GraduationCap,
-  Mail,
-  MapPin,
-  Maximize2,
-  Phone,
-  Printer,
-  Search,
-  X,
 } from 'lucide-react';
 import {
   useGetPublicTeacherDetailQuery,
@@ -27,21 +16,13 @@ import {
 import {
   EmptyState,
   ErrorState,
-  getCampusPhoto,
-  getCommitteePortrait,
-  getLeadershipPortrait,
-  getStaffPortrait,
-  InstitutionalArtwork,
   LoadingSkeleton,
-  PageHeader,
-  SchoolEmblem,
 } from '@/src/components/shared/Feedback';
-import { Button, Card, Input, Select } from '@/src/components/ui/primitives';
-import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { formatDateLong, formatNumber } from '@/src/lib/formatters';
-import { InstitutionContentType, StaffStatus, StaffType } from '@/src/types/enums';
-import { triggerPrint } from '@/src/lib/utils/cn';
+import { Button } from '@/src/components/ui/primitives';
+import { formatDateLong } from '@/src/lib/formatters';
+import { StaffType } from '@/src/types/enums';
 import { StaffPortrait } from './PublicTeachersListPage';
+import { compareStaffByRank } from '@/src/lib/staff-order';
 
 export function PublicTeacherDetailPage({
   mode = 'teachers',
@@ -101,6 +82,8 @@ export function PublicTeacherDetailPage({
   const dept = teacher.department;
   const assignments = teacher.teacherAssignments ?? [];
   const schoolName = layout?.schoolProfile?.name ?? '';
+  const email = teacher.email?.trim();
+  const classDuties = teacher.sectionClassTeachers ?? [];
   const otherTeachers = (teacherList?.teachers ?? [])
     .filter((s) => {
       if (s.id === teacher.id) return false;
@@ -108,7 +91,7 @@ export function PublicTeacherDetailPage({
         ? s.staffType === StaffType.OFFICER || s.staffType === StaffType.EMPLOYEE
         : s.staffType === StaffType.TEACHER;
     })
-    .sort((a, b) => (a.displayOrder ?? 0) - (b.displayOrder ?? 0))
+    .sort(compareStaffByRank)
     .slice(0, 4);
 
   return (
@@ -143,11 +126,9 @@ export function PublicTeacherDetailPage({
             <StaffPortrait photo={teacher.photo} name={teacher.name} />
           </div>
 
-          <div className="md:col-span-8 p-6 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="md:col-span-8 p-6 sm:p-8 flex flex-col gap-6">
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                {dept && <span className="font-semibold text-primary">{dept.name}</span>}
-                {dept && <span aria-hidden="true">·</span>}
                 <span>{schoolName}</span>
               </div>
 
@@ -160,70 +141,78 @@ export function PublicTeacherDetailPage({
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-border text-sm">
+              <dl className="grid grid-cols-1 gap-4 border-t border-border pt-4 text-sm sm:grid-cols-2">
+                {dept && (
+                  <div>
+                    <dt className="text-muted-foreground">বিভাগ</dt>
+                    <dd className="mt-0.5 font-semibold text-foreground">{dept.name}</dd>
+                  </div>
+                )}
                 {teacher.qualification && (
                   <div>
-                    <p className="text-sm text-muted-foreground">{'শিক্ষাগত যোগ্যতা'}</p>
-                    <p className="font-semibold text-foreground mt-0.5">{teacher.qualification}</p>
+                    <dt className="text-muted-foreground">শিক্ষাগত যোগ্যতা</dt>
+                    <dd className="mt-0.5 font-semibold text-foreground">{teacher.qualification}</dd>
                   </div>
                 )}
                 {teacher.joiningDate && (
-                  <div className="tabular-nums">
-                    <p className="text-sm text-muted-foreground">{'যোগদানের তারিখ'}</p>
-                    <p className="font-semibold text-foreground mt-0.5">
+                  <div>
+                    <dt className="text-muted-foreground">যোগদানের তারিখ</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-foreground">
                       {formatDateLong(teacher.joiningDate, 'bn')}
-                    </p>
+                    </dd>
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* Public-safe contact details */}
-            <div className="pt-4 border-t border-border flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-              {teacher.email && (
-                <a
-                  href={`mailto:${teacher.email}`}
-                  className="inline-flex items-center gap-2 hover:text-primary transition-colors"
-                >
-                  <Mail className="w-4 h-4 text-primary" />
-                  <span>{teacher.email}</span>
-                </a>
-              )}
-              {teacher.phone && (
-                <a
-                  href={`tel:${teacher.phone}`}
-                  className="inline-flex items-center gap-2 hover:text-primary transition-colors tabular-nums"
-                >
-                  <Phone className="w-4 h-4 text-primary" />
-                  <span>{teacher.phone}</span>
-                </a>
-              )}
+                {!isStaffMode && (
+                  <div className="min-w-0">
+                    <dt className="text-muted-foreground">ইমেইল</dt>
+                    <dd className="mt-0.5 break-all font-semibold text-foreground">
+                      {email ? (
+                        <a href={`mailto:${email}`} className="hover:text-primary hover:underline">{email}</a>
+                      ) : '-'}
+                    </dd>
+                  </div>
+                )}
+                {!isStaffMode && typeof teacher.isMpo === 'boolean' && (
+                  <div>
+                    <dt className="text-muted-foreground">এমপিও অবস্থা</dt>
+                    <dd className="mt-0.5 font-semibold text-foreground">{teacher.isMpo ? 'এমপিওভুক্ত' : 'নন-এমপিও'}</dd>
+                  </div>
+                )}
+                {!isStaffMode && teacher.isMpo && teacher.mpoIndexNo && (
+                  <div>
+                    <dt className="text-muted-foreground">এমপিও ইনডেক্স নম্বর</dt>
+                    <dd className="mt-0.5 font-semibold tabular-nums text-foreground">{teacher.mpoIndexNo}</dd>
+                  </div>
+                )}
+                {classDuties.length > 0 && (
+                  <div>
+                    <dt className="text-muted-foreground">শ্রেণি শিক্ষকের দায়িত্ব</dt>
+                    {classDuties.map(({ id, section }) => (
+                      <dd key={id} className="mt-0.5 font-semibold text-foreground">
+                        {section.schoolClass.nameBn || section.schoolClass.name} · শাখা {section.name}
+                      </dd>
+                    ))}
+                  </div>
+                )}
+                {assignments.length > 0 && (
+                  <div>
+                    <dt className="text-muted-foreground">চলতি শিক্ষাবর্ষের পাঠদান</dt>
+                    {assignments.map(({ id, classSubject, section }) => (
+                      <dd key={id} className="mt-0.5 font-semibold text-foreground">
+                        {[
+                          classSubject?.subject?.nameBn || classSubject?.subject?.name,
+                          classSubject?.schoolClass?.nameBn || classSubject?.schoolClass?.name,
+                          section?.name && `শাখা ${section.name}`,
+                        ].filter(Boolean).join(' · ')}
+                      </dd>
+                    ))}
+                  </div>
+                )}
+              </dl>
             </div>
           </div>
         </div>
       </section>
-
-      {/* Assigned Classes & Subjects */}
-      {assignments.length > 0 && (
-        <Card className="p-6 space-y-4">
-          <h2 className="text-lg font-bold text-foreground">
-            {'বর্তমান পাঠদানকৃত শ্রেণি ও বিষয়'}
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {assignments.map((a) => (
-              <div key={a.id} className="p-3.5 border border-border rounded-xl bg-surface-muted/40 text-sm">
-                <p className="font-semibold text-foreground text-base">
-                  {a.classSubject?.subject?.nameBn ?? a.classSubject?.subject?.name}
-                </p>
-                <p className="text-muted-foreground mt-0.5">
-                  {a.classSubject?.schoolClass?.nameBn ?? a.classSubject?.schoolClass?.name}
-                  {a.section?.name ? ` — শাখা ${a.section.name}` : ''}
-                </p>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
 
       {/* Other Faculty Members Strip */}
       {listError ? (

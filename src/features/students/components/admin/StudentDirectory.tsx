@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { toast } from 'sonner';
 import {
+  AlertTriangle,
   ArrowUpRight,
   Check,
   Copy,
@@ -12,22 +13,28 @@ import {
   Phone,
   RotateCcw,
   Search,
+  Trash2,
   X,
 } from 'lucide-react';
 import { formatNumber } from '@/src/lib/formatters';
+import { resolveMediaUrl } from '@/src/lib/media-url';
 import { cn } from '@/src/lib/utils/cn';
 import { LoadingSkeleton } from '@/src/components/shared/Feedback';
 import { DataTable } from '@/src/components/shared/DataTable';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
-import { Button, Card, Input, Select } from '@/src/components/ui/primitives';
+import { Button, Card, Input, Modal, Select } from '@/src/components/ui/primitives';
 import { AttendanceStatus, Gender, StudentStatus } from '@/src/types/enums';
 import type { MockDatabase } from '@/src/mocks/seed';
-import { useGetStudentsQuery } from '@/src/features/students/api/students.api';
+import {
+  useDeleteStudentMutation,
+  useGetStudentsQuery,
+} from '@/src/features/students/api/students.api';
 import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetSectionsQuery } from '@/src/services/academic/section.api';
 import { useGetAcademicGroupsQuery } from '@/src/services/academic/group.api';
 import { studentInitials } from './studentShared';
+import { StudentEditModal } from './StudentEditModal';
 
 export function StudentDirectory({
   db,
@@ -43,8 +50,34 @@ export function StudentDirectory({
   const [status, setStatus] = useState('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [deletingStudent, setDeletingStudent] = useState<{
+    id: string;
+    name: string;
+    studentId: string;
+  } | null>(null);
+  const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
+  const [deleteStudent, { isLoading: deleting }] = useDeleteStudentMutation();
 
-  const { data: studentsRes, isLoading: loadingStudents } = useGetStudentsQuery(
+  const confirmDelete = async () => {
+    if (!deletingStudent) return;
+    try {
+      await deleteStudent(deletingStudent.id).unwrap();
+      await refetchStudents();
+      toast.success(
+        `শিক্ষার্থী "${deletingStudent.name}" (${deletingStudent.studentId}) মুছে ফেলা হয়েছে।`
+      );
+      setDeletingStudent(null);
+    } catch (err: unknown) {
+      const e = err as { data?: { message?: string }; message?: string };
+      toast.error(e?.data?.message || e?.message || 'মুছে ফেলা যায়নি।');
+    }
+  };
+
+  const {
+    data: studentsRes,
+    isLoading: loadingStudents,
+    refetch: refetchStudents,
+  } = useGetStudentsQuery(
     { academicYearId: yearId, limit: 100 },
     { skip: !yearId }
   );
@@ -103,6 +136,9 @@ export function StudentDirectory({
             nameEn: string;
             gender: Gender;
             status: StudentStatus;
+            photo?: string | null;
+            boardRegistrationNo?: string | null;
+            boardRoll?: string | null;
             enrollments?: Array<{
               id: string;
               classId: string;
@@ -164,6 +200,9 @@ export function StudentDirectory({
             guardianPhone,
             attendanceRate: null as number | null,
             attendanceDays: 0,
+            photo: student.photo ?? null,
+            boardRegistrationNo: student.boardRegistrationNo ?? null,
+            boardRoll: student.boardRoll ?? null,
             status: student.status,
           };
         })
@@ -216,6 +255,11 @@ export function StudentDirectory({
           guardianPhone,
           attendanceRate,
           attendanceDays: att?.total ?? 0,
+          photo: (student as { photo?: string | null }).photo ?? null,
+          boardRegistrationNo:
+            (student as { boardRegistrationNo?: string | null }).boardRegistrationNo ?? null,
+          boardRoll:
+            (student as { boardRoll?: string | null }).boardRoll ?? null,
           status: student.status,
         };
       })
@@ -638,13 +682,21 @@ export function StudentDirectory({
               <div className="flex items-center gap-3 min-w-[200px]">
                 <div
                   className={cn(
-                    'w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm shrink-0 border border-border',
+                    'w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm shrink-0 border border-border overflow-hidden',
                     row.original.gender === Gender.FEMALE
                       ? 'bg-secondary/10 text-secondary'
                       : 'bg-primary/10 text-primary'
                   )}
                 >
-                  {studentInitials(row.original.nameEn)}
+                  {row.original.photo ? (
+                    <img
+                      src={resolveMediaUrl(row.original.photo)}
+                      alt={row.original.nameBn}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    studentInitials(row.original.nameEn)
+                  )}
                 </div>
                 <div className="min-w-0">
                   <Link
@@ -674,6 +726,35 @@ export function StudentDirectory({
                 )}
               </div>
             ),
+          },
+          {
+            accessorKey: 'boardRegistrationNo',
+            header: 'রেজিস্ট্রেশন ও বোর্ড রোল',
+            cell: ({ row }) => {
+              const regNo = row.original.boardRegistrationNo;
+              const boardRoll = row.original.boardRoll;
+              if (!regNo && !boardRoll) {
+                return <span className="text-sm text-muted-foreground">—</span>;
+              }
+              return (
+                <div className="whitespace-nowrap space-y-0.5 tabular-nums">
+                  <div className="text-base font-mono font-medium text-foreground leading-snug">
+                    {regNo ? (
+                      regNo
+                    ) : (
+                      <span className="text-muted-foreground font-sans">—</span>
+                    )}
+                  </div>
+                  <div className="text-sm font-mono font-medium text-foreground">
+                    {boardRoll ? (
+                      boardRoll
+                    ) : (
+                      <span className="text-muted-foreground font-sans">—</span>
+                    )}
+                  </div>
+                </div>
+              );
+            },
           },
           {
             accessorKey: 'attendanceRate',
@@ -759,14 +840,30 @@ export function StudentDirectory({
                   <Eye className="w-3.5 h-3.5" />
                   <span>{'প্রোফাইল'}</span>
                 </Link>
-                <Link
-                  href={`/admin/students/${row.original.id}/edit`}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors"
+                <button
+                  type="button"
+                  onClick={() => setEditingStudentId(row.original.id)}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:text-foreground hover:bg-surface-muted transition-colors cursor-pointer"
                   aria-label={'সম্পাদনা'}
                   title={'সম্পাদনা'}
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                </Link>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeletingStudent({
+                      id: row.original.id,
+                      name: row.original.nameBn,
+                      studentId: row.original.studentId,
+                    })
+                  }
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+                  aria-label={'মুছে ফেলুন'}
+                  title={'মুছে ফেলুন'}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             ),
           },
@@ -785,6 +882,13 @@ export function StudentDirectory({
                   {row.studentId} · {row.classLabel} ({row.sectionLabel}) · {'রোল'}{' '}
                   {formatNumber(row.roll, 'bn')}
                 </p>
+                {(row.boardRegistrationNo || row.boardRoll) && (
+                  <p className="text-xs text-muted-foreground font-mono tabular-nums mt-0.5">
+                    {row.boardRegistrationNo ? `রেজি: ${row.boardRegistrationNo}` : 'রেজি: —'}
+                    {' · '}
+                    {row.boardRoll ? `বোর্ড রোল: ${row.boardRoll}` : 'বোর্ড রোল: —'}
+                  </p>
+                )}
               </div>
               <StatusBadge enumName="StudentStatus" value={row.status} />
             </div>
@@ -808,17 +912,83 @@ export function StudentDirectory({
                   <Eye className="w-3.5 h-3.5" />
                   <span>{'প্রোফাইল'}</span>
                 </Link>
-                <Link
-                  href={`/admin/students/${row.id}/edit`}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted"
+                <button
+                  type="button"
+                  onClick={() => setEditingStudentId(row.id)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-muted cursor-pointer"
                   aria-label={'সম্পাদনা'}
                 >
                   <Pencil className="w-3.5 h-3.5" />
-                </Link>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDeletingStudent({
+                      id: row.id,
+                      name: row.nameBn,
+                      studentId: row.studentId,
+                    })
+                  }
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-md text-destructive hover:bg-destructive/10 cursor-pointer"
+                  aria-label={'মুছে ফেলুন'}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </div>
         )}
+      />
+
+      <Modal
+        open={Boolean(deletingStudent)}
+        onClose={() => !deleting && setDeletingStudent(null)}
+        title={'শিক্ষার্থী মুছে ফেলুন'}
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <div className="flex items-start gap-3 p-3.5 rounded-2xl border border-destructive/25 bg-destructive/5">
+            <AlertTriangle className="w-5 h-5 text-destructive shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <p className="text-base font-semibold text-foreground">
+                {`আপনি কি নিশ্চিতভাবে "${deletingStudent?.name ?? ''}" (${deletingStudent?.studentId ?? ''})-কে মুছে ফেলতে চান?`}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {'শিক্ষার্থীর প্রোফাইল ও ভর্তি তথ্য স্থায়ীভাবে মুছে যাবে। এই আইডি আর কাউকে দেওয়া হবে না। উপস্থিতি, নম্বর, ফলাফল, ফি পরিশোধ বা সনদ থাকলে মোছা যাবে না — তখন স্ট্যাটাস পরিবর্তন করুন।'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleting}
+              onClick={() => setDeletingStudent(null)}
+            >
+              {'বাতিল'}
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleting}
+              onClick={confirmDelete}
+            >
+              {deleting ? 'মুছে ফেলা হচ্ছে...' : 'মুছে ফেলুন'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <StudentEditModal
+        open={Boolean(editingStudentId)}
+        onClose={() => setEditingStudentId(null)}
+        onSaved={async () => {
+          await refetchStudents();
+        }}
+        studentId={editingStudentId}
+        yearId={yearId}
+        db={db}
       />
     </div>
   );

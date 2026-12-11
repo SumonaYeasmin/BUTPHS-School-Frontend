@@ -1,5 +1,5 @@
-import { baseApi } from '@/src/lib/api/base-api';
-import { CardStatus, StudentStatus, TestimonialType } from '@/src/types/enums';
+import { baseApi } from "@/src/lib/api/base-api";
+import { CardStatus, StudentStatus, TestimonialType } from "@/src/types/enums";
 import type {
   SchoolProfile,
   Student,
@@ -7,7 +7,33 @@ import type {
   StudentRFIDcard,
   StudentTestimonial,
   StudentTransferCertificate,
-} from '@/src/types/entities';
+} from "@/src/types/entities";
+
+export interface UpdateStudentPayload extends Partial<Student> {
+  id: string;
+  rfidCardNo?: string;
+  sectionId?: string;
+  groupId?: string | null;
+  optionalClassSubjectId?: string | null;
+  roll?: number;
+  formSerialNo?: string;
+  isRepeater?: boolean;
+  isReadmission?: boolean;
+  remarks?: string;
+  fatherNameBn?: string;
+  fatherNameEn?: string;
+  fatherOccupation?: string;
+  fatherNid?: string;
+  fatherPhone?: string;
+  motherNameBn?: string;
+  motherNameEn?: string;
+  motherOccupation?: string;
+  motherNid?: string;
+  motherPhone?: string;
+  guardianName?: string;
+  guardianPhone?: string;
+  guardianRelationship?: string;
+}
 
 export interface PaginationMeta {
   page: number;
@@ -66,12 +92,23 @@ export interface TestimonialsResponse {
 export const studentsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getStudents: builder.query<
-      { items: Student[]; meta?: { total: number; page: number; limit: number } },
-      { academicYearId?: string; classId?: string; sectionId?: string; status?: StudentStatus; search?: string; page?: number; limit?: number } | void
+      {
+        items: Student[];
+        meta?: { total: number; page: number; limit: number };
+      },
+      {
+        academicYearId?: string;
+        classId?: string;
+        sectionId?: string;
+        status?: StudentStatus;
+        search?: string;
+        page?: number;
+        limit?: number;
+      } | void
     >({
       query: (params) => ({
-        url: '/academic/students',
-        method: 'GET',
+        url: "/academic/students",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any) => {
@@ -80,33 +117,33 @@ export const studentsApi = baseApi.injectEndpoints({
         if (Array.isArray(raw)) return { items: raw };
         return { items: [] };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     getNextSuggestedRoll: builder.query<
       { nextRoll: number; usedRolls: number[] },
       { academicYearId: string; sectionId: string }
     >({
       query: ({ academicYearId, sectionId }) => ({
-        url: '/academic/students/next-roll',
-        method: 'GET',
+        url: "/academic/students/next-roll",
+        method: "GET",
         params: { academicYearId, sectionId },
       }),
       transformResponse: (response: any) => {
         const raw = response?.data ?? response;
         return {
-          nextRoll: typeof raw?.nextRoll === 'number' ? raw.nextRoll : 1,
+          nextRoll: typeof raw?.nextRoll === "number" ? raw.nextRoll : 1,
           usedRolls: Array.isArray(raw?.usedRolls) ? raw.usedRolls : [],
         };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     checkStudentDuplicate: builder.query<
       { birthCertConflict?: string; boardRegConflict?: string },
       { birthCertificateNo?: string; boardRegistrationNo?: string }
     >({
       query: (params) => ({
-        url: '/academic/students/check-duplicate',
-        method: 'GET',
+        url: "/academic/students/check-duplicate",
+        method: "GET",
         params,
       }),
       transformResponse: (response: any) => response?.data ?? response ?? {},
@@ -114,43 +151,59 @@ export const studentsApi = baseApi.injectEndpoints({
     getStudentById: builder.query<Student, string>({
       query: (id) => ({
         url: `/academic/students/${id}`,
-        method: 'GET',
+        method: "GET",
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      providesTags: (_result, _error, id) => [{ type: 'Students', id }, 'Students'],
+      providesTags: (_result, _error, id) => [
+        { type: "Students", id },
+        "Students",
+      ],
     }),
     createStudent: builder.mutation<unknown, Record<string, unknown>>({
-      query: (body) => ({ url: '/academic/students', method: 'POST', body }),
+      query: (body) => ({ url: "/academic/students", method: "POST", body }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Admissions', 'Audit'],
+      invalidatesTags: ["Students", "Admissions", "Audit"],
     }),
-    updateStudent: builder.mutation<Student, Partial<Student> & { id: string }>({
+    updateStudent: builder.mutation<Student, UpdateStudentPayload>({
       query: ({ id, ...body }) => ({
         url: `/academic/students/${id}`,
-        method: 'PATCH',
+        method: "PATCH",
         body,
       }),
       transformResponse: (response: any) => response?.data ?? response,
       invalidatesTags: (_result, _error, { id }) => [
-        { type: 'Students', id },
-        'Students',
-        'Audit',
+        { type: "Students", id },
+        "Students",
+        "Audit",
       ],
+    }),
+    /**
+     * Permanently deletes a student. The backend refuses when the student has
+     * academic, financial or certificate history. The student ID is never
+     * reissued: IDs come from a counter that only moves forward.
+     */
+    deleteStudent: builder.mutation<void, string>({
+      query: (id) => ({
+        url: `/academic/students/${id}`,
+        method: "DELETE",
+        params: { permanent: "true" },
+      }),
+      invalidatesTags: ["Students", "Admissions", "Audit"],
     }),
     getEnrollments: builder.query<
       StudentEnrollment[],
       { academicYearId?: string } | void
     >({
       query: (params) => ({
-        url: '/academic/students/enrollments',
-        method: 'GET',
+        url: "/academic/students/enrollments",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any) => {
         const raw = response?.data ?? response;
         return Array.isArray(raw) ? raw : [];
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     updateEnrollment: builder.mutation<
       StudentEnrollment,
@@ -158,11 +211,11 @@ export const studentsApi = baseApi.injectEndpoints({
     >({
       query: ({ id, ...body }) => ({
         url: `/academic/students/enrollments/${id}`,
-        method: 'PATCH',
+        method: "PATCH",
         body,
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     importStudents: builder.mutation<
       {
@@ -174,20 +227,26 @@ export const studentsApi = baseApi.injectEndpoints({
       { academicYearId: string; rows: Array<Record<string, unknown>> }
     >({
       query: (body) => ({
-        url: '/academic/students/import',
-        method: 'POST',
+        url: "/academic/students/import",
+        method: "POST",
         body,
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     getRfidCards: builder.query<
       RfidCardsResponse,
-      { page?: number; limit?: number; search?: string; classId?: string; status?: CardStatus } | void
+      {
+        page?: number;
+        limit?: number;
+        search?: string;
+        classId?: string;
+        status?: CardStatus;
+      } | void
     >({
       query: (params) => ({
-        url: '/academic/rfid-cards',
-        method: 'GET',
+        url: "/academic/rfid-cards",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any): RfidCardsResponse => {
@@ -214,15 +273,20 @@ export const studentsApi = baseApi.injectEndpoints({
           suggestedNextSeq: d.suggestedNextSeq ?? 8841,
         };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     getUnassignedRfidStudents: builder.query<
       RfidCardsResponse,
-      { page?: number; limit?: number; search?: string; classId?: string } | void
+      {
+        page?: number;
+        limit?: number;
+        search?: string;
+        classId?: string;
+      } | void
     >({
       query: (params) => ({
-        url: '/academic/rfid-cards/unassigned',
-        method: 'GET',
+        url: "/academic/rfid-cards/unassigned",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any): RfidCardsResponse => {
@@ -249,15 +313,15 @@ export const studentsApi = baseApi.injectEndpoints({
           suggestedNextSeq: d.suggestedNextSeq ?? 8841,
         };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     issueRfidCard: builder.mutation<
       StudentRFIDcard,
       { studentId: string; cardNumber: string; remarks?: string | null }
     >({
       query: (body) => ({
-        url: '/academic/rfid-cards',
-        method: 'POST',
+        url: "/academic/rfid-cards",
+        method: "POST",
         body: {
           studentId: body.studentId,
           cardNumber: body.cardNumber,
@@ -265,7 +329,7 @@ export const studentsApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     updateRfidCardStatus: builder.mutation<
       StudentRFIDcard,
@@ -273,24 +337,25 @@ export const studentsApi = baseApi.injectEndpoints({
     >({
       query: ({ id, status, remarks }) => ({
         url: `/academic/rfid-cards/${id}/status`,
-        method: 'PATCH',
+        method: "PATCH",
         body: { status, remarks: remarks ?? undefined },
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     replaceRfidCard: builder.mutation<
       { oldCard: StudentRFIDcard; newCard: StudentRFIDcard },
       {
         oldCardId: string;
-        oldCardStatus: CardStatus.LOST | CardStatus.DAMAGED | CardStatus.BLOCKED;
+        oldCardStatus:
+          CardStatus.LOST | CardStatus.DAMAGED | CardStatus.BLOCKED;
         newCardNumber: string;
         remarks?: string | null;
       }
     >({
       query: ({ oldCardId, oldCardStatus, newCardNumber, remarks }) => ({
         url: `/academic/rfid-cards/${oldCardId}/replace`,
-        method: 'POST',
+        method: "POST",
         body: {
           oldCardStatus,
           newCardNumber,
@@ -298,7 +363,7 @@ export const studentsApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     getTransferCertificates: builder.query<
       TransferCertificatesResponse,
@@ -306,13 +371,13 @@ export const studentsApi = baseApi.injectEndpoints({
         page?: number;
         limit?: number;
         search?: string;
-        duesStatus?: 'ALL' | 'CLEARED' | 'PENDING';
-        promotionStatus?: 'ALL' | 'PROMOTED' | 'MID';
+        duesStatus?: "ALL" | "CLEARED" | "PENDING";
+        promotionStatus?: "ALL" | "PROMOTED" | "MID";
       } | void
     >({
       query: (params) => ({
-        url: '/academic/transfer-certificates',
-        method: 'GET',
+        url: "/academic/transfer-certificates",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any): TransferCertificatesResponse => {
@@ -337,10 +402,10 @@ export const studentsApi = baseApi.injectEndpoints({
             activeStudentsCount: 0,
           },
           school: d.school ?? null,
-          suggestedTcNumber: d.suggestedTcNumber ?? '',
+          suggestedTcNumber: d.suggestedTcNumber ?? "",
         };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     issueTransferCertificate: builder.mutation<
       StudentTransferCertificate & { autoBlockedCards?: number },
@@ -359,8 +424,8 @@ export const studentsApi = baseApi.injectEndpoints({
       }
     >({
       query: (body) => ({
-        url: '/academic/transfer-certificates',
-        method: 'POST',
+        url: "/academic/transfer-certificates",
+        method: "POST",
         body: {
           ...body,
           conductRemarks: body.conductRemarks ?? undefined,
@@ -370,15 +435,20 @@ export const studentsApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
     getTestimonials: builder.query<
       TestimonialsResponse,
-      { page?: number; limit?: number; search?: string; type?: TestimonialType } | void
+      {
+        page?: number;
+        limit?: number;
+        search?: string;
+        type?: TestimonialType;
+      } | void
     >({
       query: (params) => ({
-        url: '/academic/testimonials',
-        method: 'GET',
+        url: "/academic/testimonials",
+        method: "GET",
         params: params || undefined,
       }),
       transformResponse: (response: any): TestimonialsResponse => {
@@ -401,10 +471,10 @@ export const studentsApi = baseApi.injectEndpoints({
             activeStudentsCount: 0,
           },
           school: d.school ?? null,
-          suggestedRefNumber: d.suggestedRefNumber ?? '',
+          suggestedRefNumber: d.suggestedRefNumber ?? "",
         };
       },
-      providesTags: ['Students'],
+      providesTags: ["Students"],
     }),
     issueTestimonial: builder.mutation<
       StudentTestimonial,
@@ -430,8 +500,8 @@ export const studentsApi = baseApi.injectEndpoints({
       }
     >({
       query: (body) => ({
-        url: '/academic/testimonials',
-        method: 'POST',
+        url: "/academic/testimonials",
+        method: "POST",
         body: {
           ...body,
           sectionName: body.sectionName ?? undefined,
@@ -449,7 +519,7 @@ export const studentsApi = baseApi.injectEndpoints({
         },
       }),
       transformResponse: (response: any) => response?.data ?? response,
-      invalidatesTags: ['Students', 'Audit'],
+      invalidatesTags: ["Students", "Audit"],
     }),
   }),
 });
@@ -462,6 +532,7 @@ export const {
   useCheckStudentDuplicateQuery,
   useCreateStudentMutation,
   useUpdateStudentMutation,
+  useDeleteStudentMutation,
   useUpdateEnrollmentMutation,
   useImportStudentsMutation,
   useGetRfidCardsQuery,
@@ -474,4 +545,3 @@ export const {
   useGetTestimonialsQuery,
   useIssueTestimonialMutation,
 } = studentsApi;
-

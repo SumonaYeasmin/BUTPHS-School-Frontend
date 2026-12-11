@@ -19,6 +19,7 @@ import {
 import { ErrorState, LoadingSkeleton } from '@/src/components/shared/Feedback';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import { formatDateShort, formatNumber } from '@/src/lib/formatters';
+import type { Staff } from '@/src/types/entities';
 import {
   BloodGroup,
   Gender,
@@ -31,9 +32,13 @@ import {
   useGetStaffProfileQuery,
   type StaffProfileData,
 } from '../api/staff.api';
+import { formatStaffAddress } from '../schemas';
 
-type StaffProfileExtended = StaffProfileData & {
+type StaffProfileDetails = Staff & Partial<Pick<
+  StaffProfileData, 'sectionClassTeachers' | 'teacherAssignments'
+>> & {
   user?: { id: string; isActive: boolean; mustSetPassword?: boolean } | null;
+  staffStructure?: { id: string; designation: string } | null;
 };
 
 function genderLabel(g?: Gender | null) {
@@ -72,20 +77,20 @@ function DetailItem({
 }) {
   const isEmpty = value === null || value === undefined || value === '';
   return (
-    <div className="rounded-lg bg-surface border border-border/75 px-3 py-2 space-y-0.5">
-      <p className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
+    <div className="min-w-0 rounded-lg bg-surface border border-border/75 px-3 py-2 space-y-0.5">
+      <dt className="flex items-center gap-1.5 text-sm font-medium text-muted-foreground">
         {Icon && (
           <Icon className="w-4 h-4 shrink-0 text-primary/80" aria-hidden="true" />
         )}
         <span>{label}</span>
-      </p>
-      <div
+      </dt>
+      <dd
         className={`text-base font-semibold leading-snug break-words ${
           isEmpty ? 'text-muted-foreground/70' : 'text-foreground'
         } ${mono ? 'font-mono tabular-nums' : ''}`}
       >
         {isEmpty ? '—' : value}
-      </div>
+      </dd>
     </div>
   );
 }
@@ -108,7 +113,18 @@ export function StaffProfile({ staffId }: { staffId: string }) {
     );
   }
 
-  const staff = member as StaffProfileExtended;
+  return <StaffProfileView staff={member} />;
+}
+
+export function StaffProfileView({
+  staff,
+  actions,
+  showTeachingDuties = true,
+}: {
+  staff: StaffProfileDetails;
+  actions?: React.ReactNode;
+  showTeachingDuties?: boolean;
+}) {
   const numLocale = 'bn';
   const photoUrl = resolveStaffPhotoUrl(staff.photo);
   const displayName = staff.nameBn || staff.name;
@@ -126,16 +142,17 @@ export function StaffProfile({ staffId }: { staffId: string }) {
   const classDuties = staff.sectionClassTeachers ?? [];
   const subjects = staff.teacherAssignments ?? [];
   const showTeachingSection =
-    staff.staffType === StaffType.TEACHER ||
-    classDuties.length > 0 ||
-    subjects.length > 0;
+    showTeachingDuties &&
+    (staff.staffType === StaffType.TEACHER ||
+      classDuties.length > 0 ||
+      subjects.length > 0);
 
   return (
     <div className="space-y-4">
       {/* Compact Hero Identity Card */}
       <section className="rounded-2xl border border-border bg-gradient-to-br from-surface-muted/60 via-surface to-surface p-4 sm:p-5 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-24 sm:w-28 aspect-[7/9] rounded-none border-2 border-white bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-border">
             {photoUrl ? (
               <img
                 src={photoUrl}
@@ -177,6 +194,11 @@ export function StaffProfile({ staffId }: { staffId: string }) {
                   {staff.employeeId}
                 </span>
               )}
+              {staff.isMpo && (
+                <span className="inline-flex items-center text-sm font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  {'এমপিওভুক্ত'}
+                </span>
+              )}
             </div>
 
             {(staff.phone || staff.email) && (
@@ -202,6 +224,7 @@ export function StaffProfile({ staffId }: { staffId: string }) {
               </div>
             )}
           </div>
+          {actions && <div className="shrink-0 sm:self-start">{actions}</div>}
         </div>
       </section>
 
@@ -215,7 +238,7 @@ export function StaffProfile({ staffId }: { staffId: string }) {
               <h3>{'প্রাতিষ্ঠানিক ও চাকরি সংক্রান্ত তথ্য'}</h3>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <DetailItem
                 icon={GraduationCap}
                 label={'শিক্ষাগত যোগ্যতা'}
@@ -225,6 +248,16 @@ export function StaffProfile({ staffId }: { staffId: string }) {
                 icon={Building2}
                 label={'বিভাগ / শাখা'}
                 value={staff.department?.name}
+              />
+              <DetailItem
+                icon={Briefcase}
+                label="অনুমোদিত পদ"
+                value={staff.staffStructure?.designation}
+              />
+              <DetailItem
+                icon={Hash}
+                label="ওয়েবসাইট প্রদর্শন ক্রম"
+                value={formatNumber(staff.displayOrder, numLocale)}
               />
               <DetailItem
                 icon={Calendar}
@@ -237,14 +270,26 @@ export function StaffProfile({ staffId }: { staffId: string }) {
               />
               <DetailItem
                 icon={Hash}
-                label={'প্রদর্শন ক্রম'}
-                value={formatNumber(staff.displayOrder ?? 0, numLocale)}
+                label={'স্টাফ আইডি'}
+                value={staff.employeeId}
               />
               <DetailItem
                 icon={ShieldCheck}
                 label={'পোর্টাল অ্যাকাউন্ট'}
                 value={portalStatusLabel}
               />
+              <DetailItem
+                icon={ShieldCheck}
+                label={'এমপিও (MPO)'}
+                value={staff.isMpo ? 'এমপিওভুক্ত' : 'নন-এমপিও'}
+              />
+              {staff.isMpo && (
+                <DetailItem
+                  icon={Hash}
+                  label={'এমপিও ইনডেক্স নম্বর'}
+                  value={staff.mpoIndexNo}
+                />
+              )}
               {(staff.status !== StaffStatus.ACTIVE || staff.leavingDate) && (
                 <DetailItem
                   icon={Calendar}
@@ -256,7 +301,7 @@ export function StaffProfile({ staffId }: { staffId: string }) {
                   }
                 />
               )}
-            </div>
+            </dl>
           </section>
 
           {showTeachingSection && (
@@ -314,7 +359,7 @@ export function StaffProfile({ staffId }: { staffId: string }) {
             <h3>{'ব্যক্তিগত ও যোগাযোগের তথ্য'}</h3>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <DetailItem
               icon={Phone}
               label={'মোবাইল নম্বর'}
@@ -352,20 +397,20 @@ export function StaffProfile({ staffId }: { staffId: string }) {
             <DetailItem label={'ধর্ম'} value={religionLabel(staff.religion)} />
             <DetailItem label={'পিতার নাম'} value={staff.fatherName} />
             <DetailItem label={'মাতার নাম'} value={staff.motherName} />
-          </div>
+          </dl>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <DetailItem
               icon={MapPin}
               label={'বর্তমান ঠিকানা'}
-              value={staff.presentAddress}
+              value={formatStaffAddress(staff.presentAddress)}
             />
             <DetailItem
               icon={MapPin}
               label={'স্থায়ী ঠিকানা'}
-              value={staff.permanentAddress}
+              value={formatStaffAddress(staff.permanentAddress)}
             />
-          </div>
+          </dl>
         </section>
       </div>
     </div>

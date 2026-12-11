@@ -245,6 +245,29 @@ export function ParentChildDetailPage() {
 
               <div>
                 <dt className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                  {'বোর্ড রোল নম্বর'}
+                </dt>
+                <dd className="mt-0.5 sm:mt-1 flex items-center gap-1.5 font-mono text-sm font-medium text-foreground">
+                  <span className="break-all">{student.boardRoll || '—'}</span>
+                  {student.boardRoll && (
+                    <button
+                      type="button"
+                      onClick={() => copyText(student.boardRoll!)}
+                      className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                      aria-label={'কপি করুন'}
+                    >
+                      {copiedText === student.boardRoll ? (
+                        <Check className="w-3.5 h-3.5 text-success" />
+                      ) : (
+                        <Copy className="w-3.5 h-3.5" />
+                      )}
+                    </button>
+                  )}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[15px] sm:text-base font-semibold text-muted-foreground">
                   {'বোর্ড রেজিস্ট্রেশন নম্বর'}
                 </dt>
                 <dd className="mt-0.5 sm:mt-1 flex items-center gap-1.5 font-mono text-sm font-medium text-foreground">
@@ -263,6 +286,22 @@ export function ParentChildDetailPage() {
                       )}
                     </button>
                   )}
+                </dd>
+              </div>
+
+              <div>
+                <dt className="text-[15px] sm:text-base font-semibold text-muted-foreground">
+                  {'পূর্বের শিক্ষা প্রতিষ্ঠান ও GPA'}
+                </dt>
+                <dd className="mt-0.5 sm:mt-1 break-words text-sm font-medium text-foreground">
+                  {[
+                    student.previousSchoolName || null,
+                    student.previousGpa != null
+                      ? `GPA ${formatNumber(student.previousGpa, 'bn')}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ') || '—'}
                 </dd>
               </div>
 

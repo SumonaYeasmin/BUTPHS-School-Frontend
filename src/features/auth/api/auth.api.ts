@@ -1,9 +1,11 @@
 import { baseApi } from '@/src/lib/api/base-api';
+import type { Staff } from '@/src/types/entities';
 
 export interface LoginPayload { email: string; password: string }
 export interface PortalInitiatePayload { identifier: string }
 export interface PortalInitiateResponseData {
   nextStep: 'SET_PASSWORD' | 'ENTER_PASSWORD';
+  channel?: 'email' | 'phone';
   identifier: string;
   name: string;
   maskedPhone?: string | null;
@@ -33,20 +35,8 @@ export interface LoginResponseData {
   };
 }
 
-export interface AuthProfileStaff {
-  id: string;
-  employeeId?: string | null;
-  name: string;
-  designation: string;
-  qualification?: string | null;
-  staffType: string;
-  phone?: string | null;
-  email?: string | null;
-  presentAddress?: string | null;
-  permanentAddress?: string | null;
-  emergencyContact?: string | null;
-  joiningDate?: string | null;
-  department?: { id: string; name: string; code?: string | null } | null;
+export interface AuthProfileStaff extends Staff {
+  staffStructure?: { id: string; designation: string } | null;
 }
 
 export interface AuthProfileParent {
@@ -188,17 +178,30 @@ export const authApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/auth/register', method: 'POST', body }),
       transformResponse: unwrap<{ userId: string; email: string; isVerified: boolean }>,
     }),
-    verifyOtp: builder.mutation<{ message: string }, VerifyOtpPayload>({
+    verifyOtp: builder.mutation<
+      { resetToken?: string; message?: string },
+      VerifyOtpPayload
+    >({
       query: (body) => ({ url: '/auth/verify-otp', method: 'POST', body }),
-      transformResponse: unwrap<{ message: string }>,
+      transformResponse: unwrap<{ resetToken?: string; message?: string }>,
     }),
-    resendOtp: builder.mutation<{ message: string }, ResendOtpPayload>({
+    resendOtp: builder.mutation<
+      { channel?: 'email' | 'phone'; message?: string },
+      ResendOtpPayload
+    >({
       query: (body) => ({ url: '/auth/resend-otp', method: 'POST', body }),
-      transformResponse: unwrap<{ message: string }>,
+      transformResponse: unwrap<{ channel?: 'email' | 'phone'; message?: string }>,
     }),
-    forgotPassword: builder.mutation<{ message: string }, ForgotPasswordPayload>({
+    forgotPassword: builder.mutation<
+      { channel?: 'email' | 'phone'; identifier?: string; message?: string },
+      ForgotPasswordPayload
+    >({
       query: (body) => ({ url: '/auth/forgot-password', method: 'POST', body }),
-      transformResponse: unwrap<{ message: string }>,
+      transformResponse: unwrap<{
+        channel?: 'email' | 'phone';
+        identifier?: string;
+        message?: string;
+      }>,
     }),
     resetPassword: builder.mutation<{ message: string }, ResetPasswordPayload>({
       query: (body) => ({ url: '/auth/reset-password', method: 'POST', body }),

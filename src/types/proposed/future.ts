@@ -97,6 +97,7 @@ export interface OnlineAdmissionApplication {
   transferCertificateNo?: string | null;
   transferCertificateDate?: string | null;
   boardRegistrationNo?: string | null;
+  boardRoll?: string | null;
   boardRegistrationSession?: string | null;
   // 10-13. Target admission details
   admissionType?: AdmissionType;

@@ -9,11 +9,15 @@ import {
   resolveStaffPhotoUrl,
   useCreateStaffMutation,
   useGetStaffWorkspaceQuery,
+  useUpdateOwnTeacherProfileMutation,
   useUpdateStaffMutation,
 } from '../api/staff.api';
 import {
   staffCreateSchema,
   staffEditSchema,
+  teacherProfileSchema,
+  joinStaffAddress,
+  splitStaffAddress,
   type StaffFormValues,
 } from '../schemas';
 import {
@@ -22,7 +26,6 @@ import {
   Input,
   Modal,
   Select,
-  Textarea,
 } from '@/src/components/ui/primitives';
 import {
   BloodGroup,
@@ -63,14 +66,20 @@ const fieldInputClass =
   'rounded-xl text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
 const fieldSelectClass =
   'rounded-xl text-sm border-border/90 hover:border-primary/40';
-const fieldTextareaClass =
-  'rounded-xl min-h-[78px] text-sm placeholder:text-[13px] placeholder:text-muted-foreground/60 border-border/90 hover:border-primary/40 transition-colors';
+/** Must match the backend staff ID prefixes (staff-id.helper.ts). */
+const STAFF_ID_PREFIX: Record<StaffType, string> = {
+  [StaffType.TEACHER]: 'T',
+  [StaffType.OFFICER]: 'O',
+  [StaffType.EMPLOYEE]: 'E',
+};
 
 const STAFF_TYPE_LABELS: Record<StaffType, string> = {
   [StaffType.TEACHER]: 'শিক্ষক',
   [StaffType.OFFICER]: 'কর্মকর্তা',
   [StaffType.EMPLOYEE]: 'কর্মচারী',
 };
+
+const CUSTOM_DESIGNATION_VALUE = '__custom__';
 
 const DEFAULT_DESIGNATIONS_BY_TYPE: Record<StaffType, string[]> = {
   [StaffType.TEACHER]: [
@@ -132,8 +141,9 @@ function buildDefaultValues(
   defaultStatus: StaffStatus = StaffStatus.ACTIVE
 ): StaffFormValues {
   if (member) {
+    const presentAddress = splitStaffAddress(member.presentAddress);
+    const permanentAddress = splitStaffAddress(member.permanentAddress);
     return {
-      employeeId: member.employeeId ?? '',
       name: member.name,
       designation: member.designation,
       qualification: member.qualification ?? '',
@@ -142,6 +152,8 @@ function buildDefaultValues(
       staffStructureId: member.staffStructureId ?? '',
       displayOrder: String(member.displayOrder ?? 0),
       employmentType: member.employmentType,
+      isMpo: member.isMpo ?? false,
+      mpoIndexNo: member.mpoIndexNo ?? '',
       phone: member.phone ?? '',
       email: member.email ?? '',
       nid: member.nid ?? '',
@@ -155,13 +167,18 @@ function buildDefaultValues(
       fatherName: member.fatherName ?? '',
       motherName: member.motherName ?? '',
       emergencyContact: member.emergencyContact ?? '',
-      presentAddress: member.presentAddress ?? '',
-      permanentAddress: member.permanentAddress ?? '',
+      presentVillage: presentAddress.village,
+      presentPostOffice: presentAddress.postOffice,
+      presentUpazila: presentAddress.upazila,
+      presentDistrict: presentAddress.district,
+      permanentVillage: permanentAddress.village,
+      permanentPostOffice: permanentAddress.postOffice,
+      permanentUpazila: permanentAddress.upazila,
+      permanentDistrict: permanentAddress.district,
     };
   }
 
   return {
-    employeeId: '',
     name: '',
     designation: '',
     qualification: '',
@@ -170,6 +187,8 @@ function buildDefaultValues(
     staffStructureId: '',
     displayOrder: '',
     employmentType: EmploymentType.PERMANENT,
+    isMpo: false,
+    mpoIndexNo: '',
     phone: '',
     email: '',
     nid: '',
@@ -183,8 +202,14 @@ function buildDefaultValues(
     fatherName: '',
     motherName: '',
     emergencyContact: '',
-    presentAddress: '',
-    permanentAddress: '',
+    presentVillage: '',
+    presentPostOffice: '',
+    presentUpazila: '',
+    presentDistrict: '',
+    permanentVillage: '',
+    permanentPostOffice: '',
+    permanentUpazila: '',
+    permanentDistrict: '',
   };
 }
 
@@ -197,18 +222,21 @@ export function StaffFormModal({
   lockStaffType = false,
   defaultStatus = StaffStatus.ACTIVE,
   isFormerContext = false,
+  teacherProfile = false,
 }: {
   open: boolean;
   onClose: () => void;
-  onSaved?: (isEdit: boolean) => void;
-  member: Staff | null;
+  onSaved?: (isEdit: boolean) => void | Promise<void>;
+  member: (Staff & { staffStructure?: { id: string; designation: string } | null }) | null;
   defaultType: StaffType;
   lockStaffType?: boolean;
   defaultStatus?: StaffStatus;
   isFormerContext?: boolean;
+  teacherProfile?: boolean;
 }) {
   const [createStaff, { isLoading: creating }] = useCreateStaffMutation();
   const [updateStaff, { isLoading: updating }] = useUpdateStaffMutation();
+  const [updateOwnProfile, { isLoading: savingOwnProfile }] = useUpdateOwnTeacherProfileMutation();
   const { data: workspace, isLoading: loadingWorkspace } = useGetStaffWorkspaceQuery(
     undefined,
     {
@@ -219,8 +247,8 @@ export function StaffFormModal({
 
   const isEdit = Boolean(member);
   const schema = useMemo(
-    () => (isEdit ? staffEditSchema : staffCreateSchema),
-    [isEdit]
+    () => teacherProfile ? teacherProfileSchema : isEdit ? staffEditSchema : staffCreateSchema,
+    [isEdit, teacherProfile]
   );
 
   const {
@@ -245,6 +273,8 @@ export function StaffFormModal({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [removePhoto, setRemovePhoto] = useState(false);
+  // Free-text designation for posts outside the standard/approved list.
+  const [isCustomDesignation, setIsCustomDesignation] = useState(false);
 
   const watchedStatus = watch('status');
   const watchedName = watch('name');
@@ -256,6 +286,10 @@ export function StaffFormModal({
   const activeStaffType = (
     isTypeLocked ? defaultType : watchedStaffType
   ) as StaffType;
+  const isStaffTypeChanged = Boolean(
+    member && activeStaffType && activeStaffType !== member.staffType
+  );
+  const watchedIsMpo = watch('isMpo');
   const derivedPortalRole: 'TEACHER' | 'ACCOUNTANT' =
     activeStaffType === StaffType.TEACHER ? 'TEACHER' : 'ACCOUNTANT';
 
@@ -315,6 +349,7 @@ export function StaffFormModal({
       return null;
     });
     setRemovePhoto(false);
+    setIsCustomDesignation(false);
     setCreateAccount(
       shouldDefaultCreatePortalAccount(
         defaultType,
@@ -345,8 +380,10 @@ export function StaffFormModal({
         : []),
     ]);
 
+    // A custom (free-text) designation is valid for any staff type.
     const nextDesignation =
-      currentDesignation && validForNext.has(currentDesignation)
+      currentDesignation &&
+      (isCustomDesignation || validForNext.has(currentDesignation))
         ? currentDesignation
         : '';
 
@@ -420,8 +457,8 @@ export function StaffFormModal({
     body.append('status', effectiveStatus);
 
     const optionalFields: Array<[string, string]> = [
-      ['employeeId', values.employeeId.trim()],
       ['staffStructureId', values.staffStructureId.trim()],
+      ['mpoIndexNo', values.isMpo ? values.mpoIndexNo.trim() : ''],
       ['qualification', values.qualification.trim()],
       ['phone', values.phone.trim()],
       ['email', values.email.trim()],
@@ -434,18 +471,33 @@ export function StaffFormModal({
       ['fatherName', values.fatherName.trim()],
       ['motherName', values.motherName.trim()],
       ['emergencyContact', values.emergencyContact.trim()],
-      ['presentAddress', values.presentAddress.trim()],
-      ['permanentAddress', values.permanentAddress.trim()],
+      [
+        'presentAddress',
+        joinStaffAddress({
+          village: values.presentVillage,
+          postOffice: values.presentPostOffice,
+          upazila: values.presentUpazila,
+          district: values.presentDistrict,
+        }),
+      ],
+      [
+        'permanentAddress',
+        joinStaffAddress({
+          village: values.permanentVillage,
+          postOffice: values.permanentPostOffice,
+          upazila: values.permanentUpazila,
+          district: values.permanentDistrict,
+        }),
+      ],
     ];
 
     for (const [field, val] of optionalFields) {
-      if (member) {
-        if (field === 'employeeId' && !val) continue;
-        body.append(field, val);
-      } else if (val) {
+      if (member || val) {
         body.append(field, val);
       }
     }
+
+    body.append('isMpo', String(values.isMpo));
 
     if (values.displayOrder.trim()) {
       body.append('displayOrder', values.displayOrder.trim());
@@ -464,6 +516,34 @@ export function StaffFormModal({
       body.append('file', photoFile);
     }
 
+    if (teacherProfile && member) {
+      const previous = buildDefaultValues(member, defaultType, defaultStatus);
+      const unchanged = (field: keyof StaffFormValues) => values[field] === previous[field];
+      for (const field of [...body.keys()]) {
+        if (field === 'phone' || field === 'email') {
+          body.delete(field);
+        } else if (field === 'presentAddress' || field === 'permanentAddress') {
+          const prefix = field === 'presentAddress' ? 'present' : 'permanent';
+          if (['Village', 'PostOffice', 'Upazila', 'District'].every(
+            (part) => unchanged(`${prefix}${part}` as keyof StaffFormValues),
+          )) body.delete(field);
+        } else if (field === 'mpoIndexNo') {
+          if (unchanged('isMpo') && unchanged('mpoIndexNo')) body.delete(field);
+        } else if (field === 'leavingDate') {
+          if (unchanged('leavingDate') || (isFormer && !values.leavingDate && !unchanged('status'))) {
+            body.delete(field);
+          }
+        } else if (field !== 'file' && field !== 'removePhoto' && unchanged(field as keyof StaffFormValues)) {
+          body.delete(field);
+        }
+      }
+      if (!unchanged('displayOrder') && !values.displayOrder) body.set('displayOrder', '0');
+      if (body.keys().next().done) {
+        toast.info('সংরক্ষণ করার মতো কোনো পরিবর্তন নেই।');
+        return;
+      }
+    }
+
     if (!member) {
       const shouldCreateAccount =
         !isFormerContext &&
@@ -477,13 +557,17 @@ export function StaffFormModal({
 
     try {
       if (member) {
-        await updateStaff({ id: member.id, body }).unwrap();
+        if (teacherProfile) {
+          await updateOwnProfile(body).unwrap();
+        } else {
+          await updateStaff({ id: member.id, body }).unwrap();
+        }
         toast.success('স্টাফের তথ্য সফলভাবে হালনাগাদ হয়েছে।');
-        onSaved?.(true);
+        await Promise.resolve(onSaved?.(true));
       } else {
         await createStaff(body).unwrap();
         toast.success('নতুন স্টাফ সফলভাবে যুক্ত হয়েছে।');
-        onSaved?.(false);
+        await Promise.resolve(onSaved?.(false));
       }
       onClose();
     } catch (err) {
@@ -496,9 +580,9 @@ export function StaffFormModal({
     }
   };
 
-  const reqMark = !isEdit;
-
-  const modalTitle = member
+  const modalTitle = teacherProfile
+    ? 'আমার প্রোফাইল সম্পাদনা'
+    : member
     ? 'স্টাফ প্রোফাইল সম্পাদনা'
     : isFormerContext
       ? 'প্রাক্তন শিক্ষক যুক্ত করুন'
@@ -518,7 +602,7 @@ export function StaffFormModal({
         {/* Top Profile Photo Bar */}
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/80 bg-surface-muted/30 p-3.5 sm:p-4">
           <div className="flex items-center gap-3.5">
-            <div className="w-16 h-20 rounded-xl border border-border bg-surface overflow-hidden flex items-center justify-center shrink-0 shadow-xs">
+            <div className="w-24 aspect-[7/9] rounded-none border-2 border-white bg-white overflow-hidden flex items-center justify-center shrink-0 shadow-md ring-1 ring-border">
               {photoPreviewUrl ? (
                 <img
                   src={photoPreviewUrl}
@@ -534,7 +618,7 @@ export function StaffFormModal({
                 {'প্রোফাইল ছবি (ঐচ্ছিক)'}
               </p>
               <p className="text-xs sm:text-sm text-muted-foreground">
-                {'JPG, PNG বা WebP ফরম্যাটে সর্বোচ্চ ৫ মেগাবাইট'}
+                {'পাসপোর্ট সাইজের পেশাদার ছবি (৩৫ × ৪৫ মিমি অনুপাত); JPG, PNG বা WebP, সর্বোচ্চ ৫ মেগাবাইট'}
               </p>
             </div>
           </div>
@@ -589,6 +673,7 @@ export function StaffFormModal({
               error={errors.name?.message}
             >
               <Input
+                placeholder={'স্টাফের পূর্ণ নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.name)}
                 {...register('name')}
@@ -596,21 +681,30 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'স্টাফ আইডি (ঐচ্ছিক)'}
-              error={errors.employeeId?.message}
+              label={'স্টাফ আইডি'}
+              hint={
+                member
+                  ? 'স্বয়ংক্রিয়ভাবে তৈরি; হাতে পরিবর্তন করা যায় না।'
+                  : 'সংরক্ষণের পর ধরন অনুযায়ী স্বয়ংক্রিয়ভাবে তৈরি হবে।'
+              }
             >
-              <Input
-                placeholder={'স্বয়ংক্রিয় (যেমন: T-2026-0001)'}
-                className={fieldInputClass}
-                aria-invalid={Boolean(errors.employeeId)}
-                {...register('employeeId')}
-              />
+              <div className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface-muted/50 text-sm font-semibold text-foreground flex items-center select-none font-mono">
+                {member?.employeeId ||
+                  (member
+                    ? '—'
+                    : `স্বয়ংক্রিয় (যেমন: ${STAFF_ID_PREFIX[activeStaffType] ?? 'T'}001)`)}
+              </div>
             </StaffField>
 
             <StaffField
               label={'ধরন'}
-              required={!isTypeLocked}
+              required
               error={errors.staffType?.message}
+              hint={
+                isStaffTypeChanged
+                  ? `ধরন পরিবর্তন করলে স্টাফ আইডি পরিবর্তন হবে: ${member?.employeeId ?? '—'} এর বদলে নতুন ${STAFF_ID_PREFIX[activeStaffType]}… আইডি দেওয়া হবে।`
+                  : undefined
+              }
             >
               {isTypeLocked ? (
                 <div className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface-muted/50 text-sm font-semibold text-foreground flex items-center select-none">
@@ -637,7 +731,7 @@ export function StaffFormModal({
               )}
             </StaffField>
 
-            {structureOptions.length > 0 && (
+            {(structureOptions.length > 0 || teacherProfile) && (
               <StaffField
                 label={'অনুমোদিত পদ (জনবল কাঠামো)'}
                 hint={'অনুমোদিত পদ নির্বাচন করলে পদবি ও সংশ্লিষ্ট বিভাগ স্বয়ংক্রিয়ভাবে যুক্ত হবে।'}
@@ -656,6 +750,7 @@ export function StaffFormModal({
                           (st) => st.id === nextId
                         );
                         if (selectedStructure) {
+                          setIsCustomDesignation(false);
                           setValue('designation', selectedStructure.designation, {
                             shouldValidate: true,
                           });
@@ -678,6 +773,10 @@ export function StaffFormModal({
                       triggerClassName={fieldSelectClass}
                     >
                       <option value="">{'স্বাধীন / কাস্টম পদবি (লিংক ছাড়া)'}</option>
+                      {member?.staffStructure && field.value === member.staffStructure.id &&
+                        !structureOptions.some(({ id }) => id === field.value) && (
+                          <option value={field.value}>{member.staffStructure.designation}</option>
+                        )}
                       {structureOptions.map((st) => (
                         <option key={st.id} value={st.id}>
                           {st.designation}
@@ -695,15 +794,28 @@ export function StaffFormModal({
             <StaffField
               label={'পদবি'}
               required
-              error={errors.designation?.message}
+              error={
+                isCustomDesignation ? undefined : errors.designation?.message
+              }
             >
               <Controller
                 name="designation"
                 control={control}
                 render={({ field }) => (
                   <Select
-                    value={field.value}
+                    value={
+                      isCustomDesignation ? CUSTOM_DESIGNATION_VALUE : field.value
+                    }
                     onChange={(event) => {
+                      if (event.target.value === CUSTOM_DESIGNATION_VALUE) {
+                        setIsCustomDesignation(true);
+                        field.onChange('');
+                        setValue('staffStructureId', '', {
+                          shouldValidate: false,
+                        });
+                        return;
+                      }
+                      setIsCustomDesignation(false);
                       const nextDesignation = event.target.value;
                       field.onChange(nextDesignation);
 
@@ -749,10 +861,31 @@ export function StaffFormModal({
                         {item}
                       </option>
                     ))}
+                    <option value={CUSTOM_DESIGNATION_VALUE}>
+                      {'অন্যান্য (নিজে লিখুন)'}
+                    </option>
                   </Select>
                 )}
               />
             </StaffField>
+
+            {isCustomDesignation && (
+              <StaffField
+                label={'কাস্টম পদবি'}
+                required
+                hint={'তালিকার বাইরের পদ — এই স্টাফ নিজ ধরনের তালিকার শেষে দেখাবে।'}
+                error={errors.designation?.message}
+              >
+                <Input
+                  className={fieldInputClass}
+                  placeholder={'যেমন: খণ্ডকালীন প্রশিক্ষক'}
+                  maxLength={100}
+                  autoFocus
+                  aria-invalid={Boolean(errors.designation)}
+                  {...register('designation')}
+                />
+              </StaffField>
+            )}
 
             <StaffField
               label={'বিভাগ'}
@@ -772,6 +905,10 @@ export function StaffFormModal({
                     <option value="">
                       {loadingWorkspace ? 'বিভাগ লোড হচ্ছে...' : 'বিভাগ নির্বাচন করুন'}
                     </option>
+                    {member?.department && field.value === member.department.id &&
+                      !departmentOptions.some(({ id }) => id === field.value) && (
+                        <option value={field.value}>{member.department.name}</option>
+                      )}
                     {departmentOptions.map((dept) => (
                       <option key={dept.id} value={dept.id}>
                         {dept.name}
@@ -800,7 +937,7 @@ export function StaffFormModal({
 
             <StaffField
               label={'নিয়োগের ধরন'}
-              required={reqMark}
+              required
               error={errors.employmentType?.message}
             >
               <Controller
@@ -828,12 +965,43 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
+              label={'এমপিও (MPO)'}
+              hint={'সরকারি এমপিওভুক্ত হলে টিক দিন।'}
+            >
+              <label className="h-10 px-3.5 rounded-xl border border-border/80 bg-surface flex items-center gap-2.5 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  className="w-4 h-4 accent-primary rounded cursor-pointer"
+                  {...register('isMpo')}
+                />
+                <span className="text-sm font-medium text-foreground">
+                  {'এমপিওভুক্ত'}
+                </span>
+              </label>
+            </StaffField>
+
+            {(watchedIsMpo || teacherProfile) && (
+              <StaffField
+                label={'এমপিও ইনডেক্স নম্বর (ঐচ্ছিক)'}
+                error={errors.mpoIndexNo?.message}
+              >
+                <Input
+                  disabled={!watchedIsMpo}
+                  placeholder={'এমপিও ইনডেক্স নম্বর লিখুন'}
+                  className={fieldInputClass}
+                  aria-invalid={Boolean(errors.mpoIndexNo)}
+                  {...register('mpoIndexNo')}
+                />
+              </StaffField>
+            )}
+
+            <StaffField
               label={'শিক্ষাগত যোগ্যতা'}
-              required={reqMark}
+              required={!teacherProfile}
               error={errors.qualification?.message}
             >
               <Input
-                placeholder={'M.Sc, B.Ed'}
+                placeholder={'যেমন: M.Sc, B.Ed অথবা স্নাতকোত্তর, বি.এড'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.qualification)}
                 {...register('qualification')}
@@ -841,8 +1009,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'যোগদানের তারিখ'}
-              required={reqMark}
+              label={'যোগদানের তারিখ (ঐচ্ছিক)'}
               error={errors.joiningDate?.message}
             >
               <Input
@@ -854,8 +1021,8 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'অবস্থা (Status)'}
-              required={reqMark}
+              label={'অবস্থা (Status) (ঐচ্ছিক)'}
+              hint={teacherProfile ? 'কর্মরত ছাড়া অন্য অবস্থা সংরক্ষণ করলে পোর্টাল অ্যাক্সেস বন্ধ হবে।' : undefined}
               error={errors.status?.message}
             >
               <Controller
@@ -889,7 +1056,7 @@ export function StaffFormModal({
               />
             </StaffField>
 
-            {watchedStatus !== StaffStatus.ACTIVE && (
+            {(watchedStatus !== StaffStatus.ACTIVE || teacherProfile) && (
               <div className="sm:col-span-2">
                 <StaffField
                   label={'বিদায় / অবসরের তারিখ (ঐচ্ছিক)'}
@@ -898,6 +1065,7 @@ export function StaffFormModal({
                 >
                   <Input
                     type="date"
+                    disabled={watchedStatus === StaffStatus.ACTIVE}
                     className={fieldInputClass}
                     aria-invalid={Boolean(errors.leavingDate)}
                     {...register('leavingDate')}
@@ -917,8 +1085,7 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <StaffField
-              label={'জাতীয় পরিচয়পত্র (NID)'}
-              required={reqMark}
+              label={'জাতীয় পরিচয়পত্র (NID) (ঐচ্ছিক)'}
               error={errors.nid?.message}
             >
               <Input
@@ -936,8 +1103,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'জন্ম তারিখ'}
-              required={reqMark}
+              label={'জন্ম তারিখ (ঐচ্ছিক)'}
               error={errors.dateOfBirth?.message}
             >
               <Input
@@ -951,8 +1117,7 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <StaffField
-              label={'লিঙ্গ'}
-              required={reqMark}
+              label={'লিঙ্গ (ঐচ্ছিক)'}
               error={errors.gender?.message}
             >
               <Controller
@@ -974,8 +1139,7 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'ধর্ম'}
-              required={reqMark}
+              label={'ধর্ম (ঐচ্ছিক)'}
               error={errors.religion?.message}
             >
               <Controller
@@ -1027,11 +1191,11 @@ export function StaffFormModal({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <StaffField
-              label={'পিতার নাম'}
-              required={reqMark}
+              label={'পিতার নাম (ঐচ্ছিক)'}
               error={errors.fatherName?.message}
             >
               <Input
+                placeholder={'পিতার নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.fatherName)}
                 {...register('fatherName')}
@@ -1039,11 +1203,11 @@ export function StaffFormModal({
             </StaffField>
 
             <StaffField
-              label={'মাতার নাম'}
-              required={reqMark}
+              label={'মাতার নাম (ঐচ্ছিক)'}
               error={errors.motherName?.message}
             >
               <Input
+                placeholder={'মাতার নাম লিখুন'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.motherName)}
                 {...register('motherName')}
@@ -1062,11 +1226,13 @@ export function StaffFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <StaffField
               label={'মোবাইল নম্বর'}
-              required={reqMark}
+              hint={teacherProfile ? 'নম্বর পরিবর্তনের জন্য অ্যাডমিনের সঙ্গে যোগাযোগ করুন।' : undefined}
+              required={!teacherProfile}
               error={errors.phone?.message}
             >
               <Input
                 type="tel"
+                readOnly={teacherProfile}
                 inputMode="numeric"
                 maxLength={11}
                 placeholder={'017XXXXXXXX'}
@@ -1082,10 +1248,12 @@ export function StaffFormModal({
 
             <StaffField
               label={'ইমেইল (ঐচ্ছিক)'}
+              hint={teacherProfile ? 'ইমেইল পরিবর্তনের জন্য অ্যাডমিনের সঙ্গে যোগাযোগ করুন।' : undefined}
               error={errors.email?.message}
             >
               <Input
                 type="email"
+                readOnly={teacherProfile}
                 placeholder={'example@school.edu.bd'}
                 className={fieldInputClass}
                 aria-invalid={Boolean(errors.email)}
@@ -1114,31 +1282,77 @@ export function StaffFormModal({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            <StaffField
-              label={'বর্তমান ঠিকানা'}
-              required={reqMark}
-              error={errors.presentAddress?.message}
-            >
-              <Textarea
-                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
-                className={fieldTextareaClass}
-                aria-invalid={Boolean(errors.presentAddress)}
-                {...register('presentAddress')}
-              />
-            </StaffField>
+            <div className="rounded-xl border border-border/80 bg-surface/50 p-3 space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">
+                {'বর্তমান ঠিকানা (ঐচ্ছিক)'}
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <StaffField label={'গ্রাম / রাস্তা'}>
+                  <Input
+                    placeholder={'গ্রাম বা রাস্তার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentVillage')}
+                  />
+                </StaffField>
+                <StaffField label={'ডাকঘর'}>
+                  <Input
+                    placeholder={'ডাকঘরের নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentPostOffice')}
+                  />
+                </StaffField>
+                <StaffField label={'উপজেলা'}>
+                  <Input
+                    placeholder={'উপজেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentUpazila')}
+                  />
+                </StaffField>
+                <StaffField label={'জেলা'}>
+                  <Input
+                    placeholder={'জেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('presentDistrict')}
+                  />
+                </StaffField>
+              </div>
+            </div>
 
-            <StaffField
-              label={'স্থায়ী ঠিকানা'}
-              required={reqMark}
-              error={errors.permanentAddress?.message}
-            >
-              <Textarea
-                placeholder={'গ্রাম, ডাকঘর, উপজেলা, জেলা'}
-                className={fieldTextareaClass}
-                aria-invalid={Boolean(errors.permanentAddress)}
-                {...register('permanentAddress')}
-              />
-            </StaffField>
+            <div className="rounded-xl border border-border/80 bg-surface/50 p-3 space-y-3">
+              <h4 className="text-sm font-semibold text-foreground">
+                {'স্থায়ী ঠিকানা (ঐচ্ছিক)'}
+              </h4>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <StaffField label={'গ্রাম / রাস্তা'}>
+                  <Input
+                    placeholder={'গ্রাম বা রাস্তার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentVillage')}
+                  />
+                </StaffField>
+                <StaffField label={'ডাকঘর'}>
+                  <Input
+                    placeholder={'ডাকঘরের নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentPostOffice')}
+                  />
+                </StaffField>
+                <StaffField label={'উপজেলা'}>
+                  <Input
+                    placeholder={'উপজেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentUpazila')}
+                  />
+                </StaffField>
+                <StaffField label={'জেলা'}>
+                  <Input
+                    placeholder={'জেলার নাম লিখুন'}
+                    className={fieldInputClass}
+                    {...register('permanentDistrict')}
+                  />
+                </StaffField>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1175,21 +1389,16 @@ export function StaffFormModal({
         )}
 
         <div className="flex justify-end gap-2 pt-3 border-t border-border">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="rounded-xl"
-          >
+          <Button type="button" variant="outline" onClick={onClose} className="rounded-xl">
             {'বাতিল'}
           </Button>
           <Button
             type="submit"
             variant="primary"
-            disabled={creating || updating}
+            disabled={creating || updating || savingOwnProfile}
             className="rounded-xl"
           >
-            {creating || updating
+            {creating || updating || savingOwnProfile
               ? 'সংরক্ষণ হচ্ছে...'
               : member
                 ? 'হালনাগাদ করুন'

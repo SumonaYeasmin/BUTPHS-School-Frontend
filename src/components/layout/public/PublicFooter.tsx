@@ -22,7 +22,7 @@ export function PublicFooter() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-6 md:py-12">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-5 gap-y-4 pb-5 md:gap-8 md:pb-10 border-b border-white/15">
             {/* School Identity */}
-            <div className="col-span-2 space-y-2 md:col-span-1 md:space-y-3">
+            <div className="col-span-2 mb-3 space-y-2 md:col-span-1 md:mb-0 md:space-y-1">
               <div className="flex items-center gap-3">
                 <img
                   src={identity.logo}
@@ -34,18 +34,18 @@ export function PublicFooter() {
                   <p className="text-sm text-white/75">{identity.nameEn}</p>
                 </div>
               </div>
-              {mottoBn && (
-                <p className="text-sm text-white/85 leading-relaxed font-bn">
-                  {mottoBn} · স্থাপিতঃ {identity.establishedBn}
-                </p>
-              )}
-              {(identity.eiin || identity.schoolCode) && (
-                <p className="text-sm text-[#E2C15A] font-medium tabular-nums">
-                  {[
-                    identity.eiin ? `EIIN: ${identity.eiin}` : null,
-                    identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
-                  ].filter(Boolean).join(' · ')}
-                </p>
+              {(mottoBn || identity.eiin || identity.schoolCode) && (
+                <div className="grid gap-1 text-sm leading-snug md:gap-[5px] md:leading-tight">
+                  {mottoBn && <p className="font-bn text-white/85">{mottoBn}</p>}
+                  {(identity.eiin || identity.schoolCode) && (
+                    <p className="font-medium tabular-nums text-[#E2C15A]">
+                      {[
+                        identity.eiin ? `EIIN: ${identity.eiin}` : null,
+                        identity.schoolCode ? `স্কুল কোড: ${identity.schoolCode}` : null,
+                      ].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
 

@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
@@ -40,11 +40,181 @@ import {
   usePortalSetupPasswordMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
+  useVerifyOtpMutation,
+  useResendOtpMutation,
   type LoginResponseData,
 } from '../api/auth.api';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
-import { DemoLoginCards, type DemoAccount } from './DemoLoginCards';
+
+type AuthShellProps = {
+  eyebrow: string;
+  tagline: string;
+  features: { icon: React.ComponentType<{ className?: string }>; text: string }[];
+  stats: { value: string; label: string }[];
+  rightNote: string;
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+};
+
+function AuthShell({
+  eyebrow,
+  tagline,
+  features,
+  stats,
+  rightNote,
+  title,
+  subtitle,
+  children,
+}: AuthShellProps) {
+  return (
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7FB]">
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#081642] text-white">
+        <img
+          src="/images/bhs_new_campus_facade_1795245345055.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 mix-blend-luminosity"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#102A78]/95 via-[#0B1E59]/90 to-[#050E2E]/98"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#C4A449]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -bottom-28 w-96 h-96 rounded-full border border-[#C4A449]/30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -bottom-14 w-64 h-64 rounded-full border border-[#C4A449]/20"
+        />
+
+        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-14">
+          <div className="flex items-center justify-between gap-4">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/80 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
+            </Link>
+            <span className="inline-flex items-center rounded-full border border-[#C4A449]/40 bg-[#C4A449]/10 px-3 py-1 text-xs font-semibold text-[#E2C15A] tabular-nums whitespace-nowrap">
+              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
+            </span>
+          </div>
+
+          <div className="space-y-8 my-auto py-10">
+            <div className="inline-flex p-1.5 rounded-full bg-white shadow-2xl ring-4 ring-[#C4A449]/40">
+              <SchoolEmblem size={84} className="ring-0" />
+            </div>
+
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#E2C15A]">
+                <span className="h-px w-8 bg-[#C4A449]" />
+                {eyebrow}
+              </span>
+              <h1 className="text-3xl xl:text-[2.6rem] font-bold leading-[1.2] tracking-tight text-white">
+                {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+              </h1>
+              <p className="text-base font-medium text-white/70 italic">{tagline}</p>
+            </div>
+
+            <ul className="space-y-3 max-w-md">
+              {features.map(({ icon: Icon, text }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] backdrop-blur-md px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C4A449]/15 text-[#E2C15A] ring-1 ring-[#C4A449]/30">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-medium text-white/90">{text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-4 tabular-nums">
+            {stats.map((s, i) => (
+              <div key={s.label} className={i > 0 ? 'border-l border-white/15 pl-4' : ''}>
+                <p className={`text-lg font-bold ${i === 0 ? 'text-[#E2C15A]' : 'text-white'}`}>
+                  {s.value}
+                </p>
+                <p className="text-xs text-white/65 mt-0.5">{s.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </aside>
+
+      <main className="relative lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-40 w-[460px] h-[460px] rounded-full bg-[#102A78]/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-32 w-[380px] h-[380px] rounded-full bg-[#C4A449]/[0.10] blur-3xl"
+        />
+
+        <div className="relative flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
+          <Link
+            href="/"
+            className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>{'মূল ওয়েবসাইট'}</span>
+          </Link>
+          <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">{rightNote}</p>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5 text-[#9E7C1E]" />
+            {'সুরক্ষিত সংযোগ'}
+          </span>
+        </div>
+
+        <div className="relative flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
+          <div className="w-full max-w-[460px] space-y-6">
+            <div className="flex items-center gap-3.5 lg:hidden pb-3 border-b border-border">
+              <SchoolEmblem size={48} />
+              <div>
+                <p className="font-bold text-foreground text-base leading-snug">
+                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
+                </p>
+                <p className="text-sm text-muted-foreground tabular-nums">
+                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-3xl sm:text-[2rem] font-bold tracking-tight text-[#0B1E59]">
+                {title}
+              </h2>
+              <p className="text-base text-muted-foreground leading-relaxed">{subtitle}</p>
+            </div>
+
+            <div className="rounded-2xl bg-white shadow-[0_20px_50px_-20px_rgba(16,42,120,0.35)] ring-1 ring-[#102A78]/10 p-6 sm:p-8">
+              {children}
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
 
 export function LoginPage() {
   const dispatch = useAppDispatch();
@@ -53,10 +223,10 @@ export function LoginPage() {
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
-  const [activeDemoRole, setActiveDemoRole] = useState<DemoAccount['key'] | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
@@ -114,15 +284,23 @@ export function LoginPage() {
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
+      const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
+      setOtpChannel(ch);
       setVerifiedIdentifier(res.identifier);
       setAccountName(res.name);
-      setMaskedTarget(res.maskedPhone || res.maskedEmail || null);
+      setMaskedTarget(
+        ch === 'email'
+          ? (res.maskedEmail || res.maskedPhone || null)
+          : (res.maskedPhone || res.maskedEmail || null),
+      );
 
       if (res.nextStep === 'SET_PASSWORD') {
         setupForm.reset({ otp: '', password: '', confirmPassword: '' });
         setStep('SET_PASSWORD');
         toast.info(
-          'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+          ch === 'email'
+            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
         );
       } else {
         setPasswordInput('');
@@ -176,22 +354,6 @@ export function LoginPage() {
     }
   };
 
-  const handleDemoLogin = async (
-    email: string,
-    password: string,
-    roleKey: DemoAccount['key']
-  ) => {
-    setActiveDemoRole(roleKey);
-    try {
-      const res = await loginApi({ email: email.trim(), password }).unwrap();
-      completePortalSession(res);
-    } catch (err: any) {
-      toast.error(err?.data?.message || err?.message || 'ডেমো লগইন ব্যর্থ হয়েছে।');
-    } finally {
-      setActiveDemoRole(null);
-    }
-  };
-
   const resetToIdentify = () => {
     setStep('IDENTIFY');
     setPasswordInput('');
@@ -199,74 +361,120 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel (BUTPHS Royal Navy, Cerulean & Heritage Gold) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-gradient-to-br from-[#102A78] via-[#0B1E59] to-[#081642] text-white">
-        <div
-          className="pointer-events-none absolute -right-24 -bottom-24 w-80 h-80 rounded-full border border-[#C4A449]/30"
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7FB]">
+      {/* Left brand panel */}
+      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#081642] text-white">
+        <img
+          src="/images/bhs_new_campus_facade_1795245345055.jpg"
+          alt=""
           aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-40 mix-blend-luminosity"
         />
         <div
-          className="pointer-events-none absolute -right-12 -bottom-12 w-56 h-56 rounded-full border border-school-green-light/45"
           aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#102A78]/95 via-[#0B1E59]/90 to-[#050E2E]/98"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 opacity-[0.07]"
+          style={{
+            backgroundImage: 'radial-gradient(circle at 1px 1px, #fff 1px, transparent 0)',
+            backgroundSize: '26px 26px',
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-32 -left-32 w-[420px] h-[420px] rounded-full bg-[#C4A449]/20 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-28 -bottom-28 w-96 h-96 rounded-full border border-[#C4A449]/30"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-14 -bottom-14 w-64 h-64 rounded-full border border-[#C4A449]/20"
         />
 
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
+        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-14">
           <div className="flex items-center justify-between gap-4">
             <Link
               href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-sm font-medium text-white/80 hover:text-[#E2C15A] transition-colors whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4" />
               <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
             </Link>
-            <span className="text-sm font-medium text-[#E2C15A] tabular-nums whitespace-nowrap">
+            <span className="inline-flex items-center rounded-full border border-[#C4A449]/40 bg-[#C4A449]/10 px-3 py-1 text-xs font-semibold text-[#E2C15A] tabular-nums whitespace-nowrap">
               {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
             </span>
           </div>
 
-          <div className="space-y-6 my-auto py-8">
-            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-2 ring-[#C4A449]/50">
-              <SchoolEmblem size={76} className="ring-0" />
+          <div className="space-y-8 my-auto py-10">
+            <div className="inline-flex p-1.5 rounded-full bg-white shadow-2xl ring-4 ring-[#C4A449]/40">
+              <SchoolEmblem size={84} className="ring-0" />
             </div>
 
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-school-green-light">
-                {'ডিজিটাল ক্যাম্পাস ম্যানেজমেন্ট পোর্টাল'}
-              </p>
-              <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
+            <div className="space-y-4">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#E2C15A]">
+                <span className="h-px w-8 bg-[#C4A449]" />
+                {'ডিজিটাল ক্যাম্পাস পোর্টাল'}
+              </span>
+              <h1 className="text-3xl xl:text-[2.6rem] font-bold leading-[1.2] tracking-tight text-white">
                 {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
               </h1>
-              <p className="text-base font-medium text-[#E2C15A]">
-                {'Bijhari Upashi Tara Prasanna High School · “শিক্ষাই আলো, জ্ঞানই শক্তি”'}
+              <p className="text-base font-medium text-white/70 italic">
+                {'“শিক্ষাই আলো, জ্ঞানই শক্তি”'}
               </p>
             </div>
 
-            <p className="text-base text-white/80 leading-relaxed max-w-md">
-              {'প্রশাসন, শিক্ষক, অভিভাবক ও শিক্ষার্থীদের জন্য একক ও নিরাপদ ডিজিটাল প্ল্যাটফর্ম — হাজিরা, পরীক্ষা, ফলাফল ও একাডেমিক কার্যক্রম পরিচালনার আধুনিক ব্যবস্থা।'}
-            </p>
+            <ul className="space-y-3 max-w-md">
+              {[
+                { icon: ShieldCheck, text: 'এনক্রিপ্টেড ও নিরাপদ অ্যাক্সেস' },
+                { icon: BookOpen, text: 'হাজিরা, পরীক্ষা ও ফলাফল এক জায়গায়' },
+                { icon: Users, text: 'শিক্ষক ও অভিভাবকদের জন্য সমন্বিত প্ল্যাটফর্ম' },
+              ].map(({ icon: Icon, text }) => (
+                <li
+                  key={text}
+                  className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] backdrop-blur-md px-4 py-3"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#C4A449]/15 text-[#E2C15A] ring-1 ring-[#C4A449]/30">
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <span className="text-sm font-medium text-white/90">{text}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="pt-5 border-t border-white/15 grid grid-cols-3 gap-4 tabular-nums">
             <div>
               <p className="text-lg font-bold text-[#E2C15A]">{'১২৮+ বছর'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'শিক্ষার ঐতিহ্য'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'শিক্ষার ঐতিহ্য'}</p>
             </div>
             <div className="border-l border-white/15 pl-4">
               <p className="text-lg font-bold text-white">{'৬ষ্ঠ – ১০ম'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'বিজ্ঞান · মানবিক · ব্যবসায়'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'বিজ্ঞান · মানবিক · ব্যবসায়'}</p>
             </div>
             <div className="border-l border-white/15 pl-4">
               <p className="text-lg font-bold text-white">{'উপসী'}</p>
-              <p className="text-sm text-white/75 mt-0.5">{'নড়িয়া, শরীয়তপুর'}</p>
+              <p className="text-xs text-white/65 mt-0.5">{'নড়িয়া, শরীয়তপুর'}</p>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* Right Sign-In Workspace */}
-      <main className="lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen bg-background">
-        <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
+      {/* Right sign-in workspace */}
+      <main className="relative lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen overflow-hidden">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-40 -right-40 w-[460px] h-[460px] rounded-full bg-[#102A78]/[0.06] blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 -left-32 w-[380px] h-[380px] rounded-full bg-[#C4A449]/[0.10] blur-3xl"
+        />
+
+        <div className="relative flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
           <Link
             href="/"
             className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
@@ -277,11 +485,15 @@ export function LoginPage() {
           <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">
             {'শিক্ষাবর্ষ ২০২৬ · সমন্বিত পোর্টাল অ্যাক্সেস'}
           </p>
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <Lock className="w-3.5 h-3.5 text-[#9E7C1E]" />
+            {'সুরক্ষিত সংযোগ'}
+          </span>
         </div>
 
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
-          <div className="w-full max-w-[440px] space-y-7">
-            <div className="flex items-center gap-3.5 lg:hidden pb-2 border-b border-border">
+        <div className="relative flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
+          <div className="w-full max-w-[460px] space-y-6">
+            <div className="flex items-center gap-3.5 lg:hidden pb-3 border-b border-border">
               <SchoolEmblem size={48} />
               <div>
                 <p className="font-bold text-foreground text-base leading-snug">
@@ -293,11 +505,9 @@ export function LoginPage() {
               </div>
             </div>
 
-            <div className="space-y-1.5">
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {step === 'SET_PASSWORD'
-                  ? 'নতুন পাসওয়ার্ড সেট করুন'
-                  : 'পোর্টাল সাইন ইন'}
+            <div className="space-y-3">
+              <h2 className="text-3xl sm:text-[2rem] font-bold tracking-tight text-[#0B1E59]">
+                {step === 'SET_PASSWORD' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'পোর্টাল সাইন ইন'}
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed">
                 {step === 'IDENTIFY' &&
@@ -309,7 +519,8 @@ export function LoginPage() {
               </p>
             </div>
 
-            <Card className="p-6 sm:p-7">
+            <div className="relative rounded-2xl bg-white shadow-[0_20px_50px_-20px_rgba(16,42,120,0.35)] ring-1 ring-[#102A78]/10 overflow-hidden">
+              <div className="p-6 sm:p-8">
               {step === 'IDENTIFY' && (
                 <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
                   <FormField
@@ -359,7 +570,7 @@ export function LoginPage() {
                         type={showPass ? 'text' : 'password'}
                         value={passwordInput}
                         onChange={(e) => setPasswordInput(e.target.value)}
-                        placeholder="••••••••"
+                        placeholder="পাসওয়ার্ড লিখুন"
                         className="pl-10 pr-10"
                         autoFocus
                       />
@@ -403,9 +614,13 @@ export function LoginPage() {
                         {'প্রথমবার লগইন যাচাইকরণ'}
                       </p>
                       <p className="opacity-90 mt-0.5">
-                        {maskedTarget
-                          ? `ওটিপি পাঠানো হয়েছে: ${maskedTarget} (সার্ভার কনসোলে দেখুন)`
-                          : 'সার্ভার কনসোল লগ থেকে ৬-সংখ্যার ওটিপি কোডটি দিন।'}
+                        {otpChannel === 'email'
+                          ? maskedTarget
+                            ? `আপনার ইমেইলে ওটিপি পাঠানো হয়েছে: ${maskedTarget}`
+                            : 'আপনার ইমেইলে পাঠানো ৬-সংখ্যার ওটিপি কোডটি দিন।'
+                          : maskedTarget
+                            ? `ওটিপি পাঠানো হয়েছে: ${maskedTarget} (সার্ভার কনসোলে দেখুন)`
+                            : 'সার্ভার কনসোল লগ থেকে ৬-সংখ্যার ওটিপি কোডটি দিন।'}
                       </p>
                     </div>
                     <button
@@ -491,13 +706,9 @@ export function LoginPage() {
                   </Button>
                 </form>
               )}
-            </Card>
+              </div>
+            </div>
 
-            <DemoLoginCards
-              onSelectAccount={handleDemoLogin}
-              isLoading={isLoggingIn}
-              activeRole={activeDemoRole}
-            />
 
             <p className="text-center text-sm text-muted-foreground">
               {'অ্যাকাউন্ট সহায়তার জন্য '}
@@ -519,6 +730,7 @@ export function AccountantLoginPage() {
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
   const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
+  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
@@ -566,14 +778,24 @@ export function AccountantLoginPage() {
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
+      const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
+      setOtpChannel(ch);
       setVerifiedIdentifier(res.identifier);
       setAccountName(res.name);
-      setMaskedTarget(res.maskedPhone || res.maskedEmail || null);
+      setMaskedTarget(
+        ch === 'email'
+          ? (res.maskedEmail || res.maskedPhone || null)
+          : (res.maskedPhone || res.maskedEmail || null),
+      );
 
       if (res.nextStep === 'SET_PASSWORD') {
         setupForm.reset({ otp: '', password: '', confirmPassword: '' });
         setStep('SET_PASSWORD');
-        toast.info('প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।');
+        toast.info(
+          ch === 'email'
+            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
+        );
       } else {
         setPasswordInput('');
         setStep('ENTER_PASSWORD');
@@ -627,72 +849,23 @@ export function AccountantLoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
-        <img
-          src="/images/hero_campus_heritage_1795136893336.jpg"
-          alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
-        />
-
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
-          <div className="flex items-center justify-between gap-4">
-            <Link href="/" className="inline-flex items-center gap-3 group">
-              <div className="w-11 h-11 rounded-2xl bg-white/15 backdrop-blur-md border border-white/25 overflow-hidden p-1 shadow-md">
-                <img
-                  src={SCHOOL_LOGO_SRC}
-                  alt={'লোগো'}
-                  className="w-full h-full object-cover rounded-xl"
-                />
-              </div>
-              <div>
-                <p className="text-base font-bold text-white leading-tight">
-                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-                </p>
-                <p className="text-sm text-white/80">{'অ্যাকাউন্টস ও হিসাবরক্ষণ বিভাগ'}</p>
-              </div>
-            </Link>
-          </div>
-
-          <div className="space-y-4 max-w-md">
-            <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-xs font-semibold tracking-wide">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              {'অ্যাকাউন্ট্যান্ট পোর্টাল গেট'}
-            </span>
-            <h1 className="text-3xl xl:text-4xl font-bold leading-tight">
-              {'বিদ্যালয়ের আর্থিক ও ফি ব্যবস্থাপনা পোর্টাল'}
-            </h1>
-            <p className="text-base text-white/85 leading-relaxed">
-              {'৬ষ্ঠ থেকে ১০ম শ্রেণির ভর্তি ফি, মাসিক বেতন, পরীক্ষার ফি গ্রহণ, মানি রিসিপ্ট প্রিন্ট, বকেয়া হিসাব এবং দৈনন্দিন আয়-ব্যয় ভাউচার পরিচালনা করুন।'}
-            </p>
-          </div>
-
-          <p className="text-sm text-white/70">
-            {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় · EIIN: ১১৩৫৮৫'}
-          </p>
-        </div>
-      </aside>
-
-      <main className="lg:col-span-6 xl:col-span-7 flex items-center justify-center p-6 sm:p-10">
-        <Card className="w-full max-w-md p-6 sm:p-8 space-y-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-              <Lock className="w-3.5 h-3.5" />
-              {'অ্যাকাউন্ট্যান্ট লগইন'}
-            </div>
-            <h2 className="text-2xl font-bold text-foreground">
-              {'হিসাবরক্ষণ পোর্টালে প্রবেশ করুন'}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {'অ্যাডমিন কর্তৃক প্রদত্ত আপনার ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'}
-            </p>
-          </div>
-
+    <AuthShell
+      eyebrow={'অ্যাকাউন্টস ও হিসাবরক্ষণ বিভাগ'}
+      tagline={'আর্থিক ও ফি ব্যবস্থাপনা পোর্টাল'}
+      features={[
+        { icon: ShieldCheck, text: 'ফি সংগ্রহ ও মানি রিসিপ্ট প্রিন্ট' },
+        { icon: BookOpen, text: 'বকেয়া হিসাব ও মাসিক বেতন ব্যবস্থাপনা' },
+        { icon: Award, text: 'দৈনন্দিন আয়-ব্যয় ভাউচার' },
+      ]}
+      stats={[
+        { value: '১২৮+ বছর', label: 'শিক্ষার ঐতিহ্য' },
+        { value: '৬ষ্ঠ – ১০ম', label: 'ভর্তি ও পরীক্ষার ফি' },
+        { value: 'উপসী', label: 'নড়িয়া, শরীয়তপুর' },
+      ]}
+      rightNote={'শিক্ষাবর্ষ ২০২৬ · হিসাবরক্ষণ অ্যাক্সেস'}
+      title={'হিসাবরক্ষণ পোর্টালে প্রবেশ করুন'}
+      subtitle={'অ্যাডমিন কর্তৃক প্রদত্ত আপনার ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'}
+    >
           {step === 'IDENTIFY' && (
             <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
               <FormField
@@ -758,7 +931,9 @@ export function AccountantLoginPage() {
               <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm">
                 <p className="font-semibold text-foreground">{accountName}</p>
                 <p className="text-muted-foreground">
-                  {`প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier})`}
+                  {otpChannel === 'email'
+                    ? `আপনার ইমেইলে প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier})`
+                    : `প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier}) — সার্ভার কনসোল দেখুন`}
                 </p>
               </div>
               <FormField
@@ -831,7 +1006,7 @@ export function AccountantLoginPage() {
             </form>
           )}
 
-          <div className="pt-4 border-t border-border flex items-center justify-between text-sm">
+          <div className="mt-6 pt-5 border-t border-border flex items-center justify-between text-sm">
             <Link href="/login" className="text-primary hover:underline font-medium">
               {'সাধারণ পোর্টাল লগইন'}
             </Link>
@@ -839,9 +1014,7 @@ export function AccountantLoginPage() {
               {'পাসওয়ার্ড ভুলে গেছেন?'}
             </Link>
           </div>
-        </Card>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 
@@ -898,108 +1071,23 @@ export function AdminGateLoginPage() {
   };
 
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-background">
-      {/* Left Institutional Brand Panel (Aligned with Portal Theme) */}
-      <aside className="hidden lg:flex lg:col-span-6 xl:col-span-5 relative overflow-hidden bg-[#102A78] text-white">
-        <img
-          src="/images/hero_campus_heritage_1795136893336.jpg"
-          alt={'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয় প্রাঙ্গণ'}
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-[#081642]/95 via-[#102A78]/80 to-[#081642]/70"
-        />
-
-        <div className="relative z-10 flex flex-col justify-between w-full p-10 xl:p-12">
-          <div className="flex items-center justify-between gap-4">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 text-sm font-medium text-white/85 hover:text-white transition-colors whitespace-nowrap"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span>{'পাবলিক ওয়েবসাইটে ফিরুন'}</span>
-            </Link>
-            <span className="text-sm font-medium text-white/80 tabular-nums whitespace-nowrap">
-              {'EIIN: ১১৩৫৮৫ · স্থাপিত ১৮৯৮'}
-            </span>
-          </div>
-
-          <div className="space-y-6 my-auto py-8">
-            <div className="inline-flex p-1.5 rounded-full bg-white shadow-lg ring-1 ring-white/30">
-              <SchoolEmblem size={76} className="ring-0" />
-            </div>
-
-            <div className="space-y-2.5">
-              <p className="text-sm font-semibold text-white/85">
-                {'সুরক্ষিত প্রশাসনিক কন্ট্রোল প্যানেল'}
-              </p>
-              <h1 className="text-3xl xl:text-4xl font-bold leading-tight tracking-tight text-white">
-                {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-              </h1>
-              <p className="text-base font-medium text-white/85">
-                {'“শিক্ষাই আলো, জ্ঞানই শক্তি” · অ্যাডমিন গেটওয়ে'}
-              </p>
-            </div>
-
-            <p className="text-base text-white/80 leading-relaxed max-w-md">
-              {'শুধুমাত্র অনুমোদিত সিস্টেম অ্যাডমিনিস্ট্রেটরদের জন্য সংরক্ষিত প্রবেশাধিকার — ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড এবং নিরাপত্তা অ্যাক্সেস কী দিয়ে প্রবেশ করুন।'}
-            </p>
-          </div>
-
-          <div className="pt-5 border-t border-white/15 flex items-center gap-3 text-sm text-white/75">
-            <ShieldCheck className="w-4 h-4 text-[#E2C15A] shrink-0" />
-            <span>
-              {'বহু-স্তরীয় নিরাপত্তা ও অডিট লগ দ্বারা সুরক্ষিত'}
-            </span>
-          </div>
-        </div>
-      </aside>
-
-      {/* Right Sign-In Workspace */}
-      <main className="lg:col-span-6 xl:col-span-7 flex flex-col min-h-screen bg-background">
-        <div className="flex items-center justify-between gap-4 px-6 sm:px-10 py-5">
-          <Link
-            href="/"
-            className="lg:hidden inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>{'মূল ওয়েবসাইট'}</span>
-          </Link>
-          <p className="hidden lg:block text-sm text-muted-foreground tabular-nums">
-            {'শিক্ষাবর্ষ ২০২৬ · প্রশাসনিক অ্যাক্সেস'}
-          </p>
-        </div>
-
-        <div className="flex-1 flex items-center justify-center px-6 sm:px-10 pb-10 pt-2">
-          <div className="w-full max-w-[440px] space-y-7">
-            <div className="flex items-center gap-3.5 lg:hidden pb-2 border-b border-border">
-              <SchoolEmblem size={48} />
-              <div>
-                <p className="font-bold text-foreground text-base leading-snug">
-                  {'বিঝারী উপসী তারা প্রসন্ন উচ্চ বিদ্যালয়'}
-                </p>
-                <p className="text-sm text-muted-foreground tabular-nums">
-                  {'স্থাপিত ১৮৯৮ · EIIN: ১১৩৫৮৫'}
-                </p>
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="inline-flex items-center gap-2 rounded-full bg-primary/10 text-primary px-3 py-1 text-xs font-semibold">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                <span>{'সুরক্ষিত অ্যাডমিন গেটওয়ে'}</span>
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {'অ্যাডমিনিস্ট্রেটর সাইন ইন'}
-              </h2>
-              <p className="text-base text-muted-foreground leading-relaxed">
-                {'আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড ও নিরাপত্তা অ্যাক্সেস কী প্রদান করুন।'}
-              </p>
-            </div>
-
-            <Card className="p-6 sm:p-7">
+    <AuthShell
+      eyebrow={'সুরক্ষিত প্রশাসনিক কন্ট্রোল প্যানেল'}
+      tagline={'“শিক্ষাই আলো, জ্ঞানই শক্তি” · অ্যাডমিন গেটওয়ে'}
+      features={[
+        { icon: ShieldCheck, text: 'বহু-স্তরীয় নিরাপত্তা ও অডিট লগ' },
+        { icon: ShieldAlert, text: 'নিরাপত্তা অ্যাক্সেস কী দিয়ে সুরক্ষিত' },
+        { icon: Users, text: 'শুধুমাত্র অনুমোদিত অ্যাডমিনিস্ট্রেটর' },
+      ]}
+      stats={[
+        { value: '১২৮+ বছর', label: 'শিক্ষার ঐতিহ্য' },
+        { value: '৬ষ্ঠ – ১০ম', label: 'বিজ্ঞান · মানবিক · ব্যবসায়' },
+        { value: 'উপসী', label: 'নড়িয়া, শরীয়তপুর' },
+      ]}
+      rightNote={'শিক্ষাবর্ষ ২০২৬ · প্রশাসনিক অ্যাক্সেস'}
+      title={'অ্যাডমিনিস্ট্রেটর সাইন ইন'}
+      subtitle={'আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর, পাসওয়ার্ড ও নিরাপত্তা অ্যাক্সেস কী প্রদান করুন।'}
+    >
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField
                   label={'ইমেইল অথবা মোবাইল নম্বর'}
@@ -1026,7 +1114,7 @@ export function AdminGateLoginPage() {
                     <Input
                       type={showPass ? 'text' : 'password'}
                       {...form.register('password')}
-                      placeholder="••••••••"
+                      placeholder="পাসওয়ার্ড লিখুন"
                       className="pl-10 pr-10"
                     />
                     <button
@@ -1050,7 +1138,7 @@ export function AdminGateLoginPage() {
                     <Input
                       type={showGateKey ? 'text' : 'password'}
                       {...form.register('accessKey')}
-                      placeholder="••••••••••••"
+                      placeholder="নিরাপত্তা অ্যাক্সেস কী লিখুন"
                       className="pl-10 pr-10 font-mono"
                     />
                     <button
@@ -1078,28 +1166,39 @@ export function AdminGateLoginPage() {
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </form>
-            </Card>
-          </div>
-        </div>
-      </main>
-    </div>
+    </AuthShell>
   );
 }
 
 export function ForgotPasswordPage() {
-  const [sent, setSent] = useState(false);
+  const router = useRouter();
+  const [step, setStep] = useState<'REQUEST' | 'VERIFY_OTP'>('REQUEST');
   const [contact, setContact] = useState('');
+  const [targetIdentifier, setTargetIdentifier] = useState('');
+  const [channel, setChannel] = useState<'email' | 'phone'>('email');
+  const [otp, setOtp] = useState('');
+
   const [forgotPasswordApi, { isLoading: sending }] = useForgotPasswordMutation();
+  const [verifyOtpApi, { isLoading: verifying }] = useVerifyOtpMutation();
+  const [resendOtpApi, { isLoading: resending }] = useResendOtpMutation();
 
   const handleForgot = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!contact.trim()) return;
+    const trimmed = contact.trim();
+    if (!trimmed) return;
 
     try {
-      await forgotPasswordApi({ email: contact.trim() }).unwrap();
-      setSent(true);
+      const res = await forgotPasswordApi({ email: trimmed }).unwrap();
+      const detectedChannel =
+        res?.channel ?? (trimmed.includes('@') ? 'email' : 'phone');
+      setChannel(detectedChannel);
+      setTargetIdentifier(res?.identifier || trimmed);
+      setOtp('');
+      setStep('VERIFY_OTP');
       toast.success(
-        'পাসওয়ার্ড রিসেট নির্দেশনা সফলভাবে পাঠানো হয়েছে।'
+        detectedChannel === 'email'
+          ? 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি আপনার ইমেইলে পাঠানো হয়েছে।'
+          : 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি কনসোল লগে পাঠানো হয়েছে।',
       );
     } catch (err: any) {
       toast.error(
@@ -1110,23 +1209,115 @@ export function ForgotPasswordPage() {
     }
   };
 
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanOtp = otp.trim();
+    if (!/^\d{6}$/.test(cleanOtp)) {
+      toast.error('৬-সংখ্যার সঠিক ওটিপি কোড লিখুন।');
+      return;
+    }
+
+    try {
+      const res = await verifyOtpApi({
+        email: targetIdentifier,
+        code: cleanOtp,
+        type: 'PASSWORD_RESET',
+      }).unwrap();
+
+      if (!res?.resetToken) {
+        toast.error('রিসেট টোকেন পাওয়া যায়নি। আবার চেষ্টা করুন।');
+        return;
+      }
+
+      toast.success('ওটিপি যাচাই সফল হয়েছে। নতুন পাসওয়ার্ড সেট করুন।');
+      router.push(`/reset-password?token=${encodeURIComponent(res.resetToken)}`);
+    } catch (err: any) {
+      toast.error(
+        err?.data?.message ||
+          err?.message ||
+          'ওটিপি যাচাই ব্যর্থ হয়েছে।',
+      );
+    }
+  };
+
+  const handleResendOtp = async () => {
+    try {
+      const res = await resendOtpApi({
+        email: targetIdentifier,
+        type: 'PASSWORD_RESET',
+      }).unwrap();
+      toast.success(
+        res?.channel === 'phone' || channel === 'phone'
+          ? 'নতুন ওটিপি কনসোল লগে পাঠানো হয়েছে।'
+          : 'আপনার ইমেইলে নতুন ওটিপি পাঠানো হয়েছে।',
+      );
+    } catch (err: any) {
+      toast.error(
+        err?.data?.message ||
+          err?.message ||
+          'পুনরায় কোড পাঠানো যায়নি।',
+      );
+    }
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <Card className="max-w-md w-full p-7 space-y-4">
         <SchoolEmblem size={48} />
         <h1 className="text-xl font-bold text-foreground">{'পাসওয়ার্ড পুনরুদ্ধার'}</h1>
-        {sent ? (
-          <div className="space-y-3 text-sm text-muted-foreground">
-            <p className="text-success font-medium flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4" />
-              {'পুনরুদ্ধার নির্দেশনা আপনার ইমেইলে পাঠানো হয়েছে।'}
-            </p>
-            <Link href="/reset-password">
-              <Button variant="primary" size="sm">
-                {'নতুন পাসওয়ার্ড সেট করুন'}
-              </Button>
-            </Link>
-          </div>
+        {step === 'VERIFY_OTP' ? (
+          <form onSubmit={handleVerifyOtp} className="space-y-4">
+            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3.5 text-sm text-foreground space-y-1">
+              <p className="font-medium flex items-center gap-2 text-primary">
+                <CheckCircle2 className="w-4 h-4 shrink-0" />
+                <span>
+                  {channel === 'email'
+                    ? 'আপনার ইমেইলে ওটিপি পাঠানো হয়েছে'
+                    : 'মোবাইল নম্বরে (কনসোল লগে) ওটিপি পাঠানো হয়েছে'}
+                </span>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {`${targetIdentifier} — নিচে ৬-সংখ্যার কোডটি লিখুন (মেয়াদ ১০ মিনিট)।`}
+              </p>
+            </div>
+
+            <FormField label={'৬-সংখ্যার ওটিপি (OTP)'} required>
+              <Input
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="123456"
+                className="font-mono tracking-[0.35em] text-center text-lg"
+                required
+              />
+            </FormField>
+
+            <Button type="submit" variant="primary" className="w-full" disabled={verifying}>
+              {verifying ? 'যাচাই হচ্ছে...' : 'ওটিপি যাচাই ও এগিয়ে যান'}
+            </Button>
+
+            <div className="flex items-center justify-between text-sm pt-1">
+              <button
+                type="button"
+                onClick={handleResendOtp}
+                disabled={resending}
+                className="text-primary hover:underline font-medium disabled:opacity-50 cursor-pointer"
+              >
+                {resending ? 'পাঠানো হচ্ছে...' : 'পুনরায় কোড পাঠান'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStep('REQUEST');
+                  setOtp('');
+                }}
+                className="text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                {'তথ্য পরিবর্তন'}
+              </button>
+            </div>
+          </form>
         ) : (
           <form onSubmit={handleForgot} className="space-y-4">
             <FormField label={'ইমেইল অথবা মোবাইল নম্বর'} required>
@@ -1150,16 +1341,21 @@ export function ForgotPasswordPage() {
   );
 }
 
-export function ResetPasswordPage() {
+function ResetPasswordContent() {
   const router = useRouter();
-  const [token, setToken] = useState('');
+  const searchParams = useSearchParams();
+  const urlToken = searchParams.get('token') ?? '';
+  const [manualToken, setManualToken] = useState('');
   const [pass, setPass] = useState('');
+  const [confirmPass, setConfirmPass] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [resetPasswordApi, { isLoading: resetting }] = useResetPasswordMutation();
 
+  const activeToken = (urlToken || manualToken).trim();
+
   const handleReset = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!token.trim()) {
+    if (!activeToken) {
       toast.error('রিসেট টোকেন আবশ্যক');
       return;
     }
@@ -1167,9 +1363,13 @@ export function ResetPasswordPage() {
       toast.error('কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন');
       return;
     }
+    if (pass !== confirmPass) {
+      toast.error('পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড মিলছে না');
+      return;
+    }
 
     try {
-      await resetPasswordApi({ resetToken: token.trim(), newPassword: pass }).unwrap();
+      await resetPasswordApi({ resetToken: activeToken, newPassword: pass }).unwrap();
       toast.success('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।');
       router.push('/login');
     } catch (err: any) {
@@ -1184,23 +1384,32 @@ export function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center p-6 bg-background">
       <Card className="max-w-md w-full p-7 space-y-4">
+        <SchoolEmblem size={48} />
         <h1 className="text-xl font-bold text-foreground">{'নতুন পাসওয়ার্ড নির্ধারণ'}</h1>
+        {urlToken && (
+          <div className="rounded-xl border border-success/25 bg-success/5 p-3 text-sm text-success flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{'ওটিপি যাচাই সম্পন্ন হয়েছে। এবার আপনার নতুন পাসওয়ার্ড সেট করুন।'}</span>
+          </div>
+        )}
         <form onSubmit={handleReset} className="space-y-4">
-          <FormField label={'রিসেট টোকেন'} required>
-            <Input
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="যেমন: eyJhbGci..."
-              required
-            />
-          </FormField>
+          {!urlToken && (
+            <FormField label={'রিসেট টোকেন'} required>
+              <Input
+                value={manualToken}
+                onChange={(e) => setManualToken(e.target.value)}
+                placeholder="যেমন: eyJhbGci..."
+                required
+              />
+            </FormField>
+          )}
           <FormField label={'নতুন পাসওয়ার্ড'} required>
             <div className="relative">
               <Input
                 type={showPass ? 'text' : 'password'}
                 value={pass}
                 onChange={(e) => setPass(e.target.value)}
-                placeholder="••••••••"
+                placeholder="কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড লিখুন"
                 className="pr-10"
                 required
               />
@@ -1214,12 +1423,40 @@ export function ResetPasswordPage() {
               </button>
             </div>
           </FormField>
+          <FormField label={'পাসওয়ার্ড নিশ্চিত করুন'} required>
+            <Input
+              type={showPass ? 'text' : 'password'}
+              value={confirmPass}
+              onChange={(e) => setConfirmPass(e.target.value)}
+              placeholder="পুনরায় নতুন পাসওয়ার্ড লিখুন"
+              required
+            />
+          </FormField>
           <Button type="submit" variant="primary" className="w-full" disabled={resetting}>
-            {resetting ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+            {resetting ? 'সংরক্ষণ হচ্ছে...' : 'পাসওয়ার্ড সংরক্ষণ করুন'}
           </Button>
+          <Link href="/forgot-password" className="block text-center text-sm text-primary hover:underline">
+            {'পুনরায় ওটিপি অনুরোধ করুন'}
+          </Link>
         </form>
       </Card>
     </div>
+  );
+}
+
+export function ResetPasswordPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center p-6 bg-background">
+          <Card className="max-w-md w-full p-7 text-center text-sm text-muted-foreground">
+            {'লোড হচ্ছে...'}
+          </Card>
+        </div>
+      }
+    >
+      <ResetPasswordContent />
+    </Suspense>
   );
 }
 

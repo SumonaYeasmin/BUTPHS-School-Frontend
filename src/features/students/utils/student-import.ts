@@ -14,7 +14,6 @@ import { parseAddressToStructured } from '@/src/features/admission/rules';
 
 export interface StudentImportRow {
   rowNumber: number;
-  studentId: string;
   nameEn: string;
   nameBn: string;
   gender: string;
@@ -26,6 +25,7 @@ export interface StudentImportRow {
   studentPhone: string;
   photo: string;
   boardRegistrationNo: string;
+  boardRoll: string;
   boardRegistrationSession: string;
   rfidCardNo: string;
   admissionDate: string;
@@ -106,7 +106,6 @@ export interface PreparedStudentImportRow {
 }
 
 export const STUDENT_IMPORT_HEADERS: Array<keyof Omit<StudentImportRow, 'rowNumber' | 'previousGpa'>> = [
-  'studentId',
   'nameEn',
   'nameBn',
   'gender',
@@ -118,6 +117,7 @@ export const STUDENT_IMPORT_HEADERS: Array<keyof Omit<StudentImportRow, 'rowNumb
   'studentPhone',
   'photo',
   'boardRegistrationNo',
+  'boardRoll',
   'boardRegistrationSession',
   'rfidCardNo',
   'admissionDate',
@@ -482,6 +482,7 @@ export function prepareStudentImportRow(
     transferCertificateNo: row.transferCertificateNo.trim(),
     transferCertificateDate: row.transferCertificateDate.trim(),
     boardRegistrationNo: normalizeDigits(row.boardRegistrationNo.trim()),
+    boardRoll: normalizeDigits(row.boardRoll.trim()),
     boardRegistrationSession: row.boardRegistrationSession.trim(),
     photoPreview: row.photo.trim() || null,
     studentNameBn: row.nameBn.trim(),
@@ -548,7 +549,6 @@ export function prepareStudentImportRow(
     sectionName: section.name,
     payload: {
       ...payload,
-      ...(row.studentId.trim() ? { studentId: row.studentId.trim() } : {}),
       ...(row.rfidCardNo.trim() ? { rfidCardNo: row.rfidCardNo.trim() } : {}),
       ...(row.admissionDate.trim() ? { admissionDate: row.admissionDate.trim() } : {}),
     },

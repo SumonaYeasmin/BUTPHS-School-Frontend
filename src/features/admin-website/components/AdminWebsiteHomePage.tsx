@@ -161,7 +161,6 @@ export function AdminWebsiteHomePage({
     eiin: '',
     schoolCode: '',
     establishedYear: '1898',
-    publishStudentCount: false,
     campusLandDecimals: '',
     campusBuildingCount: '',
     campusClassroomCount: '',
@@ -215,7 +214,6 @@ export function AdminWebsiteHomePage({
         eiin: db.schoolProfile.eiin ?? '',
         schoolCode: db.schoolProfile.schoolCode ?? '',
         establishedYear: String(db.schoolProfile.establishedYear ?? 1898),
-        publishStudentCount: db.schoolProfile.publishStudentCount ?? false,
         campusLandDecimals: String(db.schoolProfile.campusLandDecimals ?? ''),
         campusBuildingCount: String(db.schoolProfile.campusBuildingCount ?? ''),
         campusClassroomCount: String(db.schoolProfile.campusClassroomCount ?? ''),
@@ -267,7 +265,6 @@ export function AdminWebsiteHomePage({
     try {
       const existingSocial = db.schoolProfile?.socialLinks ?? {};
       await updateProfile({
-        publishStudentCount: profileForm.publishStudentCount,
         campusLandDecimals: profileForm.campusLandDecimals === '' ? null : Number(profileForm.campusLandDecimals),
         campusBuildingCount: profileForm.campusBuildingCount === '' ? null : Number(profileForm.campusBuildingCount),
         campusClassroomCount: profileForm.campusClassroomCount === '' ? null : Number(profileForm.campusClassroomCount),
@@ -616,14 +613,7 @@ export function AdminWebsiteHomePage({
                 ))}
               </div>
             </fieldset>
-            <section className="flex flex-col gap-2 rounded-xl border border-border p-3 sm:flex-row sm:items-center sm:justify-between sm:p-4">
-              <div>
-                <h2 className="text-sm font-bold text-foreground">{'হোমপেজের একাডেমিক পরিসংখ্যান'}</h2>
-                <p className="text-xs text-muted-foreground">{'চলতি শিক্ষাবর্ষের ভর্তি রেকর্ড যাচাই করে চালু করুন।'}</p>
-              </div>
-              <Switch checked={profileForm.publishStudentCount} onChange={(publishStudentCount) => setProfileForm({ ...profileForm, publishStudentCount })} label="মোট শিক্ষার্থী ও নতুন ভর্তির সংখ্যা প্রকাশ করুন" />
-            </section>
-            <div className="flex flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
               <Button type="submit" variant="primary" disabled={savingProfile}>
                 <Save className="w-4 h-4" />
                 {savingProfile ? 'সংরক্ষণ হচ্ছে...' : 'হোমপেজের তথ্য সংরক্ষণ করুন'}

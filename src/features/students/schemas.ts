@@ -11,6 +11,7 @@ export const studentRegistrationSchema = z.object({
   religion: z.nativeEnum(Religion),
   birthCertificateNo: z.string().regex(/^\d{17}$/, '১৭ ডিজিটের জন্ম সনদ নম্বর দিন'),
   boardRegistrationNo: z.string().optional(),
+  boardRoll: z.string().regex(/^[0-9]{4,10}$/, 'বোর্ড রোল/আইডি ৪–১০ ডিজিটের হতে হবে').optional().or(z.literal('')),
   presentAddress: z.string().min(5, 'বর্তমান ঠিকানা আবশ্যক'),
   permanentAddress: z.string().min(5, 'স্থায়ী ঠিকানা আবশ্যক'),
   fatherNameEn: z.string().min(2, 'পিতার ইংরেজি নাম আবশ্যক'),

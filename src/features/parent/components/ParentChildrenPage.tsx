@@ -106,8 +106,6 @@ export function ParentChildrenPage() {
                 key={child.mappingId}
                 className="overflow-hidden border border-border/90 shadow-xs hover:shadow-md hover:border-primary/40 transition-all flex flex-col justify-between"
               >
-                <div className="h-1.5 w-full bg-gradient-to-r from-primary via-primary/80 to-secondary" />
-
                 <div className="p-4 sm:p-6 space-y-4 sm:space-y-5">
                   {/* Identity Header */}
                   <div className="flex items-center gap-3.5 sm:gap-4 min-w-0">

@@ -7,6 +7,7 @@ import {
   BD_NID_REGEX,
   BD_PHONE_REGEX,
   BOARD_REG_REGEX,
+  BOARD_ROLL_REGEX,
   calculateAgeYears,
   getClassAdmissionRules,
   normalizeDigits,
@@ -52,6 +53,7 @@ export const unifiedAdmissionBaseSchema = z.object({
   transferCertificateNo: z.string().trim().optional().default(''),
   transferCertificateDate: z.string().trim().optional().default(''),
   boardRegistrationNo: z.string().trim().optional().default(''),
+  boardRoll: z.string().trim().optional().default(''),
   boardRegistrationSession: z.string().trim().optional().default(''),
 
   // Step 2: Student Identity & Passport Photo
@@ -229,6 +231,17 @@ export function buildUnifiedAdmissionSchema(
           message: 'বোর্ড রেজিস্ট্রেশন নম্বর ৮–১৪ ডিজিটের হতে হবে।',
         });
       }
+    }
+
+    if (
+      data.boardRoll.trim() &&
+      !BOARD_ROLL_REGEX.test(normalizeDigits(data.boardRoll.trim()))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['boardRoll'],
+        message: 'বোর্ড রোল/আইডি ৪–১০ ডিজিটের হতে হবে।',
+      });
     }
 
     // --- STEP 2: Student Identity, BDRIS 17-Digit Check & Sensible Date Sanity ---
@@ -595,6 +608,7 @@ export const ADMISSION_STEP_FIELDS: Record<1 | 2 | 3 | 4, string[]> = {
     'transferCertificateNo',
     'transferCertificateDate',
     'boardRegistrationNo',
+    'boardRoll',
     'boardRegistrationSession',
   ],
   2: [

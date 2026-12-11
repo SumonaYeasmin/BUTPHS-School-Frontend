@@ -37,7 +37,13 @@ export interface Staff {
   joiningDate?: string | null;
   leavingDate?: string | null;
   displayOrder: number;
+  /** পদমর্যাদা ক্রম (১ = ধরনের সর্বোচ্চ পদ); backend পদবি থেকে নির্ধারণ করে */
+  designationRank?: number;
   status: StaffStatus;
+  /** এমপিও (MPO) ভুক্ত কিনা */
+  isMpo?: boolean;
+  /** এমপিও ইনডেক্স নম্বর */
+  mpoIndexNo?: string | null;
   createdAt: string;
   updatedAt: string;
 }
