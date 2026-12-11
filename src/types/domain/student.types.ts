@@ -39,6 +39,8 @@ export interface Student {
   prevExamGpa?: number | null;
   nationality?: string | null;
   studentPhone?: string | null;
+  fatherAlive?: boolean;
+  motherAlive?: boolean;
   admissionType?: "NEW" | "TRANSFER" | "READMISSION" | null;
   transferCertificateNo?: string | null;
   transferCertificateDate?: string | null;

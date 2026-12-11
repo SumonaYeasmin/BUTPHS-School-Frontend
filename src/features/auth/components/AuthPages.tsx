@@ -25,11 +25,9 @@ import {
   adminLoginSchema,
   loginSchema,
   portalInitiateSchema,
-  portalSetupPasswordSchema,
   type AdminLoginFormValues,
   type LoginFormValues,
   type PortalInitiateFormValues,
-  type PortalSetupPasswordFormValues,
 } from '../schemas';
 import { useAppDispatch } from '@/src/store/hooks';
 import { setCredentials } from '@/src/store/slices/authSlice';
@@ -37,13 +35,13 @@ import {
   useAdminLoginMutation,
   useLoginUserMutation,
   usePortalInitiateMutation,
-  usePortalSetupPasswordMutation,
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useVerifyOtpMutation,
   useResendOtpMutation,
   type LoginResponseData,
 } from '../api/auth.api';
+import { savePortalSetupSession } from '../utils/portal-setup-session';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
 
@@ -58,7 +56,7 @@ type AuthShellProps = {
   children: React.ReactNode;
 };
 
-function AuthShell({
+export function AuthShell({
   eyebrow,
   tagline,
   features,
@@ -219,33 +217,25 @@ function AuthShell({
 export function LoginPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const [step, setStep] = useState<'IDENTIFY' | 'ENTER_PASSWORD' | 'SET_PASSWORD'>('IDENTIFY');
+  const [step, setStep] = useState<'IDENTIFY' | 'ENTER_PASSWORD'>('IDENTIFY');
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
-  const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
-  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
     defaultValues: { identifier: '' },
   });
 
-  const setupForm = useForm<PortalSetupPasswordFormValues>({
-    resolver: zodResolver(portalSetupPasswordSchema),
-    defaultValues: { otp: '', password: '', confirmPassword: '' },
-  });
-
   const [portalInitiateApi, { isLoading: isInitiating }] = usePortalInitiateMutation();
-  const [portalSetupPasswordApi, { isLoading: isSettingPassword }] = usePortalSetupPasswordMutation();
   const [loginApi, { isLoading: isLoggingIn }] = useLoginUserMutation();
 
   const completePortalSession = (res: LoginResponseData) => {
     const roles = res.user?.roles || [];
     if (roles.includes('ADMIN') || roles.includes('SUPER_ADMIN')) {
-      toast.error('এই পোর্টাল দিয়ে অ্যাডমিন প্রবেশ অনুমোদিত নয়।');
+      setFormError('এই পোর্টাল দিয়ে অ্যাডমিন প্রবেশ অনুমোদিত নয়।');
       return;
     }
 
@@ -253,7 +243,7 @@ export function LoginPage() {
       roles.includes(candidate)
     );
     if (!role) {
-      toast.error('এই অ্যাকাউন্টের কোনো পোর্টাল অ্যাক্সেস নেই।');
+      setFormError('এই অ্যাকাউন্টের কোনো পোর্টাল অ্যাক্সেস নেই।');
       return;
     }
 
@@ -282,32 +272,33 @@ export function LoginPage() {
   };
 
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
+    setFormError(null);
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
       const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
-      setOtpChannel(ch);
-      setVerifiedIdentifier(res.identifier);
-      setAccountName(res.name);
-      setMaskedTarget(
+      const masked =
         ch === 'email'
           ? (res.maskedEmail || res.maskedPhone || null)
-          : (res.maskedPhone || res.maskedEmail || null),
-      );
+          : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
-        setupForm.reset({ otp: '', password: '', confirmPassword: '' });
-        setStep('SET_PASSWORD');
-        toast.info(
-          ch === 'email'
-            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
-            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
-        );
+        savePortalSetupSession({
+          identifier: res.identifier,
+          name: res.name,
+          channel: ch,
+          maskedTarget: masked,
+          portal: 'portal',
+          otpSentAt: Date.now(),
+        });
+        router.push('/login/verify-otp');
       } else {
+        setVerifiedIdentifier(res.identifier);
+        setAccountName(res.name);
         setPasswordInput('');
         setStep('ENTER_PASSWORD');
       }
     } catch (err: any) {
-      toast.error(
+      setFormError(
         err?.data?.message ||
           err?.message ||
           'অ্যাকাউন্ট যাচাই করা যায়নি। সঠিক ইমেইল বা মোবাইল নম্বর দিন।'
@@ -317,8 +308,9 @@ export function LoginPage() {
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (passwordInput.length < 6) {
-      toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      setFormError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
       return;
     }
     try {
@@ -328,7 +320,7 @@ export function LoginPage() {
       }).unwrap();
       completePortalSession(res);
     } catch (err: any) {
-      toast.error(
+      setFormError(
         err?.data?.message ||
           err?.message ||
           'লগইন ব্যর্থ হয়েছে। সঠিক পাসওয়ার্ড দিন।'
@@ -336,28 +328,10 @@ export function LoginPage() {
     }
   };
 
-  const handleSetupPasswordSubmit = async (values: PortalSetupPasswordFormValues) => {
-    try {
-      const res = await portalSetupPasswordApi({
-        identifier: verifiedIdentifier,
-        otp: values.otp.trim(),
-        password: values.password,
-        confirmPassword: values.confirmPassword,
-      }).unwrap();
-      completePortalSession(res);
-    } catch (err: any) {
-      toast.error(
-        err?.data?.message ||
-          err?.message ||
-          'পাসওয়ার্ড সেট করা যায়নি। ওটিপি ও তথ্য যাচাই করুন।'
-      );
-    }
-  };
-
   const resetToIdentify = () => {
+    setFormError(null);
     setStep('IDENTIFY');
     setPasswordInput('');
-    setupForm.reset();
   };
 
   return (
@@ -507,20 +481,27 @@ export function LoginPage() {
 
             <div className="space-y-3">
               <h2 className="text-3xl sm:text-[2rem] font-bold tracking-tight text-[#0B1E59]">
-                {step === 'SET_PASSWORD' ? 'নতুন পাসওয়ার্ড সেট করুন' : 'পোর্টাল সাইন ইন'}
+                {'পোর্টাল সাইন ইন'}
               </h2>
               <p className="text-base text-muted-foreground leading-relaxed">
                 {step === 'IDENTIFY' &&
                   'পোর্টালে প্রবেশ করতে আপনার নিবন্ধিত ইমেইল বা মোবাইল নম্বর দিন।'}
                 {step === 'ENTER_PASSWORD' &&
                   `স্বাগতম, ${accountName || verifiedIdentifier} — প্রবেশ করতে আপনার পাসওয়ার্ড দিন।`}
-                {step === 'SET_PASSWORD' &&
-                  `স্বাগতম, ${accountName || verifiedIdentifier} — প্রথমবার লগইনের জন্য ওটিপি যাচাই করে পাসওয়ার্ড সেট করুন।`}
               </p>
             </div>
 
             <div className="relative rounded-2xl bg-white shadow-[0_20px_50px_-20px_rgba(16,42,120,0.35)] ring-1 ring-[#102A78]/10 overflow-hidden">
               <div className="p-6 sm:p-8">
+              {formError && (
+                <div
+                  role="alert"
+                  className="mb-4 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+                >
+                  <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                  <span>{formError}</span>
+                </div>
+              )}
               {step === 'IDENTIFY' && (
                 <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
                   <FormField
@@ -605,107 +586,6 @@ export function LoginPage() {
                   </Button>
                 </form>
               )}
-
-              {step === 'SET_PASSWORD' && (
-                <form onSubmit={setupForm.handleSubmit(handleSetupPasswordSubmit)} className="space-y-4">
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-info/30 bg-tint-blue px-3.5 py-2.5 text-sm text-primary">
-                    <div>
-                      <p className="font-semibold">
-                        {'প্রথমবার লগইন যাচাইকরণ'}
-                      </p>
-                      <p className="opacity-90 mt-0.5">
-                        {otpChannel === 'email'
-                          ? maskedTarget
-                            ? `আপনার ইমেইলে ওটিপি পাঠানো হয়েছে: ${maskedTarget}`
-                            : 'আপনার ইমেইলে পাঠানো ৬-সংখ্যার ওটিপি কোডটি দিন।'
-                          : maskedTarget
-                            ? `ওটিপি পাঠানো হয়েছে: ${maskedTarget} (সার্ভার কনসোলে দেখুন)`
-                            : 'সার্ভার কনসোল লগ থেকে ৬-সংখ্যার ওটিপি কোডটি দিন।'}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={resetToIdentify}
-                      className="font-semibold text-primary hover:underline shrink-0 cursor-pointer"
-                    >
-                      {'ফিরুন'}
-                    </button>
-                  </div>
-
-                  <FormField
-                    label={'৬-সংখ্যার ওটিপি কোড'}
-                    required
-                    error={setupForm.formState.errors.otp?.message}
-                  >
-                    <Input
-                      {...setupForm.register('otp')}
-                      maxLength={6}
-                      placeholder="123456"
-                      className="tracking-widest text-center font-mono text-base"
-                    />
-                  </FormField>
-
-                  <FormField
-                    label={'নতুন পাসওয়ার্ড'}
-                    required
-                    error={setupForm.formState.errors.password?.message}
-                  >
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <Input
-                        type={showPass ? 'text' : 'password'}
-                        {...setupForm.register('password')}
-                        placeholder="কমপক্ষে ৮ অক্ষর (অক্ষর + সংখ্যা)"
-                        className="pl-10 pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPass((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </FormField>
-
-                  <FormField
-                    label={'পাসওয়ার্ড নিশ্চিত করুন'}
-                    required
-                    error={setupForm.formState.errors.confirmPassword?.message}
-                  >
-                    <div className="relative">
-                      <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                      <Input
-                        type={showConfirmPass ? 'text' : 'password'}
-                        {...setupForm.register('confirmPassword')}
-                        placeholder="পুনরায় পাসওয়ার্ড দিন"
-                        className="pl-10 pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowConfirmPass((v) => !v)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                      >
-                        {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </FormField>
-
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    disabled={isSettingPassword}
-                    className="w-full h-11 text-base font-semibold mt-1"
-                  >
-                    <span>
-                      {isSettingPassword
-                        ? 'সংরক্ষণ হচ্ছে...'
-                        : 'পাসওয়ার্ড সেট করে প্রবেশ করুন'}
-                    </span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </form>
-              )}
               </div>
             </div>
 
@@ -726,33 +606,25 @@ export function LoginPage() {
 export function AccountantLoginPage() {
   const dispatch = useAppDispatch();
   const router = useRouter();
-  const [step, setStep] = useState<'IDENTIFY' | 'ENTER_PASSWORD' | 'SET_PASSWORD'>('IDENTIFY');
+  const [step, setStep] = useState<'IDENTIFY' | 'ENTER_PASSWORD'>('IDENTIFY');
   const [verifiedIdentifier, setVerifiedIdentifier] = useState('');
   const [accountName, setAccountName] = useState('');
-  const [maskedTarget, setMaskedTarget] = useState<string | null>(null);
-  const [otpChannel, setOtpChannel] = useState<'email' | 'phone'>('phone');
   const [passwordInput, setPasswordInput] = useState('');
   const [showPass, setShowPass] = useState(false);
-  const [showConfirmPass, setShowConfirmPass] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const identifyForm = useForm<PortalInitiateFormValues>({
     resolver: zodResolver(portalInitiateSchema),
     defaultValues: { identifier: '' },
   });
 
-  const setupForm = useForm<PortalSetupPasswordFormValues>({
-    resolver: zodResolver(portalSetupPasswordSchema),
-    defaultValues: { otp: '', password: '', confirmPassword: '' },
-  });
-
   const [portalInitiateApi, { isLoading: isInitiating }] = usePortalInitiateMutation();
-  const [portalSetupPasswordApi, { isLoading: isSettingPassword }] = usePortalSetupPasswordMutation();
   const [loginApi, { isLoading: isLoggingIn }] = useLoginUserMutation();
 
   const completeAccountantSession = (res: LoginResponseData) => {
     const roles = res.user?.roles || [];
     if (!roles.includes('ACCOUNTANT')) {
-      toast.error('এই লগইন শুধুমাত্র অ্যাকাউন্ট্যান্ট রোলের ব্যবহারকারীদের জন্য।');
+      setFormError('এই লগইন শুধুমাত্র অ্যাকাউন্ট্যান্ট রোলের ব্যবহারকারীদের জন্য।');
       return;
     }
 
@@ -776,32 +648,33 @@ export function AccountantLoginPage() {
   };
 
   const handleInitiateSubmit = async (values: PortalInitiateFormValues) => {
+    setFormError(null);
     try {
       const res = await portalInitiateApi({ identifier: values.identifier.trim() }).unwrap();
       const ch = res.channel ?? (values.identifier.includes('@') ? 'email' : 'phone');
-      setOtpChannel(ch);
-      setVerifiedIdentifier(res.identifier);
-      setAccountName(res.name);
-      setMaskedTarget(
+      const masked =
         ch === 'email'
           ? (res.maskedEmail || res.maskedPhone || null)
-          : (res.maskedPhone || res.maskedEmail || null),
-      );
+          : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
-        setupForm.reset({ otp: '', password: '', confirmPassword: '' });
-        setStep('SET_PASSWORD');
-        toast.info(
-          ch === 'email'
-            ? 'প্রথমবার লগইনের জন্য আপনার ইমেইলে একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
-            : 'প্রথমবার লগইনের জন্য কনসোলে (এসএমএস লগে) একটি ওটিপি পাঠানো হয়েছে। পাসওয়ার্ড সেট করুন।'
-        );
+        savePortalSetupSession({
+          identifier: res.identifier,
+          name: res.name,
+          channel: ch,
+          maskedTarget: masked,
+          portal: 'accountant',
+          otpSentAt: Date.now(),
+        });
+        router.push('/login/verify-otp');
       } else {
+        setVerifiedIdentifier(res.identifier);
+        setAccountName(res.name);
         setPasswordInput('');
         setStep('ENTER_PASSWORD');
       }
     } catch (err: any) {
-      toast.error(
+      setFormError(
         err?.data?.message ||
           err?.message ||
           'অ্যাকাউন্ট যাচাই করা যায়নি। সঠিক ইমেইল বা মোবাইল নম্বর দিন।'
@@ -811,8 +684,9 @@ export function AccountantLoginPage() {
 
   const handlePasswordSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormError(null);
     if (passwordInput.length < 6) {
-      toast.error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      setFormError('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
       return;
     }
     try {
@@ -822,28 +696,10 @@ export function AccountantLoginPage() {
       }).unwrap();
       completeAccountantSession(res);
     } catch (err: any) {
-      toast.error(
+      setFormError(
         err?.data?.message ||
           err?.message ||
           'লগইন তথ্য সঠিক নয়। অনুগ্রহ করে আবার চেষ্টা করুন।'
-      );
-    }
-  };
-
-  const handleSetupPasswordSubmit = async (values: PortalSetupPasswordFormValues) => {
-    try {
-      const res = await portalSetupPasswordApi({
-        identifier: verifiedIdentifier,
-        otp: values.otp.trim(),
-        password: values.password,
-        confirmPassword: values.confirmPassword,
-      }).unwrap();
-      completeAccountantSession(res);
-    } catch (err: any) {
-      toast.error(
-        err?.data?.message ||
-          err?.message ||
-          'পাসওয়ার্ড সেট করা যায়নি। ওটিপি ও তথ্য যাচাই করুন।'
       );
     }
   };
@@ -866,6 +722,15 @@ export function AccountantLoginPage() {
       title={'হিসাবরক্ষণ পোর্টালে প্রবেশ করুন'}
       subtitle={'অ্যাডমিন কর্তৃক প্রদত্ত আপনার ইমেইল বা মোবাইল নম্বর ও পাসওয়ার্ড দিয়ে লগইন করুন।'}
     >
+          {formError && (
+            <div
+              role="alert"
+              className="mb-4 flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm text-destructive"
+            >
+              <ShieldAlert className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          )}
           {step === 'IDENTIFY' && (
             <form onSubmit={identifyForm.handleSubmit(handleInitiateSubmit)} className="space-y-4">
               <FormField
@@ -921,86 +786,6 @@ export function AccountantLoginPage() {
                 </Button>
                 <Button type="submit" variant="primary" className="flex-1" disabled={isLoggingIn}>
                   {isLoggingIn ? 'যাচাই করা হচ্ছে...' : 'অ্যাকাউন্ট্যান্ট পোর্টালে প্রবেশ করুন'}
-                </Button>
-              </div>
-            </form>
-          )}
-
-          {step === 'SET_PASSWORD' && (
-            <form onSubmit={setupForm.handleSubmit(handleSetupPasswordSubmit)} className="space-y-4">
-              <div className="rounded-lg border border-primary/25 bg-primary/5 px-3 py-2 text-sm">
-                <p className="font-semibold text-foreground">{accountName}</p>
-                <p className="text-muted-foreground">
-                  {otpChannel === 'email'
-                    ? `আপনার ইমেইলে প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier})`
-                    : `প্রথম লগইন ওটিপি পাঠানো হয়েছে (${maskedTarget || verifiedIdentifier}) — সার্ভার কনসোল দেখুন`}
-                </p>
-              </div>
-              <FormField
-                label={'৬-সংখ্যার ওটিপি (OTP)'}
-                required
-                error={setupForm.formState.errors.otp?.message}
-              >
-                <Input
-                  {...setupForm.register('otp')}
-                  placeholder={'যেমন: 123456'}
-                  maxLength={6}
-                />
-              </FormField>
-              <FormField
-                label={'নতুন পাসওয়ার্ড'}
-                required
-                error={setupForm.formState.errors.password?.message}
-              >
-                <div className="relative">
-                  <Input
-                    type={showPass ? 'text' : 'password'}
-                    {...setupForm.register('password')}
-                    placeholder={'কমপক্ষে ৬ অক্ষর'}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label={'পাসওয়ার্ড দেখুন'}
-                  >
-                    {showPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </FormField>
-              <FormField
-                label={'পাসওয়ার্ড নিশ্চিত করুন'}
-                required
-                error={setupForm.formState.errors.confirmPassword?.message}
-              >
-                <div className="relative">
-                  <Input
-                    type={showConfirmPass ? 'text' : 'password'}
-                    {...setupForm.register('confirmPassword')}
-                    placeholder={'পুনরায় পাসওয়ার্ড লিখুন'}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPass((v) => !v)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
-                    aria-label={'পাসওয়ার্ড দেখুন'}
-                  >
-                    {showConfirmPass ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </FormField>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setStep('IDENTIFY')}
-                >
-                  {'ফিরে যান'}
-                </Button>
-                <Button type="submit" variant="primary" className="flex-1" disabled={isSettingPassword}>
-                  {isSettingPassword ? 'সংরক্ষণ হচ্ছে...' : 'পাসওয়ার্ড সেট ও প্রবেশ করুন'}
                 </Button>
               </div>
             </form>
@@ -1198,7 +983,7 @@ export function ForgotPasswordPage() {
       toast.success(
         detectedChannel === 'email'
           ? 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি আপনার ইমেইলে পাঠানো হয়েছে।'
-          : 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি কনসোল লগে পাঠানো হয়েছে।',
+          : 'পাসওয়ার্ড রিসেটের ৬-সংখ্যার ওটিপি আপনার মোবাইল নম্বরে পাঠানো হয়েছে।',
       );
     } catch (err: any) {
       toast.error(
@@ -1248,7 +1033,7 @@ export function ForgotPasswordPage() {
       }).unwrap();
       toast.success(
         res?.channel === 'phone' || channel === 'phone'
-          ? 'নতুন ওটিপি কনসোল লগে পাঠানো হয়েছে।'
+          ? 'আপনার মোবাইল নম্বরে নতুন ওটিপি পাঠানো হয়েছে।'
           : 'আপনার ইমেইলে নতুন ওটিপি পাঠানো হয়েছে।',
       );
     } catch (err: any) {
@@ -1273,7 +1058,7 @@ export function ForgotPasswordPage() {
                 <span>
                   {channel === 'email'
                     ? 'আপনার ইমেইলে ওটিপি পাঠানো হয়েছে'
-                    : 'মোবাইল নম্বরে (কনসোল লগে) ওটিপি পাঠানো হয়েছে'}
+                    : 'মোবাইল নম্বরে ওটিপি পাঠানো হয়েছে'}
                 </span>
               </p>
               <p className="text-xs text-muted-foreground">

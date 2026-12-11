@@ -11,9 +11,19 @@ export interface PortalInitiateResponseData {
   maskedPhone?: string | null;
   maskedEmail?: string | null;
 }
-export interface PortalSetupPasswordPayload {
+export interface PortalVerifyOtpPayload {
   identifier: string;
   otp: string;
+}
+export interface PortalVerifyOtpResponseData {
+  setupToken: string;
+  identifier: string;
+  name: string;
+}
+export interface PortalSetupPasswordPayload {
+  identifier: string;
+  otp?: string;
+  setupToken?: string;
   password: string;
   confirmPassword: string;
 }
@@ -127,6 +137,10 @@ export const authApi = baseApi.injectEndpoints({
       query: (body) => ({ url: '/auth/portal/initiate', method: 'POST', body }),
       transformResponse: unwrap<PortalInitiateResponseData>,
     }),
+    portalVerifyOtp: builder.mutation<PortalVerifyOtpResponseData, PortalVerifyOtpPayload>({
+      query: (body) => ({ url: '/auth/portal/verify-otp', method: 'POST', body }),
+      transformResponse: unwrap<PortalVerifyOtpResponseData>,
+    }),
     portalSetupPassword: builder.mutation<LoginResponseData, PortalSetupPasswordPayload>({
       query: (body) => ({ url: '/auth/portal/setup-password', method: 'POST', body }),
       transformResponse: unwrap<LoginResponseData>,
@@ -218,6 +232,7 @@ export const authApi = baseApi.injectEndpoints({
 export const {
   useLoginUserMutation,
   usePortalInitiateMutation,
+  usePortalVerifyOtpMutation,
   usePortalSetupPasswordMutation,
   useAdminLoginMutation,
   useRefreshSessionMutation,

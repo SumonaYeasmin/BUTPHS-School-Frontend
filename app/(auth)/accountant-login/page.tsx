@@ -1,5 +1,5 @@
-import { AccountantLoginPage } from '@/src/features/auth/components/AuthPages';
+import { redirect } from 'next/navigation';
 
 export default function Page() {
-  return <AccountantLoginPage />;
+  redirect('/accountant/login');
 }
