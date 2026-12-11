@@ -13,6 +13,7 @@ import {
   Check,
   Copy,
   GraduationCap,
+  Mail,
   MapPin,
   Pencil,
   Phone,
@@ -1544,10 +1545,24 @@ export function StudentProfile({
                       "RelationshipType",
                       link.relationship,
                     );
+                    const cleanEmail = parent.email?.trim() || null;
+                    const cleanNid = parent.nid?.trim() || null;
+                    const cleanAddress = parent.address?.trim() || null;
+                    const monthlyIncome =
+                      parent.monthlyIncome !== undefined &&
+                      parent.monthlyIncome !== null &&
+                      Number(parent.monthlyIncome) > 0
+                        ? Number(parent.monthlyIncome)
+                        : null;
+                    const isDeceased =
+                      (link.relationship === RelationshipType.FATHER &&
+                        student.fatherAlive === false) ||
+                      (link.relationship === RelationshipType.MOTHER &&
+                        student.motherAlive === false);
                     return (
                       <div
                         key={link.id}
-                        className="py-3.5 first:pt-0 last:pb-0 space-y-1.5"
+                        className="py-3.5 first:pt-0 last:pb-0 space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
@@ -1562,6 +1577,7 @@ export function StudentProfile({
                           </div>
                           <span className="text-sm text-muted-foreground shrink-0">
                             {relMeta.bn}
+                            {isDeceased ? " (প্রয়াত)" : ""}
                           </span>
                         </div>
 
@@ -1571,7 +1587,7 @@ export function StudentProfile({
                               href={`tel:${cleanPhone}`}
                               className="inline-flex items-center gap-1.5 font-mono font-medium text-primary hover:underline"
                             >
-                              <Phone className="w-3.5 h-3.5" />
+                              <Phone className="w-3.5 h-3.5 shrink-0" />
                               <span>{cleanPhone}</span>
                             </a>
                             <button
@@ -1591,11 +1607,73 @@ export function StudentProfile({
                           </div>
                         )}
 
-                        <p className="text-sm text-muted-foreground">
+                        {cleanEmail && (
+                          <div className="flex items-center justify-between gap-2 text-sm">
+                            <a
+                              href={`mailto:${cleanEmail}`}
+                              className="inline-flex items-center gap-1.5 text-primary hover:underline min-w-0 truncate"
+                            >
+                              <Mail className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{cleanEmail}</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => copyText(cleanEmail, "ইমেইল")}
+                              className="text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+                              aria-label={"ইমেইল কপি করুন"}
+                            >
+                              {copiedText === cleanEmail ? (
+                                <Check className="w-3.5 h-3.5 text-success" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          </div>
+                        )}
+
+                        <dl className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
+                          {parent.occupation && (
+                            <div className="flex items-center justify-between gap-2">
+                              <dt>
+                                {link.relationship === RelationshipType.GUARDIAN
+                                  ? "সম্পর্ক"
+                                  : "পেশা"}
+                              </dt>
+                              <dd className="font-medium text-foreground">
+                                {parent.occupation}
+                              </dd>
+                            </div>
+                          )}
+                          {cleanNid && (
+                            <div className="flex items-center justify-between gap-2">
+                              <dt>{"এনআইডি"}</dt>
+                              <dd className="font-mono font-medium text-foreground tabular-nums">
+                                {cleanNid}
+                              </dd>
+                            </div>
+                          )}
+                          {monthlyIncome !== null && (
+                            <div className="flex items-center justify-between gap-2">
+                              <dt>{"মাসিক আয়"}</dt>
+                              <dd className="font-medium text-foreground tabular-nums">
+                                {formatNumber(monthlyIncome, "bn")} {"টাকা"}
+                              </dd>
+                            </div>
+                          )}
+                          {cleanAddress && (
+                            <div className="flex items-start justify-between gap-2">
+                              <dt className="shrink-0">{"ঠিকানা"}</dt>
+                              <dd className="text-right font-medium text-foreground">
+                                {cleanAddress}
+                              </dd>
+                            </div>
+                          )}
+                        </dl>
+
+                        <p className="text-xs text-muted-foreground">
                           {[
                             link.isPrimary ? "প্রধান অভিভাবক" : null,
                             link.isSmsReceiver ? "SMS প্রাপক" : null,
-                            parent.occupation || null,
                           ]
                             .filter(Boolean)
                             .join(" · ")}

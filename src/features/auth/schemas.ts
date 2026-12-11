@@ -19,6 +19,31 @@ export const portalInitiateSchema = z.object({
 
 export type PortalInitiateFormValues = z.infer<typeof portalInitiateSchema>;
 
+export const portalVerifyOtpSchema = z.object({
+  otp: z
+    .string()
+    .trim()
+    .length(6, '৬-সংখ্যার ওটিপি কোড দিন'),
+});
+
+export type PortalVerifyOtpFormValues = z.infer<typeof portalVerifyOtpSchema>;
+
+export const portalNewPasswordSchema = z
+  .object({
+    password: z
+      .string()
+      .min(8, 'নতুন পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে')
+      .max(72, 'নতুন পাসওয়ার্ড ৭২ অক্ষরের বেশি হতে পারবে না')
+      .regex(/^(?=.*[A-Za-z])(?=.*\d).+$/, 'পাসওয়ার্ডে অন্তত একটি ইংরেজি অক্ষর এবং একটি সংখ্যা থাকতে হবে'),
+    confirmPassword: z.string().min(1, 'পুনরায় পাসওয়ার্ড দিন'),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'পাসওয়ার্ড এবং নিশ্চিতকরণ পাসওয়ার্ড মেলেনি',
+    path: ['confirmPassword'],
+  });
+
+export type PortalNewPasswordFormValues = z.infer<typeof portalNewPasswordSchema>;
+
 export const portalSetupPasswordSchema = z
   .object({
     otp: z
