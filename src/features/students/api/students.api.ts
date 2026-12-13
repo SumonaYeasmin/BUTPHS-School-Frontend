@@ -101,13 +101,28 @@ export interface TestimonialsResponse {
   suggestedRefNumber: string;
 }
 
+type StudentPage = {
+  items: Student[];
+  meta?: { total: number; page: number; limit: number };
+};
+
+function readStudentPage(response: unknown): StudentPage {
+  const envelope = response as (Partial<StudentPage> & {
+    data?: Student[] | StudentPage;
+  }) | undefined;
+  const raw = envelope?.data ?? envelope ?? response;
+  if (Array.isArray(raw)) return { items: raw, meta: envelope?.meta };
+  const page = raw as Partial<StudentPage> | undefined;
+  return {
+    items: Array.isArray(page?.items) ? page.items : [],
+    meta: page?.meta ?? envelope?.meta,
+  };
+}
+
 export const studentsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getStudents: builder.query<
-      {
-        items: Student[];
-        meta?: { total: number; page: number; limit: number };
-      },
+      StudentPage,
       {
         academicYearId?: string;
         classId?: string;
@@ -123,11 +138,31 @@ export const studentsApi = baseApi.injectEndpoints({
         method: "GET",
         params: params || undefined,
       }),
-      transformResponse: (response: any) => {
-        const raw = response?.data ?? response;
-        if (raw && Array.isArray(raw.items)) return raw;
-        if (Array.isArray(raw)) return { items: raw };
-        return { items: [] };
+      transformResponse: readStudentPage,
+      providesTags: ["Students"],
+    }),
+    getStudentDirectory: builder.query<StudentPage, { academicYearId: string }>({
+      async queryFn({ academicYearId }, _api, _extraOptions, baseQuery) {
+        const limit = 100;
+        const students = new Map<string, Student>();
+        for (let page = 1, totalPages = 1; page <= totalPages; page++) {
+          const result = await baseQuery({
+            url: "/academic/students",
+            params: { academicYearId, page, limit },
+          });
+          if (result.error) return { error: result.error };
+
+          const { items, meta } = readStudentPage(result.data);
+          if (!meta) {
+            return { error: { status: 500, message: "Missing student pagination metadata" } };
+          }
+          totalPages = Math.ceil(meta.total / meta.limit);
+          for (const student of items) students.set(student.id, student);
+          if (page >= totalPages && students.size !== meta.total) {
+            return { error: { status: 409, message: "Student list changed while loading" } };
+          }
+        }
+        return { data: { items: [...students.values()] } };
       },
       providesTags: ["Students"],
     }),
@@ -538,6 +573,7 @@ export const studentsApi = baseApi.injectEndpoints({
 
 export const {
   useGetStudentsQuery,
+  useGetStudentDirectoryQuery,
   useGetStudentByIdQuery,
   useGetEnrollmentsQuery,
   useGetNextSuggestedRollQuery,

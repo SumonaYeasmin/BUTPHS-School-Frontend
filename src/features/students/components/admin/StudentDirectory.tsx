@@ -27,7 +27,7 @@ import { AttendanceStatus, Gender, StudentStatus } from '@/src/types/enums';
 import type { MockDatabase } from '@/src/mocks/seed';
 import {
   useDeleteStudentMutation,
-  useGetStudentsQuery,
+  useGetStudentDirectoryQuery,
 } from '@/src/features/students/api/students.api';
 import { useGetAcademicYearsQuery } from '@/src/services/academic/year.api';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
@@ -74,11 +74,12 @@ export function StudentDirectory({
   };
 
   const {
-    data: studentsRes,
-    isLoading: loadingStudents,
+    currentData: studentsRes,
+    isFetching: loadingStudents,
+    isError: studentLoadFailed,
     refetch: refetchStudents,
-  } = useGetStudentsQuery(
-    { academicYearId: yearId, limit: 100 },
+  } = useGetStudentDirectoryQuery(
+    { academicYearId: yearId },
     { skip: !yearId }
   );
   const { data: liveYears = [] } = useGetAcademicYearsQuery();
@@ -331,11 +332,7 @@ export function StudentDirectory({
       .filter((row) => (status === 'ALL' ? true : row.status === status))
       .filter((row) => {
         if (!q) return true;
-        if (loadingStudents && !studentsRes) {
-    return <LoadingSkeleton />;
-  }
-
-  return (
+        return (
           row.nameBn.toLowerCase().includes(q) ||
           row.nameEn.toLowerCase().includes(q) ||
           row.studentId.toLowerCase().includes(q) ||
@@ -371,6 +368,17 @@ export function StudentDirectory({
 
   if (loadingStudents && !studentsRes) {
     return <LoadingSkeleton />;
+  }
+
+  if (studentLoadFailed) {
+    return (
+      <Card className="flex items-center justify-between gap-4 p-4">
+        <p role="alert">শিক্ষার্থীদের তালিকা লোড করা যায়নি।</p>
+        <Button variant="outline" size="sm" onClick={() => void refetchStudents()}>
+          আবার চেষ্টা করুন
+        </Button>
+      </Card>
+    );
   }
 
   return (
@@ -746,11 +754,7 @@ export function StudentDirectory({
                   : rate >= 75
                     ? 'bg-warning'
                     : 'bg-destructive';
-              if (loadingStudents && !studentsRes) {
-    return <LoadingSkeleton />;
-  }
-
-  return (
+              return (
                 <div className="min-w-[84px] space-y-1">
                   <div className="flex items-baseline justify-between gap-2 tabular-nums">
                     <span className={cn('text-base font-semibold', tone)}>
