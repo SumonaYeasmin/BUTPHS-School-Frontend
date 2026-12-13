@@ -473,6 +473,7 @@ export function UnifiedAdmissionForm({
                       form={form}
                       selectedClass={selectedClass}
                       numberedHeadings={false}
+                      compactMobileGuardianOptions
                     />
                   </section>
                   <section className="py-7">
