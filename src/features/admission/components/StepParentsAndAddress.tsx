@@ -21,12 +21,14 @@ interface StepParentsAndAddressProps {
   form: UseFormReturn<UnifiedAdmissionFormValues>;
   selectedClass?: SchoolClass;
   numberedHeadings?: boolean;
+  compactMobileGuardianOptions?: boolean;
 }
 
 export function StepParentsAndAddress({
   form,
   selectedClass,
   numberedHeadings = true,
+  compactMobileGuardianOptions = false,
 }: StepParentsAndAddressProps) {
   const {
     register,
@@ -396,6 +398,10 @@ export function StepParentsAndAddress({
                     disabled={opt.disabled}
                     onClick={() => handlePrimaryGuardianChange(opt.value)}
                     className={`h-11 px-3 text-base font-semibold transition-colors ${
+                      compactMobileGuardianOptions
+                        ? 'max-sm:px-0.5 max-sm:text-xs max-sm:whitespace-nowrap'
+                        : ''
+                    } ${
                       opt.disabled
                         ? 'bg-surface-muted/40 text-muted-foreground/45 cursor-not-allowed'
                         : active

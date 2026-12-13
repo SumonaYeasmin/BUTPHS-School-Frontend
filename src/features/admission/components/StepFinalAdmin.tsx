@@ -166,13 +166,15 @@ export function StepFinalAdmin({
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 gap-4 max-sm:w-full max-sm:gap-x-0 max-sm:[&_[role=combobox]]:gap-1 max-sm:[&_[role=combobox]]:px-2 max-sm:[&_[role=combobox]]:text-sm lg:grid-cols-3">
           <AdmissionField
             label={"শিক্ষাবর্ষ"}
+            className="max-sm:pe-1.5"
             required
             error={errors.academicYearId?.message}
           >
             <AdmissionSelect
+              className="max-sm:px-0"
               value={academicYearId}
               onChange={(e) =>
                 handleYearOrSectionChange(e.target.value, sectionId)
@@ -188,10 +190,12 @@ export function StepFinalAdmin({
 
           <AdmissionField
             label={"শাখা (Section)"}
+            className="max-sm:ps-1.5"
             required
             error={errors.sectionId?.message}
           >
             <AdmissionSelect
+              className="max-sm:px-0"
               value={sectionId}
               onChange={(e) =>
                 handleYearOrSectionChange(academicYearId, e.target.value)
@@ -200,7 +204,7 @@ export function StepFinalAdmin({
               <option value="">{"নির্বাচন করুন"}</option>
               {classSections.map((sec) => (
                 <option key={sec.id} value={sec.id}>
-                  {`শাখা ${sec.name}`}
+                  {sec.name}
                 </option>
               ))}
             </AdmissionSelect>
@@ -208,6 +212,7 @@ export function StepFinalAdmin({
 
           <AdmissionField
             label={"শ্রেণি রোল নম্বর"}
+            className="max-sm:col-span-full"
             required
             error={
               errors.roll?.message ||
@@ -250,7 +255,10 @@ export function StepFinalAdmin({
             )}
           </AdmissionField>
 
-          <AdmissionField label={"ভর্তি ফরম সিরিয়াল নং (ঐচ্ছিক)"}>
+          <AdmissionField
+            label={"ভর্তি ফরম সিরিয়াল নং (ঐচ্ছিক)"}
+            className="max-sm:col-span-full"
+          >
             <AdmissionInput
               {...register("formSerialNo")}
               placeholder="যেমন: BUTPHS-2026-0142"
@@ -258,7 +266,10 @@ export function StepFinalAdmin({
             />
           </AdmissionField>
 
-          <AdmissionField label={"জমাকৃত ভর্তি ফি (টাকা — ঐচ্ছিক)"}>
+          <AdmissionField
+            label={"জমাকৃত ভর্তি ফি (টাকা — ঐচ্ছিক)"}
+            className="max-sm:col-span-full"
+          >
             <AdmissionInput
               value={watch("admissionFeePaid")}
               inputMode="numeric"
@@ -273,7 +284,10 @@ export function StepFinalAdmin({
             />
           </AdmissionField>
 
-          <AdmissionField label={"ফি রসিদ নম্বর (ঐচ্ছিক)"}>
+          <AdmissionField
+            label={"ফি রসিদ নম্বর (ঐচ্ছিক)"}
+            className="max-sm:col-span-full"
+          >
             <AdmissionInput
               {...register("receiptNo")}
               placeholder="যেমন: RCP-0921"

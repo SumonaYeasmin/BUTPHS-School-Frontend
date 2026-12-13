@@ -184,13 +184,20 @@ export function StepClassAndAcademic({
             }
           />
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div
+            className={`grid gap-4 sm:grid-cols-2 ${
+              mode === "admin"
+                ? "grid-cols-2 max-sm:w-full max-sm:gap-x-0 max-sm:[&>*:first-child]:pe-1.5 max-sm:[&>*:last-child]:ps-1.5 max-sm:[&_[role=combobox]]:gap-1 max-sm:[&_[role=combobox]]:px-2 max-sm:[&_[role=combobox]]:text-sm"
+                : "grid-cols-1"
+            }`}
+          >
             <AdmissionField
               label={"ভর্তিচ্ছু শ্রেণি"}
               required
               error={errors.targetClassId?.message}
             >
               <AdmissionSelect
+                className={mode === "admin" ? "max-sm:px-0" : undefined}
                 value={targetClassId}
                 onChange={(event) => handleClassChange(event.target.value)}
               >
@@ -209,6 +216,7 @@ export function StepClassAndAcademic({
               error={errors.admissionType?.message}
             >
               <AdmissionSelect
+                className={mode === "admin" ? "max-sm:px-0" : undefined}
                 value={admissionType}
                 onChange={(event) => {
                   const nextType = rules.allowedAdmissionTypes.find(
