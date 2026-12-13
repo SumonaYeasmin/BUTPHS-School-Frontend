@@ -13,6 +13,7 @@ import { StaffFormModal } from './StaffFormModal';
 import {
   useCreateStaffPortalAccountMutation,
   useDeleteStaffMutation,
+  useDeactivateStaffMutation,
   useGetStaffPageQuery,
   useGetStaffStatisticsQuery,
   useGetStaffWorkspaceQuery,
@@ -166,6 +167,8 @@ export function StaffDirectory({
     isLoading || isSearchPending || (isFetching && !currentPageResult);
   const { data: stats, refetch: refetchStats } = useGetStaffStatisticsQuery();
   const [deleteStaff, { isLoading: deleting }] = useDeleteStaffMutation();
+  const [deactivateStaff, { isLoading: deactivating }] = useDeactivateStaffMutation();
+  const [deleteBlockedReason, setDeleteBlockedReason] = useState<string | null>(null);
   const [createPortalAccount, { isLoading: creatingPortal }] = useCreateStaffPortalAccountMutation();
   const [togglePortalAccess, { isLoading: togglingPortal }] = useToggleStaffPortalAccessMutation();
 
@@ -217,10 +220,27 @@ export function StaffDirectory({
       await deleteStaff(deletingMember.id).unwrap();
       await Promise.all([refetchPage(), refetchStats()]);
       toast.success('স্টাফ সদস্য সফলভাবে মুছে ফেলা হয়েছে।');
+      setDeleteBlockedReason(null);
       setDeletingMember(null);
     } catch (err: unknown) {
       const e = err as { data?: { message?: string }; message?: string };
-      toast.error(e?.data?.message || e?.message || 'মুছে ফেলা যায়নি।');
+      const msg = e?.data?.message || e?.message || 'মুছে ফেলা যায়নি।';
+      setDeleteBlockedReason(msg);
+      toast.error(msg);
+    }
+  };
+
+  const handleDeactivateMember = async () => {
+    if (!deletingMember) return;
+    try {
+      await deactivateStaff(deletingMember.id).unwrap();
+      await Promise.all([refetchPage(), refetchStats()]);
+      toast.success('স্টাফ সদস্যকে নিষ্ক্রিয়/প্রাক্তন হিসেবে সংরক্ষণ করা হয়েছে।');
+      setDeleteBlockedReason(null);
+      setDeletingMember(null);
+    } catch (err: unknown) {
+      const e = err as { data?: { message?: string }; message?: string };
+      toast.error(e?.data?.message || e?.message || 'নিষ্ক্রিয় করা যায়নি।');
     }
   };
 
@@ -748,7 +768,12 @@ export function StaffDirectory({
       {/* Centered Delete Confirmation Modal */}
       <Modal
         open={Boolean(deletingMember)}
-        onClose={() => !deleting && setDeletingMember(null)}
+        onClose={() => {
+          if (!deleting && !deactivating) {
+            setDeleteBlockedReason(null);
+            setDeletingMember(null);
+          }
+        }}
         title={'স্টাফ সদস্য মুছে ফেলুন'}
         maxWidth="max-w-md"
       >
@@ -760,28 +785,51 @@ export function StaffDirectory({
                 {`আপনি কি নিশ্চিতভাবে "${deletingMember?.nameBn || deletingMember?.name || ''}"-কে মুছে ফেলতে চান?`}
               </p>
               <p className="text-sm text-muted-foreground">
-                {'এই স্টাফের প্রোফাইল এবং আপলোডকৃত প্রোফাইল ছবি স্টোরেজ থেকে স্থায়ীভাবে মুছে যাবে। (ক্লাস রুটিন বা বিষয় বণ্টন থাকলে ডিলিট হবে না; তখন স্ট্যাটাস পরিবর্তন করুন।)'}
+                {'এই স্টাফের প্রোফাইল এবং আপলোডকৃত প্রোফাইল ছবি স্টোরেজ থেকে স্থায়ীভাবে মুছে যাবে। (ঐতিহাসিক বিষয় বণ্টন বা রুটিন থাকলে স্থায়ী ডিলিটের পরিবর্তে নিষ্ক্রিয়/প্রাক্তন করা যাবে।)'}
               </p>
             </div>
           </div>
+
+          {deleteBlockedReason && (
+            <div className="p-3 rounded-xl border border-amber-500/40 bg-amber-500/10 text-sm text-amber-800 dark:text-amber-300 space-y-2">
+              <p>{deleteBlockedReason}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={deactivating}
+                onClick={handleDeactivateMember}
+                className="border-amber-600/40 text-amber-800 dark:text-amber-200 hover:bg-amber-500/20"
+              >
+                {deactivating
+                  ? 'সংরক্ষণ হচ্ছে...'
+                  : 'নিষ্ক্রিয় / প্রাক্তন হিসেবে সংরক্ষণ করুন'}
+              </Button>
+            </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
-              disabled={deleting}
-              onClick={() => setDeletingMember(null)}
+              disabled={deleting || deactivating}
+              onClick={() => {
+                setDeleteBlockedReason(null);
+                setDeletingMember(null);
+              }}
             >
               {'বাতিল'}
             </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={deleting}
-              onClick={confirmDelete}
-            >
-              {deleting ? 'মুছে ফেলা হচ্ছে...' : 'মুছে ফেলুন'}
-            </Button>
+            {!deleteBlockedReason && (
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={deleting || deactivating}
+                onClick={confirmDelete}
+              >
+                {deleting ? 'মুছে ফেলা হচ্ছে...' : 'মুছে ফেলুন'}
+              </Button>
+            )}
           </div>
         </div>
       </Modal>

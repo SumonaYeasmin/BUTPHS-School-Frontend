@@ -69,18 +69,26 @@ export function ExamFormModal({
 
   const handleExamTypeChange = (nextType: ExamType) => {
     const nextName = buildExamOptionName(nextType, activeYearObj);
+    const trimmedCurrent = form.name.trim();
+    const isPresetOrEmpty =
+      !trimmedCurrent ||
+      ALLOWED_EXAM_TYPES.some(
+        (t) => buildExamOptionName(t, activeYearObj) === trimmedCurrent
+      );
+    const resolvedNextName = !editingExam && isPresetOrEmpty ? nextName : form.name;
+
     if (!editingExam && nextType === ExamType.SELECTION) {
       setForm({
         ...form,
         examType: nextType,
-        name: nextName,
+        name: resolvedNextName,
         classIds: class10 ? [class10.id] : [],
       });
     } else if (!editingExam) {
       setForm({
         ...form,
         examType: nextType,
-        name: nextName,
+        name: resolvedNextName,
         classIds:
           form.classIds.length <= 1 && classesList.length > 1
             ? classesList.map((c) => c.id)
@@ -102,7 +110,7 @@ export function ExamFormModal({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-1">
-              {editingExam ? 'পরীক্ষার ধরন *' : 'পরীক্ষার নাম *'}
+              {'পরীক্ষার ধরন *'}
             </label>
             <Select
               value={form.examType}
@@ -116,16 +124,17 @@ export function ExamFormModal({
             </Select>
           </div>
 
-          {editingExam && (
-            <div className="sm:col-span-2">
-              <label className="block text-sm font-medium mb-1">পরীক্ষার শিরোনাম *</label>
-              <Input
-                required
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-              />
-            </div>
-          )}
+          <div className="sm:col-span-2">
+            <label className="block text-sm font-medium mb-1">
+              {'পরীক্ষার নাম (শিরোনাম) *'}
+            </label>
+            <Input
+              required
+              placeholder={'যেমন: অর্ধবার্ষিক পরীক্ষা ২০২৬ বা মডেল টেস্ট - ১'}
+              value={form.name}
+              onChange={(e) => setForm({ ...form, name: e.target.value })}
+            />
+          </div>
 
           <div>
             <label className="block text-sm font-medium mb-1">গ্রেডিং স্কেল *</label>

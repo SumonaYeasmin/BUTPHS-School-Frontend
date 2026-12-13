@@ -35,6 +35,10 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
   const [statusFilter, setStatusFilter] = useState('ALL');
   const showDeleted = statusFilter === 'DELETED';
   const [deleteTarget, setDeleteTarget] = useState<Exam | null>(null);
+  const [cascadeMarksTarget, setCascadeMarksTarget] = useState<{
+    exam: Exam;
+    message: string;
+  } | null>(null);
   const [hardDeleteTarget, setHardDeleteTarget] = useState<Exam | null>(null);
   const [restoreConflictTarget, setRestoreConflictTarget] = useState<Exam | null>(null);
 
@@ -190,7 +194,7 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
 
         toast.success('পরীক্ষার তথ্য সফলভাবে হালনাগাদ হয়েছে।');
       } else {
-        const resolvedName = buildExamOptionName(form.examType, activeYearObj);
+        const resolvedName = form.name.trim() || buildExamOptionName(form.examType, activeYearObj);
         const isSelection = form.examType === ExamType.SELECTION;
         const resolvedEndDate = isSelection
           ? form.endDate
@@ -268,6 +272,34 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
       refetchExams?.();
     } catch (err: any) {
       const errMsg = err?.data?.message || err?.message || 'অপারেশন ব্যর্থ হয়েছে।';
+      const normalized = Array.isArray(errMsg) ? errMsg.join(', ') : String(errMsg);
+      if (normalized.includes('নম্বর এন্ট্রি')) {
+        setCascadeMarksTarget({ exam: deleteTarget, message: normalized });
+        setDeleteTarget(null);
+        return;
+      }
+      toast.error(normalized);
+    }
+  };
+
+  const handleConfirmCascadeDelete = async () => {
+    if (!cascadeMarksTarget) return;
+    try {
+      const res = await deleteExam({
+        id: cascadeMarksTarget.exam.id,
+        cascadeMarks: true,
+      }).unwrap();
+      if (res?.deletionMode === 'HARD') {
+        toast.success('পরীক্ষা ও এর নম্বর রেকর্ডগুলো ডাটাবেস থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।');
+      } else {
+        toast.success(
+          'পরীক্ষার নম্বর রেকর্ডগুলো মুছে পরীক্ষাটি সফট ডিলিট করা হয়েছে।'
+        );
+      }
+      setCascadeMarksTarget(null);
+      refetchExams?.();
+    } catch (err: any) {
+      const errMsg = err?.data?.message || err?.message || 'ক্যাসকেড ডিলিট ব্যর্থ হয়েছে।';
       toast.error(Array.isArray(errMsg) ? errMsg.join(', ') : errMsg);
     }
   };
@@ -370,6 +402,21 @@ export function ExamsDirectoryView({ openCreateOnMount = false }: { openCreateOn
             : ''
         }
         confirmLabel="হ্যাঁ, মুছে ফেলুন"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={Boolean(cascadeMarksTarget)}
+        onClose={() => setCascadeMarksTarget(null)}
+        onConfirm={handleConfirmCascadeDelete}
+        loading={deleting}
+        title="নম্বর রেকর্ডসহ পরীক্ষা মুছে ফেলুন"
+        description={
+          cascadeMarksTarget
+            ? `${cascadeMarksTarget.message}\n\nআপনি চাইলে এই পরীক্ষার অপ্রকাশিত সব নম্বর এন্ট্রি ও ফলাফলসহ পরীক্ষাটি একসাথে মুছে ফেলতে পারেন।`
+            : ''
+        }
+        confirmLabel="হ্যাঁ, সব নম্বরসহ মুছে ফেলুন"
         destructive
       />
 
