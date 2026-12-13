@@ -8,7 +8,6 @@ coverage/
 .env.*.local
 *.tsbuildinfo
 tsconfig.tsbuildinfo
-config.bat
 .vercel/
 .vercel
 !.env.example
