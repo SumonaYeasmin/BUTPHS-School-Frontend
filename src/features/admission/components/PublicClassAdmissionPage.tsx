@@ -11,10 +11,8 @@ import {
   Camera,
   Check,
   CheckCircle2,
-  ChevronDown,
   Download,
   Eye,
-  FileText,
   Loader2,
   Pencil,
   Printer,
@@ -226,7 +224,6 @@ function ClassSpecificAdmissionFlow({
   selectedClass: NonNullable<ReturnType<typeof resolveAdmissionClassByKey>>;
 }) {
   const [stage, setStage] = useState<'form' | 'preview'>('form');
-  const [showMobileA4Preview, setShowMobileA4Preview] = useState(false);
   const [submittedApp, setSubmittedApp] = useState<OnlineAdmissionApplication | null>(null);
   const [docTab, setDocTab] = useState<'form' | 'admit'>('form');
   const [downloadingPdf, setDownloadingPdf] = useState(false);
@@ -701,110 +698,8 @@ function ClassSpecificAdmissionFlow({
           }
         />
 
-        {/* Mobile-First Responsive Summary Card (100% readable on phones without horizontal scrolling) */}
-        <Card className="md:hidden p-4 sm:p-5 space-y-4 divide-y divide-border/80">
-          <div className="flex items-center gap-3.5 pb-1">
-            {values.photoPreview && (
-              <img
-                src={values.photoPreview}
-                alt={values.studentNameBn}
-                className="w-16 h-20 rounded-xl object-cover border border-border shrink-0"
-              />
-            )}
-            <div className="min-w-0 space-y-0.5">
-              <span className="inline-block rounded-md bg-primary/10 px-2 py-0.5 text-xs font-bold text-primary">
-                {selectedClass.nameBn} · {ADMISSION_TYPE_META[admissionType].bn}
-              </span>
-              <h3 className="text-base font-bold text-foreground truncate">
-                {values.studentNameBn}
-              </h3>
-              <p className="text-xs font-medium text-muted-foreground truncate">
-                {values.studentNameEn}
-              </p>
-            </div>
-          </div>
-
-          <dl className="pt-3.5 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
-            <div>
-              <dt className="text-xs text-muted-foreground">জন্ম তারিখ ও নিবন্ধন নং</dt>
-              <dd className="font-medium text-foreground tabular-nums">
-                {values.dateOfBirth ? formatDateLong(values.dateOfBirth, 'bn') : '—'} ·{' '}
-                {values.birthCertificateNo}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">লিঙ্গ ও ধর্ম</dt>
-              <dd className="font-medium text-foreground">
-                {getEnumMeta('Gender', values.gender).bn} ·{' '}
-                {getEnumMeta('Religion', values.religion).bn}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">পিতার নাম</dt>
-              <dd className="font-medium text-foreground">
-                {values.fatherNameBn} ({values.fatherNameEn})
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">মাতার নাম</dt>
-              <dd className="font-medium text-foreground">
-                {values.motherNameBn} ({values.motherNameEn})
-              </dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-xs text-muted-foreground">বর্তমান ঠিকানা</dt>
-              <dd className="font-medium text-foreground">{formattedAddress || '—'}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">অভিভাবকের মোবাইল নম্বর</dt>
-              <dd className="font-medium text-foreground font-mono tabular-nums">
-                {values.fatherPhone}
-              </dd>
-            </div>
-            {rules.requiresGroup && (
-              <div>
-                <dt className="text-xs text-muted-foreground">বিভাগ ও ৪র্থ বিষয়</dt>
-                <dd className="font-medium text-foreground">
-                  {selectedGroupObj?.nameBn || '—'}
-                  {selectedOptionalObj ? ` · ${selectedOptionalObj.nameBn}` : ''}
-                </dd>
-              </div>
-            )}
-            {values.previousSchoolName && (
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-muted-foreground">পূর্ববর্তী বিদ্যালয়</dt>
-                <dd className="font-medium text-foreground">{values.previousSchoolName}</dd>
-              </div>
-            )}
-          </dl>
-
-          <div className="pt-3">
-            <button
-              type="button"
-              onClick={() => setShowMobileA4Preview((v) => !v)}
-              className="w-full inline-flex items-center justify-between rounded-xl border border-border bg-surface-muted/40 px-3.5 py-2.5 text-xs font-semibold text-foreground cursor-pointer"
-            >
-              <span className="inline-flex items-center gap-1.5">
-                <FileText className="w-4 h-4 text-primary" />
-                <span>পূর্ণাঙ্গ মুদ্রিত ফরম প্রিভিউ দেখুন</span>
-              </span>
-              <ChevronDown
-                className={cn(
-                  'w-4 h-4 text-muted-foreground transition-transform',
-                  showMobileA4Preview && 'rotate-180'
-                )}
-              />
-            </button>
-          </div>
-        </Card>
-
-        {/* Full Official A4 Preview (Always visible on md+, toggleable on mobile) */}
-        <div
-          className={cn(
-            'rounded-2xl border border-border bg-surface-muted/35 p-3 sm:p-6 overflow-hidden',
-            !showMobileA4Preview && 'hidden md:block'
-          )}
-        >
+        {/* Full Official A4 Preview (Visible on all devices; horizontally scrollable on small screens) */}
+        <div className="rounded-2xl border border-border bg-surface-muted/35 p-3 sm:p-6 overflow-x-auto">
           <AdmissionFormPreviewSheet
             values={{
               ...values,
@@ -1126,38 +1021,40 @@ function ClassSpecificAdmissionFlow({
                 />
               </SheetField>
 
-              <SheetField
-                label="লিঙ্গ"
-                required
-                error={errors.gender?.message}
-              >
-                <Select
-                  className="block"
-                  triggerClassName={sheetSelectTriggerClass}
-                  {...register('gender')}
+              <div className="grid grid-cols-2 gap-4 sm:contents">
+                <SheetField
+                  label="লিঙ্গ"
+                  required
+                  error={errors.gender?.message}
                 >
-                  <option value={Gender.MALE}>{getEnumMeta('Gender', Gender.MALE).bn}</option>
-                  <option value={Gender.FEMALE}>{getEnumMeta('Gender', Gender.FEMALE).bn}</option>
-                </Select>
-              </SheetField>
+                  <Select
+                    className="block"
+                    triggerClassName={sheetSelectTriggerClass}
+                    {...register('gender')}
+                  >
+                    <option value={Gender.MALE}>{getEnumMeta('Gender', Gender.MALE).bn}</option>
+                    <option value={Gender.FEMALE}>{getEnumMeta('Gender', Gender.FEMALE).bn}</option>
+                  </Select>
+                </SheetField>
 
-              <SheetField
-                label="ধর্ম"
-                required
-                error={errors.religion?.message}
-              >
-                <Select
-                  className="block"
-                  triggerClassName={sheetSelectTriggerClass}
-                  {...register('religion')}
+                <SheetField
+                  label="ধর্ম"
+                  required
+                  error={errors.religion?.message}
                 >
-                  {Object.values(Religion).map((rel) => (
-                    <option key={rel} value={rel}>
-                      {getEnumMeta('Religion', rel).bn}
-                    </option>
-                  ))}
-                </Select>
-              </SheetField>
+                  <Select
+                    className="block"
+                    triggerClassName={sheetSelectTriggerClass}
+                    {...register('religion')}
+                  >
+                    {Object.values(Religion).map((rel) => (
+                      <option key={rel} value={rel}>
+                        {getEnumMeta('Religion', rel).bn}
+                      </option>
+                    ))}
+                  </Select>
+                </SheetField>
+              </div>
             </div>
           </div>
 

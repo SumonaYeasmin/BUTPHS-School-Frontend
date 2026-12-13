@@ -1022,7 +1022,7 @@ export function StudentProfile({
   return (
     <div className="space-y-5">
       {/* 1. Back Navigation Breadcrumb */}
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex items-center">
         <Link
           href="/admin/students"
           className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors"
@@ -1030,9 +1030,6 @@ export function StudentProfile({
           <ArrowLeft className="w-4 h-4" />
           <span>{"শিক্ষার্থী ডিরেক্টরিতে ফিরুন"}</span>
         </Link>
-        <span className="text-sm text-muted-foreground font-mono">
-          {student.studentId}
-        </span>
       </div>
 
       {/* 2. Executive Institutional Student Header + KPI Strip (Single Flat Card) */}
@@ -1132,13 +1129,13 @@ export function StudentProfile({
           </div>
         </div>
 
-        {/* 4-Column Academic Snapshot Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border-t border-border divide-y sm:divide-y-0 sm:divide-x divide-border bg-surface-muted/30">
-          <div className="p-5 space-y-1.5">
+        {/* Academic Snapshot */}
+        <div className="grid grid-cols-2 xl:grid-cols-4 border-t border-border bg-surface-muted/30">
+          <div className="min-w-0 space-y-1.5 border-b border-r border-border p-3 sm:p-5 xl:border-b-0">
             <span className="text-sm font-bold text-foreground">
               {"বার্ষিক উপস্থিতি"}
             </span>
-            <div className="flex items-baseline gap-2 tabular-nums">
+            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums">
               <span
                 className={cn(
                   "text-2xl sm:text-3xl font-extrabold tracking-tight",
@@ -1163,17 +1160,17 @@ export function StudentProfile({
             </div>
           </div>
 
-          <div className="p-5 space-y-1.5">
+          <div className="min-w-0 space-y-1.5 border-b border-border p-3 sm:p-5 xl:border-b-0 xl:border-r">
             <span className="text-sm font-bold text-foreground">
               {"সর্বশেষ পরীক্ষার ফলাফল"}
             </span>
             {latestResult ? (
-              <div className="flex items-baseline gap-2 tabular-nums">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5 tabular-nums xl:flex-nowrap">
                 <span className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
                   GPA{" "}
                   {latestResult.gpa != null ? latestResult.gpa.toFixed(2) : "—"}
                 </span>
-                <span className="text-sm font-semibold text-muted-foreground truncate">
+                <span className="min-w-0 wrap-anywhere text-sm font-semibold text-muted-foreground xl:truncate">
                   {latestResult.letterGrade
                     ? `${latestResult.letterGrade} · `
                     : ""}
@@ -1189,11 +1186,11 @@ export function StudentProfile({
             )}
           </div>
 
-          <div className="p-5 space-y-1.5">
+          <div className="min-w-0 space-y-1.5 border-r border-border p-3 sm:p-5">
             <span className="text-sm font-bold text-foreground">
               {"আজকের উপস্থিতি"}
             </span>
-            <div className="flex items-center gap-2 text-base">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-base">
               {todayClosed ? (
                 <span className="font-semibold text-muted-foreground">
                   {todayClosed}
@@ -1222,23 +1219,25 @@ export function StudentProfile({
             </div>
           </div>
 
-          <div className="p-5 space-y-1.5">
+          <div className="min-w-0 space-y-1.5 p-3 sm:p-5">
             <span className="text-sm font-bold text-foreground">
               {"প্রধান অভিভাবক"}
             </span>
             {primaryGuardian?.parent ? (
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-base font-bold text-foreground truncate">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                <span className="min-w-0 wrap-anywhere text-base font-bold text-foreground">
                   {primaryGuardian.parent.nameBn || primaryGuardian.parent.name}
                 </span>
                 {primaryGuardian.parent.phone &&
                   !primaryGuardian.parent.phone.startsWith("unused-") && (
                     <a
                       href={`tel:${primaryGuardian.parent.phone}`}
-                      className="inline-flex items-center gap-1 text-sm font-mono text-primary font-bold hover:underline shrink-0"
+                      className="inline-flex min-w-0 max-w-full items-center gap-1 text-xs font-mono text-primary font-bold hover:underline sm:text-sm"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>{primaryGuardian.parent.phone}</span>
+                      <Phone className="w-3.5 h-3.5 shrink-0" />
+                      <span className="min-w-0 wrap-anywhere">
+                        {primaryGuardian.parent.phone}
+                      </span>
                     </a>
                   )}
               </div>
@@ -1562,15 +1561,15 @@ export function StudentProfile({
                     return (
                       <div
                         key={link.id}
-                        className="py-3.5 first:pt-0 last:pb-0 space-y-2"
+                        className="py-3.5 first:pt-0 last:pb-0 space-y-2 text-base"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">
-                            <p className="font-semibold text-sm text-foreground truncate">
+                            <p className="font-semibold text-foreground truncate">
                               {parent.nameBn || parent.name}
                             </p>
                             {parent.nameBn && parent.name !== parent.nameBn && (
-                              <p className="text-sm text-muted-foreground truncate">
+                              <p className="text-muted-foreground truncate">
                                 {parent.name}
                               </p>
                             )}
@@ -1582,7 +1581,7 @@ export function StudentProfile({
                         </div>
 
                         {cleanPhone && (
-                          <div className="flex items-center justify-between gap-2 text-sm">
+                          <div className="flex items-center justify-between gap-2">
                             <a
                               href={`tel:${cleanPhone}`}
                               className="inline-flex items-center gap-1.5 font-mono font-medium text-primary hover:underline"
@@ -1608,7 +1607,7 @@ export function StudentProfile({
                         )}
 
                         {cleanEmail && (
-                          <div className="flex items-center justify-between gap-2 text-sm">
+                          <div className="flex items-center justify-between gap-2">
                             <a
                               href={`mailto:${cleanEmail}`}
                               className="inline-flex items-center gap-1.5 text-primary hover:underline min-w-0 truncate"
@@ -1631,7 +1630,7 @@ export function StudentProfile({
                           </div>
                         )}
 
-                        <dl className="grid grid-cols-1 gap-1 text-xs text-muted-foreground">
+                        <dl className="grid grid-cols-1 gap-1 text-muted-foreground [&_dt]:shrink-0 [&_dt]:text-sm [&_dd]:min-w-0 [&_dd]:wrap-anywhere [&_dd]:text-right">
                           {parent.occupation && (
                             <div className="flex items-center justify-between gap-2">
                               <dt>
@@ -1662,15 +1661,15 @@ export function StudentProfile({
                           )}
                           {cleanAddress && (
                             <div className="flex items-start justify-between gap-2">
-                              <dt className="shrink-0">{"ঠিকানা"}</dt>
-                              <dd className="text-right font-medium text-foreground">
+                              <dt>{"ঠিকানা"}</dt>
+                              <dd className="font-medium text-foreground">
                                 {cleanAddress}
                               </dd>
                             </div>
                           )}
                         </dl>
 
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-sm text-muted-foreground">
                           {[
                             link.isPrimary ? "প্রধান অভিভাবক" : null,
                             link.isSmsReceiver ? "SMS প্রাপক" : null,

@@ -178,9 +178,16 @@ export function StepStudentIdentity({
       </div>
 
       {/* Personal & BDRIS Fields */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div
+        className={`grid gap-4 sm:grid-cols-2 ${
+          mode === 'admin'
+            ? 'grid-cols-2 max-sm:w-full max-sm:gap-x-0 max-sm:[&_[role=combobox]]:gap-1 max-sm:[&_[role=combobox]]:px-2 max-sm:[&_[role=combobox]]:text-sm'
+            : 'grid-cols-1'
+        }`}
+      >
         <AdmissionField
           label={'শিক্ষার্থীর নাম (বাংলায়)'}
+          className="max-sm:col-span-full"
           required
           error={errors.studentNameBn?.message}
         >
@@ -192,6 +199,7 @@ export function StepStudentIdentity({
 
         <AdmissionField
           label={'শিক্ষার্থীর নাম (ইংরেজিতে বড় অক্ষরে)'}
+          className="max-sm:col-span-full"
           required
           error={errors.studentNameEn?.message}
         >
@@ -209,6 +217,7 @@ export function StepStudentIdentity({
 
         <AdmissionField
           label={'জন্ম তারিখ'}
+          className="max-sm:col-span-full"
           required
           error={errors.dateOfBirth?.message}
         >
@@ -230,6 +239,7 @@ export function StepStudentIdentity({
 
         <AdmissionField
           label={'অনলাইন জন্ম নিবন্ধন নম্বর (১৭ ডিজিট)'}
+          className="max-sm:col-span-full"
           required
           hint={
             !bdrisMatch && !bdrisMismatch
@@ -266,16 +276,22 @@ export function StepStudentIdentity({
           )}
         </AdmissionField>
 
-        <AdmissionField label={'লিঙ্গ'} required error={errors.gender?.message}>
-          <AdmissionSelect {...register('gender')}>
+        <AdmissionField label={'লিঙ্গ'} required error={errors.gender?.message} className={mode === 'admin' ? 'max-sm:pe-1.5' : undefined}>
+          <AdmissionSelect
+            {...register('gender')}
+            className={mode === 'admin' ? 'max-sm:px-0' : undefined}
+          >
             <option value={Gender.MALE}>{'ছাত্র (পুরুষ)'}</option>
             <option value={Gender.FEMALE}>{'ছাত্রী (মহিলা)'}</option>
             <option value={Gender.OTHER}>{'অন্যান্য'}</option>
           </AdmissionSelect>
         </AdmissionField>
 
-        <AdmissionField label={'ধর্ম'} required error={errors.religion?.message}>
-          <AdmissionSelect {...register('religion')}>
+        <AdmissionField label={'ধর্ম'} required error={errors.religion?.message} className={mode === 'admin' ? 'max-sm:ps-1.5' : undefined}>
+          <AdmissionSelect
+            {...register('religion')}
+            className={mode === 'admin' ? 'max-sm:px-0' : undefined}
+          >
             {Object.values(Religion).map((rel) => (
               <option key={rel} value={rel}>
                 {getEnumMeta('Religion', rel).bn}
@@ -286,9 +302,13 @@ export function StepStudentIdentity({
 
         <AdmissionField
           label={'রক্তের গ্রুপ (ঐচ্ছিক)'}
+          className={mode === 'admin' ? 'max-sm:pe-1.5' : undefined}
           error={errors.bloodGroup?.message}
         >
-          <AdmissionSelect {...register('bloodGroup')}>
+          <AdmissionSelect
+            {...register('bloodGroup')}
+            className={mode === 'admin' ? 'max-sm:px-0' : undefined}
+          >
             <option value="">{'নির্বাচন করুন'}</option>
             {BLOOD_GROUP_OPTIONS.map((bg) => (
               <option key={bg.value} value={bg.value}>
@@ -300,6 +320,7 @@ export function StepStudentIdentity({
 
         <AdmissionField
           label={'জাতীয়তা'}
+          className={mode === 'admin' ? 'max-sm:ps-1.5' : undefined}
           required
           error={errors.nationality?.message}
         >
@@ -309,6 +330,7 @@ export function StepStudentIdentity({
         {rules.showStudentPhone && (
           <AdmissionField
             label={'শিক্ষার্থীর মোবাইল নম্বর (ঐচ্ছিক)'}
+            className="max-sm:col-span-full"
             error={errors.studentPhone?.message}
           >
             <AdmissionInput
