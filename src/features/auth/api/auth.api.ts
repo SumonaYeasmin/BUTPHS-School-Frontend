@@ -11,6 +11,8 @@ export interface PortalInitiateResponseData {
   maskedPhone?: string | null;
   maskedEmail?: string | null;
   otpExpiresInSeconds?: number;
+  otpExpiresInMs?: number;
+  resendCooldownMs?: number;
   resendCooldownSeconds?: number;
 }
 export interface PortalVerifyOtpPayload {

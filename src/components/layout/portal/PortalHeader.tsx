@@ -95,7 +95,7 @@ export function PortalHeader({
                 {'সার্বিক ড্যাশবোর্ড ওভারভিউ'}
               </span>
             </div>
-            {portal !== 'parent' && (
+            {portal !== 'parent' && portal !== 'teacher' && (
               <h1 className="text-lg sm:text-2xl font-bold text-foreground flex items-center gap-1.5 truncate mt-0.5">
                 {`শুভ সকাল, ${user?.name ?? 'অ্যাডমিন'} 👋`}
               </h1>

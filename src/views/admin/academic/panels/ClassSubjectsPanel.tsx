@@ -48,8 +48,12 @@ const isUuid = (val?: string) =>
 
 export function ClassSubjectsPanel({
   year,
+  initialClassId,
+  onClassChange,
 }: {
   year: AcademicYear;
+  initialClassId?: string;
+  onClassChange?: (classId: string) => void;
 }) {
 
   // Queries
@@ -67,7 +71,7 @@ export function ClassSubjectsPanel({
 
   // Filter States
   const [selectedYearId, setSelectedYearId] = useState<string>('');
-  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [selectedClassId, setSelectedClassId] = useState<string>(initialClassId || '');
   const [groupFilter, setGroupFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<'all' | 'compulsory' | 'optional'>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -235,7 +239,7 @@ export function ClassSubjectsPanel({
   const groupLabel = (groupId?: string | null) => {
     if (!groupId) return 'কমন (সব বিভাগ)';
     const item = groupList.find((entry) => entry.id === groupId);
-    return item?.nameBn || item?.name || groupId;
+    return (item?.nameBn || item?.name || groupId).normalize('NFC');
   };
 
   // Set of already assigned subject IDs for current class & selected group
@@ -262,23 +266,15 @@ export function ClassSubjectsPanel({
     return realBooks ?? [];
   }, [realBooks]);
 
-  // Subject IDs that are actually prescribed for this class in the Books catalog
-  const classPrescribedSubjectIds = useMemo(() => {
-    return new Set(booksForSelectedClass.map((b) => b.subjectId));
-  }, [booksForSelectedClass]);
-
-  // Subjects that legitimately belong to the selected class
+  // Subjects that legitimately belong to the selected class (all active master subjects,
+  // excluding SSC-only board codes for junior classes 6-8)
   const classRelevantSubjects = useMemo(() => {
-    if (classPrescribedSubjectIds.size > 0) {
-      return subjectList.filter((s) => classPrescribedSubjectIds.has(s.id));
-    }
-    // Fallback: If no books defined yet, filter out SSC-only subjects for junior classes (Class 6-8)
     if (!usesGroup) {
       const sscOnlyOfficialCodes = new Set(['126', '136', '137', '138', '140', '141', '143', '146', '152', '153', '156']);
       return subjectList.filter((s) => !s.officialCode || !sscOnlyOfficialCodes.has(s.officialCode));
     }
     return subjectList;
-  }, [subjectList, classPrescribedSubjectIds, usesGroup]);
+  }, [subjectList, usesGroup]);
 
   // Available (unassigned) subjects for the current class & group
   const availableSubjects = useMemo(() => {
@@ -422,9 +418,19 @@ export function ClassSubjectsPanel({
   const handleClassChange = (classId: string) => {
     setSelectedClassId(classId);
     setGroupFilter('all');
+    setTypeFilter('all');
+    setStatusFilter('all');
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setPage(1);
     setValue('classId', classId);
     setValue('groupId', '');
+    onClassChange?.(classId);
   };
+
+  const hasOtherYears = yearList.filter((item) => item.id !== selectedYearId).length > 0;
+  const currentYearLabel =
+    yearList.find((item) => item.id === selectedYearId)?.name || year.name;
 
   return (
     <div className="space-y-5">
@@ -436,31 +442,45 @@ export function ClassSubjectsPanel({
             : '৬ষ্ঠ–৮ম শ্রেণিতে বিভাগ নেই। সব বিষয় সব শিক্ষার্থীর জন্য প্রযোজ্য।'}
         </p>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setRolloverModalOpen(true)}
-            disabled={yearList.filter((item) => item.id !== selectedYearId).length === 0}
-          >
-            <Copy className="w-4 h-4" />
-            <span>{'সক্রিয় বিষয় কপি করুন'}</span>
-          </Button>
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+          <div className="relative group inline-flex w-full sm:w-auto">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setRolloverModalOpen(true)}
+              disabled={!hasOtherYears}
+              aria-describedby={!hasOtherYears ? 'rollover-disabled-tip' : undefined}
+              className="w-full sm:w-auto justify-center"
+            >
+              <Copy className="w-4 h-4 shrink-0" />
+              <span className="truncate">{'সক্রিয় বিষয় কপি করুন'}</span>
+            </Button>
+            {!hasOtherYears && (
+              <span
+                id="rollover-disabled-tip"
+                role="tooltip"
+                className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-full mt-2 z-30 w-max max-w-[240px] rounded-lg bg-foreground px-3 py-1.5 text-center text-xs font-medium text-background shadow-lg opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+              >
+                {'অন্য কোনো শিক্ষাবর্ষ না থাকায় কপি করার সুযোগ নেই'}
+              </span>
+            )}
+          </div>
           <Button
             type="button"
             variant="primary"
             onClick={() => setAddModalOpen(true)}
             disabled={!selectedClassId}
+            className="w-full sm:w-auto justify-center"
           >
-            <Plus className="w-4 h-4" />
-            <span>{'পাঠ্যক্রমে যুক্ত করুন'}</span>
+            <Plus className="w-4 h-4 shrink-0" />
+            <span className="truncate">{'পাঠ্যক্রমে যুক্ত করুন'}</span>
           </Button>
         </div>
       </div>
 
       {/* 2. Responsive Class Selector & Filter Bar */}
       <Card className="p-4 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex items-end sm:items-center justify-between gap-2.5 sm:gap-3">
           <div className="flex-1 min-w-0">
             <div className="space-y-1.5 sm:hidden">
               <label htmlFor="curriculum-class-select" className="text-sm font-semibold text-muted-foreground">
@@ -509,11 +529,11 @@ export function ClassSubjectsPanel({
             size="sm"
             disabled={fetchingClassSubjects}
             onClick={() => refetchClassSubjects()}
-            className="gap-1.5"
+            className="gap-1.5 h-10 shrink-0"
             title={'রিফ্রেশ'}
           >
             <RefreshCw className={`w-4 h-4 ${fetchingClassSubjects ? 'animate-spin' : ''}`} />
-            <span>{'রিফ্রেশ'}</span>
+            <span className="hidden sm:inline">{'রিফ্রেশ'}</span>
           </Button>
         </div>
 
@@ -537,23 +557,25 @@ export function ClassSubjectsPanel({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
             {usesGroup && (
-              <Select
-                value={groupFilter}
-                onChange={(e) => setGroupFilter(e.target.value)}
-                className="w-full lg:w-44"
-              >
-                <option value="all">{'সব বিষয়'}</option>
-                <option value="common">{'কমন (সব বিভাগ)'}</option>
-                {groupList
-                  .filter((group) => group.isActive)
-                  .map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.nameBn || group.name}
-                    </option>
-                  ))}
-              </Select>
+              <div className="col-span-2 sm:col-span-1 lg:w-44">
+                <Select
+                  value={groupFilter}
+                  onChange={(e) => setGroupFilter(e.target.value)}
+                  className="w-full"
+                >
+                  <option value="all">{'সব বিষয়'}</option>
+                  <option value="common">{'কমন (সব বিভাগ)'}</option>
+                  {groupList
+                    .filter((group) => group.isActive)
+                    .map((group) => (
+                      <option key={group.id} value={group.id}>
+                        {(group.nameBn || group.name).normalize('NFC')}
+                      </option>
+                    ))}
+                </Select>
+              </div>
             )}
 
             <Select
@@ -577,7 +599,13 @@ export function ClassSubjectsPanel({
             </Select>
 
             {hasActiveFilters && (
-              <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetFilters}
+                className="col-span-2 sm:col-span-3 lg:col-span-1"
+              >
                 {'ফিল্টার রিসেট করুন'}
               </Button>
             )}
@@ -587,7 +615,7 @@ export function ClassSubjectsPanel({
 
       {/* 3. Class Subjects Table */}
       <Card className="overflow-x-auto shadow-sm">
-        <table className="w-full text-base">
+        <table className="w-full min-w-[760px] text-base">
           <thead className="bg-surface-muted/80 border-b border-border text-sm text-muted-foreground">
             <tr>
               <th className="p-3.5 text-center w-14">{'ক্রম'}</th>
@@ -672,7 +700,7 @@ export function ClassSubjectsPanel({
                   >
                     <td className="p-3.5 text-center text-sm font-semibold text-muted-foreground">
                       <span className="tabular-nums">
-                        {formatNumber(index + 1, 'bn')}
+                        {formatNumber((csMeta.page - 1) * csMeta.limit + index + 1, 'bn')}
                       </span>
                     </td>
 
@@ -695,8 +723,11 @@ export function ClassSubjectsPanel({
                             {resolved.displayTitle}
                           </span>
                           {categoryLabel && (
-                            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20">
-                              {categoryLabel}
+                            <span
+                              title="বিষয়ের ক্যাটাগরি"
+                              className="px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary border border-primary/20"
+                            >
+                              {`ক্যাটাগরি: ${categoryLabel}`}
                             </span>
                           )}
                         </div>
@@ -827,7 +858,7 @@ export function ClassSubjectsPanel({
         onClose={() => setAddModalOpen(false)}
         title={'পাঠ্যক্রমে নতুন বিষয় যুক্ত করুন'}
         description={
-          `${currentClass?.nameBn || currentClass?.name || ''} শ্রেণির জন্য নতুন বিষয় নির্বাচন করুন।`
+          `${(currentClass?.nameBn || currentClass?.name || '').replace(/\s*শ্রেণি$/, '')} শ্রেণির জন্য নতুন বিষয় নির্বাচন করুন।`
         }
         size="md"
       >
@@ -872,7 +903,7 @@ export function ClassSubjectsPanel({
                   .filter((group) => group.isActive)
                   .map((group) => (
                     <option key={group.id} value={group.id}>
-                      {group.nameBn || group.name}
+                      {(group.nameBn || group.name).normalize('NFC')}
                     </option>
                   ))}
               </Select>
@@ -958,11 +989,18 @@ export function ClassSubjectsPanel({
         onClose={() => setRemoveTarget(null)}
         onConfirm={confirmRemove}
         title={'বিষয় সরিয়ে ফেলুন'}
-        description={
-          removeTarget && removeTarget.length > 0
-            ? `আপনি কি নিশ্চিতভাবে '${resolveSubject(removeTarget[0]).displayTitle}' বিষয়টিকে পাঠ্যক্রম থেকে সরাতে চান?`
-            : ''
-        }
+        description={(() => {
+          if (!removeTarget || removeTarget.length === 0) return '';
+          const classLabel = currentClass?.nameBn || currentClass?.name || '';
+          const subjectLabel = resolveSubject(removeTarget[0]).displayTitle;
+          if (usesGroup) {
+            const groupNames = Array.from(
+              new Set(removeTarget.map((e) => groupLabel(e.groupId))),
+            ).join(', ');
+            return `${classLabel} (${currentYearLabel}), ${groupNames} থেকে '${subjectLabel}' বিষয়টি পাঠ্যক্রম থেকে সরিয়ে ফেলা হবে। অন্য কোনো বিভাগে অ্যাসাইনমেন্ট থাকলে তা অপরিবর্তিত থাকবে এবং পাঠ্যবইয়ে কোনো প্রভাব পড়বে না।`;
+          }
+          return `${classLabel} (${currentYearLabel})-এর পাঠ্যক্রম থেকে '${subjectLabel}' বিষয়টি সরিয়ে ফেলা হবে। পাঠ্যবইয়ে এর কোনো প্রভাব পড়বে না।`;
+        })()}
         confirmLabel={'সরিয়ে ফেলুন'}
         destructive
         loading={removing}

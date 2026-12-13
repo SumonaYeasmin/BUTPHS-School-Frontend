@@ -14,9 +14,9 @@ import {
 } from '@/src/services/academic';
 import {
   ConfirmDialog,
-  EmptyState,
   LoadingSkeleton,
 } from '@/src/components/shared/Feedback';
+import { DataTable } from '@/src/components/shared/DataTable';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import {
   Button,
@@ -234,8 +234,8 @@ export function AcademicRooms() {
   return (
     <div className="space-y-6">
       {/* KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card className="p-5 flex items-start justify-between gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+        <Card className="p-4 sm:p-5 flex items-start justify-between gap-2.5 sm:gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">{'মোট নিবন্ধিত কক্ষ'}</p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums text-foreground">
@@ -248,7 +248,7 @@ export function AcademicRooms() {
           </div>
         </Card>
 
-        <Card className="p-5 flex items-start justify-between gap-3">
+        <Card className="p-4 sm:p-5 flex items-start justify-between gap-2.5 sm:gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">{'সক্রিয় কক্ষ'}</p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums text-foreground">
@@ -261,7 +261,7 @@ export function AcademicRooms() {
           </div>
         </Card>
 
-        <Card className="p-5 flex items-start justify-between gap-3">
+        <Card className="p-4 sm:p-5 flex items-start justify-between gap-2.5 sm:gap-3">
           <div>
             <p className="text-sm font-semibold text-muted-foreground">{'মোট আসন ধারণক্ষমতা'}</p>
             <p className="mt-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums text-foreground">
@@ -293,37 +293,39 @@ export function AcademicRooms() {
               </FormField>
             </div>
 
-            <div className="w-full sm:w-48">
-              <FormField label={'কক্ষের ধরন'}>
-                <Select
-                  value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value as 'ALL' | RoomType)}
-                  className="h-10"
-                >
-                  <option value="ALL">{'সকল ধরন'}</option>
-                  {ROOM_TYPES.map((rt) => (
-                    <option key={rt} value={rt}>
-                      {ENUM_LABELS.RoomType?.[rt]?.bn ?? rt}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-            </div>
+            <div className="grid grid-cols-2 gap-3 w-full sm:contents">
+              <div className="sm:w-48">
+                <FormField label={'কক্ষের ধরন'}>
+                  <Select
+                    value={typeFilter}
+                    onChange={(e) => setTypeFilter(e.target.value as 'ALL' | RoomType)}
+                    className="h-10"
+                  >
+                    <option value="ALL">{'সকল ধরন'}</option>
+                    {ROOM_TYPES.map((rt) => (
+                      <option key={rt} value={rt}>
+                        {ENUM_LABELS.RoomType?.[rt]?.bn ?? rt}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+              </div>
 
-            <div className="w-full sm:w-40">
-              <FormField label={'অবস্থা'}>
-                <Select
-                  value={statusFilter}
-                  onChange={(e) =>
-                    setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')
-                  }
-                  className="h-10"
-                >
-                  <option value="ALL">{'সকল'}</option>
-                  <option value="ACTIVE">{'সক্রিয়'}</option>
-                  <option value="INACTIVE">{'নিষ্ক্রিয়'}</option>
-                </Select>
-              </FormField>
+              <div className="sm:w-40">
+                <FormField label={'অবস্থা'}>
+                  <Select
+                    value={statusFilter}
+                    onChange={(e) =>
+                      setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')
+                    }
+                    className="h-10"
+                  >
+                    <option value="ALL">{'সকল'}</option>
+                    <option value="ACTIVE">{'সক্রিয়'}</option>
+                    <option value="INACTIVE">{'নিষ্ক্রিয়'}</option>
+                  </Select>
+                </FormField>
+              </div>
             </div>
           </div>
 
@@ -334,99 +336,132 @@ export function AcademicRooms() {
         </div>
       </Card>
 
-      {/* Rooms Table */}
-      <Card className="overflow-hidden">
-        {filteredRooms.length === 0 ? (
-          <div className="p-8">
-            <EmptyState
-              title={'কোনো কক্ষ পাওয়া যায়নি'}
-              description={
-                rooms.length === 0
-                  ? 'ক্লাস রুটিনে কক্ষ নির্বাচন করতে প্রথমে কক্ষ যুক্ত করুন।'
-                  : 'অনুসন্ধান বা ফিল্টারের সাথে মেলে এমন কোনো কক্ষ নেই।'
-              }
-            />
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-base border-collapse min-w-[820px]">
-              <thead className="bg-surface-muted/70 text-sm text-muted-foreground border-b border-border">
-                <tr>
-                  <th className="p-3.5 text-left font-semibold">{'কক্ষ নম্বর'}</th>
-                  <th className="p-3.5 text-left font-semibold">{'কক্ষের নাম'}</th>
-                  <th className="p-3.5 text-left font-semibold">{'ধরন'}</th>
-                  <th className="p-3.5 text-left font-semibold">{'ভবন ও তলা'}</th>
-                  <th className="p-3.5 text-center font-semibold">{'আসন'}</th>
-                  <th className="p-3.5 text-center font-semibold">{'রুটিন ব্যবহার'}</th>
-                  <th className="p-3.5 text-center font-semibold">{'অবস্থা'}</th>
-                  <th className="p-3.5 text-right font-semibold">{'কাজ'}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredRooms.map((room) => (
-                  <tr key={room.id} className="hover:bg-surface-muted/30 transition-colors">
-                    <td className="p-3.5 font-bold text-primary tabular-nums">
-                      {room.roomNumber}
-                    </td>
-                    <td className="p-3.5">
-                      <p className="font-semibold text-foreground">
-                        {room.nameBn || room.name}
-                      </p>
-                      {room.nameBn && room.name && room.nameBn !== room.name && (
-                        <p className="text-xs text-muted-foreground mt-0.5">{room.name}</p>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <StatusBadge enumName="RoomType" value={room.roomType} />
-                    </td>
-                    <td className="p-3.5 text-sm text-muted-foreground">
-                      <p className="text-foreground/90">{room.building || '—'}</p>
-                      {room.floor && <p className="text-xs mt-0.5">{room.floor}</p>}
-                    </td>
-                    <td className="p-3.5 text-center tabular-nums text-sm font-medium">
-                      {room.capacity ? `${formatNumber(room.capacity, 'bn')} জন` : '—'}
-                    </td>
-                    <td className="p-3.5 text-center tabular-nums text-sm text-muted-foreground">
-                      {`${formatNumber(room._count?.classRoutines ?? 0, 'bn')}টি`}
-                    </td>
-                    <td className="p-3.5 text-center">
-                      <StatusBadge
-                        value={room.isActive ? 'ACTIVE' : 'INACTIVE'}
-                        customLabel={room.isActive ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
-                        customTone={room.isActive ? 'success' : 'neutral'}
-                      />
-                    </td>
-                    <td className="p-3.5 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openEditModal(room)}
-                        >
-                          <Pencil className="w-3.5 h-3.5 mr-1" />
-                          {'সম্পাদনা'}
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={deleting}
-                          onClick={() => setDeleteTarget(room)}
-                          className="text-destructive hover:bg-destructive/10 hover:border-destructive/30"
-                        >
-                          <Trash2 className="w-3.5 h-3.5 mr-1" />
-                          {'মুছুন'}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
+      {/* Rooms Table with Pagination */}
+      <DataTable
+        data={filteredRooms}
+        hideToolbar
+        pageSize={10}
+        emptyTitle={
+          rooms.length === 0
+            ? 'কোনো কক্ষ পাওয়া যায়নি — ক্লাস রুটিনে কক্ষ নির্বাচন করতে প্রথমে কক্ষ যুক্ত করুন।'
+            : 'অনুসন্ধান বা ফিল্টারের সাথে মেলে এমন কোনো কক্ষ নেই।'
+        }
+        columns={[
+          {
+            accessorKey: 'roomNumber',
+            header: 'কক্ষ নম্বর',
+            cell: ({ row }) => (
+              <span className="font-bold text-primary tabular-nums whitespace-nowrap">
+                {row.original.roomNumber}
+              </span>
+            ),
+          },
+          {
+            accessorKey: 'name',
+            header: 'কক্ষের নাম',
+            cell: ({ row }) => {
+              const room = row.original;
+              return (
+                <div>
+                  <p className="font-semibold text-foreground">
+                    {room.nameBn || room.name}
+                  </p>
+                  {room.nameBn && room.name && room.nameBn !== room.name && (
+                    <p className="text-xs text-muted-foreground mt-0.5">{room.name}</p>
+                  )}
+                </div>
+              );
+            },
+          },
+          {
+            accessorKey: 'roomType',
+            header: 'ধরন',
+            cell: ({ row }) => (
+              <StatusBadge enumName="RoomType" value={row.original.roomType} />
+            ),
+          },
+          {
+            accessorKey: 'building',
+            header: 'ভবন ও তলা',
+            cell: ({ row }) => {
+              const room = row.original;
+              return (
+                <div className="text-sm text-muted-foreground">
+                  <p className="text-foreground/90">{room.building || '—'}</p>
+                  {room.floor && <p className="text-xs mt-0.5">{room.floor}</p>}
+                </div>
+              );
+            },
+          },
+          {
+            accessorKey: 'capacity',
+            header: () => <div className="text-center">আসন</div>,
+            cell: ({ row }) => (
+              <div className="text-center tabular-nums text-sm font-medium whitespace-nowrap">
+                {row.original.capacity ? `${formatNumber(row.original.capacity, 'bn')} জন` : '—'}
+              </div>
+            ),
+          },
+          {
+            id: 'routinesCount',
+            header: () => <div className="text-center">রুটিন ব্যবহার</div>,
+            enableSorting: false,
+            cell: ({ row }) => (
+              <div className="text-center tabular-nums text-sm text-muted-foreground whitespace-nowrap">
+                {`${formatNumber(row.original._count?.classRoutines ?? 0, 'bn')}টি`}
+              </div>
+            ),
+          },
+          {
+            accessorKey: 'isActive',
+            header: () => <div className="text-center">অবস্থা</div>,
+            cell: ({ row }) => {
+              const room = row.original;
+              return (
+                <div className="text-center">
+                  <StatusBadge
+                    value={room.isActive ? 'ACTIVE' : 'INACTIVE'}
+                    customLabel={room.isActive ? 'সক্রিয়' : 'নিষ্ক্রিয়'}
+                    customTone={room.isActive ? 'success' : 'neutral'}
+                  />
+                </div>
+              );
+            },
+          },
+          {
+            id: 'actions',
+            header: () => <div className="text-right">কাজ</div>,
+            enableSorting: false,
+            cell: ({ row }) => {
+              const room = row.original;
+              return (
+                <div className="flex items-center justify-end gap-2 whitespace-nowrap">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEditModal(room)}
+                  >
+                    <Pencil className="w-3.5 h-3.5 mr-1" />
+                    {'সম্পাদনা'}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={deleting}
+                    onClick={() => setDeleteTarget(room)}
+                    className="text-destructive hover:bg-destructive/10 hover:border-destructive/30"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 mr-1" />
+                    {'মুছুন'}
+                  </Button>
+                </div>
+              );
+            },
+          },
+        ]}
+      />
 
       {/* Create / Edit Room Modal */}
       <Modal

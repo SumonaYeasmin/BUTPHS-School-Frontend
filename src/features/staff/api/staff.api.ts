@@ -179,6 +179,11 @@ export const staffApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/staff/${id}`, method: 'DELETE' }),
       invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
+    deactivateStaff: builder.mutation<Staff, string>({
+      query: (id) => ({ url: `/staff/${id}/deactivate`, method: 'PATCH' }),
+      transformResponse: (response: Envelope<Staff>) => response.data,
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
+    }),
     createStaffPortalAccount: builder.mutation<
       Staff,
       { id: string; portalRole?: 'TEACHER' | 'ACCOUNTANT' }
@@ -237,6 +242,7 @@ export const {
   useUpdateStaffMutation,
   useUpdateOwnTeacherProfileMutation,
   useDeleteStaffMutation,
+  useDeactivateStaffMutation,
   useCreateStaffPortalAccountMutation,
   useToggleStaffPortalAccessMutation,
   useSaveDepartmentMutation,

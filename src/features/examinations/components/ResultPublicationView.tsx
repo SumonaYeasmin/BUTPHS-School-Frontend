@@ -7,6 +7,7 @@ import {
   BarChart3,
   Calculator,
   Lock,
+  RotateCcw,
   Send,
   ShieldAlert,
   Unlock,
@@ -18,6 +19,7 @@ import {
   useGetTabulationSheetQuery,
   useProcessExamResultsLiveMutation,
   usePublishExamResultsMutation,
+  useResetExamResultsMutation,
   useUpdateExamMutation,
   useWithholdExamResultsMutation,
 } from '@/src/features/examinations/api/examinations.api';
@@ -25,6 +27,7 @@ import { useGetAcademicYearsQuery } from '@/src/services/academic';
 import { useGetSchoolClassesQuery } from '@/src/services/academic/class.api';
 import { useGetEnrollmentsQuery } from '@/src/features/students/api/students.api';
 import {
+  ConfirmDialog,
   EmptyState,
   LoadingSkeleton,
   PageHeader,
@@ -57,6 +60,8 @@ export function ResultPublicationView() {
   const [processResults, { isLoading: processing }] = useProcessExamResultsLiveMutation();
   const [publishResults, { isLoading: publishing }] = usePublishExamResultsMutation();
   const [withholdResults, { isLoading: withholding }] = useWithholdExamResultsMutation();
+  const [resetResults, { isLoading: resetting }] = useResetExamResultsMutation();
+  const [resetModalOpen, setResetModalOpen] = useState(false);
 
   const [selectedYearId, setSelectedYearId] = useState('');
   const [selectedExamName, setSelectedExamName] = useState('');
@@ -213,7 +218,7 @@ export function ResultPublicationView() {
       }));
   }, [tabulationRows]);
 
-  const busy = updatingExam || processing || publishing || withholding;
+  const busy = updatingExam || processing || publishing || withholding || resetting;
 
   const deadlineExpired = Boolean(
     activeExam?.marksEntryDeadline &&
@@ -304,6 +309,19 @@ export function ResultPublicationView() {
     } catch (err) {
       toast.error(
         getErrorMessage(err, 'ফলাফল স্থগিত করা যায়নি।')
+      );
+    }
+  };
+
+  const handleResetResults = async () => {
+    if (!activeExam) return;
+    try {
+      await resetResults(activeExam.id).unwrap();
+      toast.success('প্রক্রিয়াকৃত ফলাফল রিসেট করা হয়েছে। এখন নম্বর পরিবর্তন বা মুছে ফেলা যাবে।');
+      setResetModalOpen(false);
+    } catch (err) {
+      toast.error(
+        getErrorMessage(err, 'ফলাফল রিসেট করা যায়নি।')
       );
     }
   };
@@ -490,18 +508,34 @@ export function ResultPublicationView() {
                   <strong>{formatNumber(tabulationRows.length, 'bn')}</strong>
                 </p>
               </div>
-              <Button
-                variant="outline"
-                size="sm"
-                className="w-full"
-                disabled={busy}
-                onClick={() => handleCalculateResults(true)}
-              >
-                <Calculator className="w-3.5 h-3.5" />
-                {processing
-                  ? 'গণনা হচ্ছে...'
-                  : 'ফলাফল প্রক্রিয়াকরণ'}
-              </Button>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1"
+                  disabled={busy}
+                  onClick={() => handleCalculateResults(true)}
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  {processing
+                    ? 'গণনা হচ্ছে...'
+                    : 'ফলাফল প্রক্রিয়াকরণ'}
+                </Button>
+                {tabulationRows.length > 0 &&
+                  activeExam.resultStatus !== ResultPublicationStatus.PUBLISHED &&
+                  !activeExam.isLocked && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      disabled={busy}
+                      onClick={() => setResetModalOpen(true)}
+                      title={'প্রক্রিয়াকৃত ফলাফল রিসেট করুন'}
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                    >
+                      <RotateCcw className="w-3.5 h-3.5" />
+                    </Button>
+                  )}
+              </div>
             </Card>
 
             <Card className="p-4 flex flex-col justify-between gap-3">
@@ -664,7 +698,7 @@ export function ResultPublicationView() {
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground">
-            {`আপনি কি নিশ্চিতভাবে "${activeExam?.name ?? ''}" পরীক্ষার ফলাফল আনুষ্ঠানিকভাবে প্রকাশ করতে চান? প্রকাশ করলে সব নম্বর স্থায়ীভাবে লক হয়ে যাবে এবং শিক্ষার্থী-অভিভাবকরা ফলাফল দেখতে পাবেন।`}
+            {`আপনি কি নিশ্চিতভাবে "${activeExam?.name ?? ''}" পরীক্ষার ফলাফল আনুষ্ঠানিকভাবে প্রকাশ করতে চান? প্রকাশ করলে সব নম্বর লক হয়ে যাবে (প্রয়োজনে পরে অ্যাডমিন প্যানেল থেকে পরীক্ষার লক খোলা যাবে) এবং শিক্ষার্থী-অভিভাবকরা ফলাফল দেখতে পাবেন।`}
           </p>
           <div className="flex justify-end gap-2 pt-3 border-t border-border">
             <Button variant="outline" onClick={() => setPublishModalOpen(false)}>
@@ -679,6 +713,21 @@ export function ResultPublicationView() {
           </div>
         </div>
       </Modal>
+
+      <ConfirmDialog
+        open={resetModalOpen}
+        onClose={() => !resetting && setResetModalOpen(false)}
+        onConfirm={handleResetResults}
+        loading={resetting}
+        title={'ফলাফল রিসেট করুন'}
+        description={
+          activeExam
+            ? `আপনি কি নিশ্চিত যে "${activeExam.name}" পরীক্ষার প্রক্রিয়াকৃত ফলাফল রিসেট করতে চান? এতে গণনাকৃত জিপিএ ও মেধাতালিকা মুছে যাবে এবং নম্বর এডিট বা মুছে ফেলা যাবে। (মূল এন্ট্রি করা নম্বর অক্ষত থাকবে।)`
+            : ''
+        }
+        confirmLabel={'হ্যাঁ, রিসেট করুন'}
+        destructive
+      />
 
       {/* Unlock & Extend Deadline Modal */}
       <Modal

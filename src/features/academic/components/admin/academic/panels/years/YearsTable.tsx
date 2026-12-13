@@ -105,53 +105,6 @@ export function YearsTable({
           },
         },
       ]}
-      renderMobileCard={(year) => (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-semibold text-foreground tabular-nums">
-              <Calendar className="w-4 h-4 text-primary shrink-0" />
-              <span>{toBnYearText(year.name)}</span>
-            </div>
-            <StatusBadge
-              value={year.isActive ? 'ACTIVE' : 'INACTIVE'}
-              customLabel={year.isActive ? 'চলতি' : 'নিষ্ক্রিয়'}
-              customTone={year.isActive ? 'success' : 'neutral'}
-            />
-          </div>
-
-          <div className="text-sm text-muted-foreground tabular-nums bg-surface-muted/50 rounded-md px-3 py-2">
-            <span className="block font-medium text-foreground/80 mb-0.5">সময়সীমা</span>
-            <span>
-              {formatDateShort(year.startDate, 'bn')} — {formatDateShort(year.endDate, 'bn')}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-border">
-            {!year.isActive && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={activating}
-                onClick={() => onActivate(year.id)}
-              >
-                <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                চলতি করুন
-              </Button>
-            )}
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onEdit(year)}
-              aria-label="সম্পাদনা করুন"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-              সম্পাদনা
-            </Button>
-          </div>
-        </div>
-      )}
     />
   );
 }
