@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'sonner';
 import {
   useAssignClassTeacherMutation,
@@ -33,13 +34,22 @@ function errorMessage(err: unknown, fallback: string) {
   return fallback;
 }
 
-export function AcademicStaffing({
+function formatSectionLabel(name: string) {
+  const trimmed = name.trim();
+  return trimmed.includes('শাখা') ? trimmed : `${trimmed} শাখা`;
+}
+
+function AcademicStaffingInner({
   mode,
   year,
 }: {
   mode: 'class-teachers' | 'assignments';
   year: AcademicYear;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const { data: realStaff } = useGetStaffQuery({
     staffType: StaffType.TEACHER,
     status: StaffStatus.ACTIVE,
@@ -52,14 +62,43 @@ export function AcademicStaffing({
 
   const classes = useMemo(() => realClasses ?? [], [realClasses]);
 
-  const sections = useMemo(
-    () => (realSections ?? []).filter((section) => section.isActive),
-    [realSections]
-  );
+  const sections = useMemo(() => {
+    const classOrderMap = new Map(classes.map((c) => [c.id, c.numericValue ?? 99]));
+    return (realSections ?? [])
+      .filter((section) => section.isActive)
+      .sort((a, b) => {
+        const clsDiff =
+          (classOrderMap.get(a.classId) ?? 99) - (classOrderMap.get(b.classId) ?? 99);
+        if (clsDiff !== 0) return clsDiff;
+        const orderDiff = (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+        if (orderDiff !== 0) return orderDiff;
+        return a.name.localeCompare(b.name, 'bn');
+      });
+  }, [realSections, classes]);
 
-  const [activeTab, setActiveTab] = useState<'assignments' | 'class-teachers'>(
-    mode === 'class-teachers' ? 'class-teachers' : 'assignments'
-  );
+  const urlTab = searchParams.get('tab');
+  const initialTab: 'assignments' | 'class-teachers' =
+    urlTab === 'class-teachers' || (urlTab !== 'assignments' && mode === 'class-teachers')
+      ? 'class-teachers'
+      : 'assignments';
+
+  const [activeTab, setActiveTab] = useState<'assignments' | 'class-teachers'>(initialTab);
+  const [urlClassId, setUrlClassId] = useState<string>(searchParams.get('classId') ?? 'ALL');
+  const [urlSectionId, setUrlSectionId] = useState<string>(searchParams.get('sectionId') ?? 'ALL');
+
+  const syncUrl = (
+    nextTab: 'assignments' | 'class-teachers',
+    nextClassId: string,
+    nextSectionId: string,
+  ) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set('tab', nextTab);
+    if (nextClassId && nextClassId !== 'ALL') params.set('classId', nextClassId);
+    else params.delete('classId');
+    if (nextSectionId && nextSectionId !== 'ALL') params.set('sectionId', nextSectionId);
+    else params.delete('sectionId');
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
 
   const classLabel = (classId: string) => {
     const schoolClass = classes.find((item) => item.id === classId);
@@ -69,11 +108,16 @@ export function AcademicStaffing({
     teachers.find((member) => member.id === staffId)?.name ?? '—';
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 no-print">
         <SegmentedTabs
+          className="w-full max-sm:[&>button]:flex-1 sm:w-auto"
           value={activeTab}
-          onChange={(val) => setActiveTab(val as 'assignments' | 'class-teachers')}
+          onChange={(val) => {
+            const nextTab = val === 'class-teachers' ? 'class-teachers' : 'assignments';
+            setActiveTab(nextTab);
+            syncUrl(nextTab, urlClassId, urlSectionId);
+          }}
           items={[
             {
               value: 'assignments',
@@ -103,9 +147,30 @@ export function AcademicStaffing({
           sections={sections}
           classLabel={classLabel}
           teacherName={teacherName}
+          initialClassFilter={urlClassId}
+          initialSectionFilter={urlSectionId}
+          onFilterChange={(nextClassId, nextSectionId) => {
+            setUrlClassId(nextClassId);
+            setUrlSectionId(nextSectionId);
+            syncUrl(activeTab, nextClassId, nextSectionId);
+          }}
         />
       )}
     </div>
+  );
+}
+
+export function AcademicStaffing({
+  mode,
+  year,
+}: {
+  mode: 'class-teachers' | 'assignments';
+  year: AcademicYear;
+}) {
+  return (
+    <Suspense fallback={null}>
+      <AcademicStaffingInner mode={mode} year={year} />
+    </Suspense>
   );
 }
 
@@ -133,6 +198,7 @@ function ClassTeachers({
   const [removeClassTeacher, { isLoading: removing }] = useRemoveClassTeacherMutation();
   const [sectionId, setSectionId] = useState(sections[0]?.id ?? '');
   const [staffId, setStaffId] = useState(teachers[0]?.id ?? '');
+  const [ctSearch, setCtSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<{
     id: string;
@@ -167,6 +233,28 @@ function ClassTeachers({
     [sections, assignmentsList]
   );
 
+  const assignedCtCount = useMemo(
+    () => rows.filter((r) => Boolean(r.assignment)).length,
+    [rows],
+  );
+
+  const filteredCtRows = useMemo(() => {
+    const q = ctSearch.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(({ section, assignment }) => {
+      const clsTitle = (classLabel(section.classId) ?? '').toLowerCase();
+      const secName = section.name.toLowerCase();
+      const tName = (
+        assignment && 'staff' in assignment && assignment.staff?.name
+          ? assignment.staff.name
+          : assignment
+            ? teacherName(assignment.staffId)
+            : ''
+      ).toLowerCase();
+      return clsTitle.includes(q) || secName.includes(q) || tName.includes(q);
+    });
+  }, [rows, ctSearch, classLabel, teacherName]);
+
   const handleSave = async (event: React.FormEvent) => {
     event.preventDefault();
     try {
@@ -195,11 +283,39 @@ function ClassTeachers({
 
   return (
     <div className="space-y-4">
+      {/* Class Teacher Stats Strip */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+        <div className="bg-surface border border-border rounded-[var(--radius)] p-3.5 sm:p-4 shadow-xs">
+          <p className="text-xs sm:text-sm font-medium text-muted-foreground">{'মোট শাখা'}</p>
+          <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums mt-1">
+            {formatNumber(rows.length, 'bn')}
+          </p>
+        </div>
+        <div className="bg-surface border border-border rounded-[var(--radius)] p-3.5 sm:p-4 shadow-xs">
+          <p className="text-xs sm:text-sm font-medium text-muted-foreground">{'নির্ধারিত'}</p>
+          <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums mt-1">
+            {formatNumber(assignedCtCount, 'bn')}
+          </p>
+        </div>
+        <div className="bg-surface border border-border rounded-[var(--radius)] p-3.5 sm:p-4 shadow-xs">
+          <p className="text-xs sm:text-sm font-medium text-muted-foreground">{'বাকি'}</p>
+          <p className={`text-xl sm:text-2xl font-bold tabular-nums mt-1 ${rows.length - assignedCtCount > 0 ? 'text-amber-500' : 'text-success'}`}>
+            {formatNumber(Math.max(0, rows.length - assignedCtCount), 'bn')}
+          </p>
+        </div>
+      </div>
+
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-base text-muted-foreground max-w-2xl">
-          {`${year.name} সালে এক শাখায় একজন শ্রেণি শিক্ষক। একজন শিক্ষক একই বছরে একটি শাখার শ্রেণি শিক্ষক হতে পারবেন।`}
-        </p>
-        <Button type="button" variant="primary" onClick={() => setOpen(true)}>
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+          <Input
+            value={ctSearch}
+            onChange={(e) => setCtSearch(e.target.value)}
+            placeholder={'শ্রেণি, শাখা বা শিক্ষক খুঁজুন...'}
+            className="pl-9 h-10 text-sm"
+          />
+        </div>
+        <Button type="button" variant="primary" onClick={() => setOpen(true)} className="w-full sm:w-auto">
           {'শ্রেণি শিক্ষক বসান'}
         </Button>
       </div>
@@ -237,7 +353,7 @@ function ClassTeachers({
           </div>
         </form>
       </Modal>
-      <Card className="overflow-x-auto">
+      <Card className="min-w-0 overflow-x-auto">
         <table className="w-full text-base">
           <thead className="bg-surface-muted text-sm text-muted-foreground">
             <tr>
@@ -257,8 +373,14 @@ function ClassTeachers({
                   <td className="p-3.5 text-right"><div className="inline-block h-8 w-16 rounded bg-surface-muted" /></td>
                 </tr>
               ))
+            ) : filteredCtRows.length === 0 ? (
+              <tr>
+                <td colSpan={4} className="p-6 text-center text-sm text-muted-foreground">
+                  {'কোনো শাখা বা শ্রেণি শিক্ষক পাওয়া যায়নি।'}
+                </td>
+              </tr>
             ) : (
-              rows.map(({ section, assignment }) => {
+              filteredCtRows.map(({ section, assignment }) => {
                 const assignedName =
                   assignment && 'staff' in assignment && assignment.staff?.name
                     ? assignment.staff.name
@@ -309,7 +431,7 @@ function ClassTeachers({
         title={'শ্রেণি শিক্ষক সরান'}
         description={
           removeTarget
-            ? `আপনি কি নিশ্চিতভাবে "${removeTarget.classTitle} (${removeTarget.sectionName} শাখা)" থেকে শ্রেণি শিক্ষক "${removeTarget.teacherDisplay}"-কে সরাতে চান?`
+            ? `আপনি কি নিশ্চিতভাবে ${removeTarget.classTitle} (${formatSectionLabel(removeTarget.sectionName)}, ${year.name}) থেকে শ্রেণি শিক্ষক "${removeTarget.teacherDisplay}"-কে সরাতে চান?`
             : ''
         }
         confirmLabel={'সরান'}
@@ -327,6 +449,9 @@ function SubjectTeachers({
   sections,
   classLabel,
   teacherName,
+  initialClassFilter = 'ALL',
+  initialSectionFilter = 'ALL',
+  onFilterChange,
 }: {
   year: AcademicYear;
   teachers: Staff[];
@@ -334,6 +459,9 @@ function SubjectTeachers({
   sections: Section[];
   classLabel: (classId: string) => string | undefined;
   teacherName: (staffId: string) => string;
+  initialClassFilter?: string;
+  initialSectionFilter?: string;
+  onFilterChange?: (classId: string, sectionId: string) => void;
 }) {
   const [assignTeacher, { isLoading: saving }] = useAssignTeacherMutation();
   const [updateAssignment, { isLoading: updating }] = useUpdateTeacherAssignmentMutation();
@@ -356,8 +484,8 @@ function SubjectTeachers({
     Record<string, { staffId: string; canEnterMarks: boolean }>
   >({});
   const [savingGroupEdit, setSavingGroupEdit] = useState(false);
-  const [classFilter, setClassFilter] = useState<string>('ALL');
-  const [sectionFilter, setSectionFilter] = useState<string>('ALL');
+  const [classFilter, setClassFilter] = useState<string>(initialClassFilter);
+  const [sectionFilter, setSectionFilter] = useState<string>(initialSectionFilter);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [debouncedSearch, setDebouncedSearch] = useState<string>('');
   const [page, setPage] = useState<number>(1);
@@ -365,6 +493,7 @@ function SubjectTeachers({
     classTitle: string;
     subjectTitle: string;
     assignments: TeacherAssignmentItem[];
+    sectionDetails: string;
   } | null>(null);
 
   useEffect(() => {
@@ -380,7 +509,7 @@ function SubjectTeachers({
   }, [year.id, classFilter, sectionFilter]);
 
   const { data: realClassSubjects } = useGetClassSubjectsQuery(
-    isUuid(year?.id) ? { academicYearId: year.id, limit: 200 } : undefined,
+    isUuid(year?.id) ? { academicYearId: year.id } : undefined,
     { skip: !isUuid(year?.id) }
   );
   const { data: realGroups } = useGetAcademicGroupsQuery();
@@ -434,9 +563,9 @@ function SubjectTeachers({
     const group = classSubject?.groupId
       ? groupsList.find((item) => item.id === classSubject.groupId)
       : undefined;
-    const name = subject?.nameBn || subject?.name;
-    const groupName = group ? (group.nameBn || group.name) : '';
-    return groupName ? `${name} · ${groupName}` : name ?? '—';
+    const name = (subject?.nameBn || subject?.name || '').normalize('NFC');
+    const groupName = group ? (group.nameBn || group.name).normalize('NFC') : '';
+    return groupName ? `${name} · ${groupName}` : name || '—';
   };
 
   const renderDepartmentTeacherOptions = (
@@ -465,12 +594,12 @@ function SubjectTeachers({
 
     const renderStaffOpt = (teacher: Staff) => {
       const baseName = teacher.nameBn || teacher.name;
-      const metaPart =
-        includeDesignation && teacher.designation
-          ? ` (${teacher.designation})`
-          : teacher.department?.name
-            ? ` (${teacher.department.name})`
-            : '';
+      const loadCount = teacherAssignmentCounts.get(teacher.id) ?? 0;
+      const infoParts: string[] = [];
+      if (includeDesignation && teacher.designation) infoParts.push(teacher.designation);
+      else if (teacher.department?.name) infoParts.push(teacher.department.name);
+      infoParts.push(`${formatNumber(loadCount, 'bn')}টি বণ্টন`);
+      const metaPart = infoParts.length > 0 ? ` (${infoParts.join(' · ')})` : '';
       return (
         <option key={teacher.id} value={teacher.id}>
           {baseName}
@@ -497,6 +626,14 @@ function SubjectTeachers({
   const allAssignments = useMemo<TeacherAssignmentItem[]>(() => {
     return (realAssignments ?? []).filter((item) => item.isActive);
   }, [realAssignments]);
+
+  const teacherAssignmentCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const a of allAssignments) {
+      counts.set(a.staffId, (counts.get(a.staffId) ?? 0) + 1);
+    }
+    return counts;
+  }, [allAssignments]);
 
   const activeClasses = useMemo(
     () => [...classes].filter((c) => c.isActive).sort((a, b) => a.numericValue - b.numericValue),
@@ -561,8 +698,7 @@ function SubjectTeachers({
 
   const handleSaveMatrix = async () => {
     if (dirtyMatrixEntries.length === 0) {
-      toast.info('কোনো নতুন পরিবর্তন নেই।');
-      setMatrixOpen(false);
+      toast.info('কোনো নতুন পরিবর্তন করা হয়নি। পরিবর্তন করতে যেকোনো বিষয়ের পাশে শিক্ষক নির্বাচন করুন।');
       return;
     }
     setSavingMatrix(true);
@@ -623,7 +759,7 @@ function SubjectTeachers({
     }
   };
 
-  // Dynamic statistics based on real DB ClassSubjects and active TeacherAssignments
+  // Dynamic statistics based on real DB ClassSubjects (slot = active subject × active section)
   const relevantClassSubjects = useMemo(() => {
     return classSubjectsList.filter(
       (cs) =>
@@ -632,6 +768,34 @@ function SubjectTeachers({
         (classFilter === 'ALL' ? true : cs.classId === classFilter)
     );
   }, [classSubjectsList, year.id, classFilter]);
+
+  const inactiveClassSubjectsCount = useMemo(() => {
+    return classSubjectsList.filter(
+      (cs) =>
+        cs.academicYearId === year.id &&
+        !cs.isActive &&
+        (classFilter === 'ALL' ? true : cs.classId === classFilter)
+    ).length;
+  }, [classSubjectsList, year.id, classFilter]);
+
+  const inactiveMatrixSubjectsCount = useMemo(() => {
+    return classSubjectsList.filter(
+      (cs) => cs.academicYearId === year.id && cs.classId === matrixClassId && !cs.isActive
+    ).length;
+  }, [classSubjectsList, year.id, matrixClassId]);
+
+  const relevantSlotsCount = useMemo(() => {
+    const secCountByClass = new Map<string, number>();
+    for (const sec of sections) {
+      if (sectionFilter !== 'ALL' && sec.id !== sectionFilter) continue;
+      secCountByClass.set(sec.classId, (secCountByClass.get(sec.classId) ?? 0) + 1);
+    }
+    let total = 0;
+    for (const cs of relevantClassSubjects) {
+      total += secCountByClass.get(cs.classId) ?? 0;
+    }
+    return total;
+  }, [relevantClassSubjects, sections, sectionFilter]);
 
   const relevantAssignments = useMemo(() => {
     return allAssignments.filter(
@@ -645,9 +809,7 @@ function SubjectTeachers({
     return new Set(relevantAssignments.map((a) => a.classSubjectId));
   }, [relevantAssignments]);
 
-  const unassignedSubjectsCount = useMemo(() => {
-    return relevantClassSubjects.filter((cs) => !assignedSubjectIds.has(cs.id)).length;
-  }, [relevantClassSubjects, assignedSubjectIds]);
+  const remainingSlotsCount = Math.max(0, relevantSlotsCount - relevantAssignments.length);
 
   const openCreateModal = () => {
     if (classFilter !== 'ALL' && activeClasses.some((c) => c.id === classFilter)) {
@@ -757,6 +919,7 @@ function SubjectTeachers({
     setSectionFilter('ALL');
     setSearchQuery('');
     setPage(1);
+    onFilterChange?.('ALL', 'ALL');
   };
 
   const filterSections = useMemo(() => {
@@ -769,7 +932,9 @@ function SubjectTeachers({
       const sec = sections.find((s) => s.id === sectionFilter);
       return sec ? [sec.name] : [];
     }
-    return Array.from(new Set(filterSections.map((s) => s.name)));
+    return Array.from(new Set(filterSections.map((s) => s.name))).sort((a, b) =>
+      a.localeCompare(b, 'bn'),
+    );
   }, [sectionFilter, sections, filterSections]);
 
   const groupedRows = useMemo(() => {
@@ -840,105 +1005,118 @@ function SubjectTeachers({
 
   return (
     <div className="space-y-6">
-      {/* 1. Top 3 Simple Full-Width KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 1. Top 3 Simple Full-Width KPI Summary Cards (Slot-based) */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
         <div className="bg-surface border border-border rounded-[var(--radius)] p-4 sm:p-5 shadow-xs">
-          <p className="text-sm font-medium text-muted-foreground">{'মোট বিষয়'}</p>
+          <p className="text-sm font-medium text-muted-foreground">{'মোট বণ্টন স্লট'}</p>
           <p className="text-2xl sm:text-3xl font-bold text-foreground tabular-nums mt-1.5">
-            {formatNumber(relevantClassSubjects.length, 'bn')}
+            {formatNumber(relevantSlotsCount, 'bn')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            {'পাঠ্যক্রমের সক্রিয় বিষয়'}
+            {`${formatNumber(relevantClassSubjects.length, 'bn')}টি সক্রিয় বিষয় × শাখা`}
+            {inactiveClassSubjectsCount > 0 &&
+              ` (${formatNumber(inactiveClassSubjectsCount, 'bn')}টি নিষ্ক্রিয় বাদে)`}
           </p>
         </div>
 
         <div className="bg-surface border border-border rounded-[var(--radius)] p-4 sm:p-5 shadow-xs">
-          <p className="text-sm font-medium text-muted-foreground">{'শিক্ষক দেওয়া হয়েছে'}</p>
+          <p className="text-sm font-medium text-muted-foreground">{'শিক্ষক বণ্টন হয়েছে'}</p>
           <p className="text-2xl sm:text-3xl font-bold text-primary tabular-nums mt-1.5">
-            {formatNumber(assignedSubjectIds.size, 'bn')}
+            {formatNumber(relevantAssignments.length, 'bn')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            {`মোট শাখা বণ্টন: ${formatNumber(relevantAssignments.length, 'bn')}টি`}
+            {`${formatNumber(assignedSubjectIds.size, 'bn')}টি বিষয়ে শিক্ষক নির্ধারিত`}
           </p>
         </div>
 
-        <div className="bg-surface border border-border rounded-[var(--radius)] p-4 sm:p-5 shadow-xs">
-          <p className="text-sm font-medium text-muted-foreground">{'বাকি'}</p>
-          <p className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${unassignedSubjectsCount > 0 ? 'text-amber-500' : 'text-success'}`}>
-            {formatNumber(unassignedSubjectsCount, 'bn')}
+        <div className="bg-surface border border-border rounded-[var(--radius)] p-4 sm:p-5 shadow-xs col-span-2 sm:col-span-1">
+          <p className="text-sm font-medium text-muted-foreground">{'বাকি স্লট'}</p>
+          <p className={`text-2xl sm:text-3xl font-bold tabular-nums mt-1.5 ${remainingSlotsCount > 0 ? 'text-amber-500' : 'text-success'}`}>
+            {formatNumber(remainingSlotsCount, 'bn')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            {unassignedSubjectsCount > 0
+            {remainingSlotsCount > 0
               ? 'বসাতে বাকি আছে'
-              : 'সব সম্পন্ন'}
+              : 'সব স্লট সম্পন্ন'}
           </p>
         </div>
       </div>
 
       {/* 2. Toolbar Filters & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-        <div className="flex items-center gap-2 flex-1 min-w-[280px]">
-          <div className="relative w-72 sm:w-84">
-            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
-            <Input
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={'শিক্ষক বা বিষয় খুঁজুন...'}
-              className="pl-9 h-10 text-sm"
-            />
+      <Card className="p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex w-full min-w-0 items-center gap-2 xl:w-auto xl:flex-1">
+            <div className="relative min-w-0 flex-1 xl:max-w-84">
+              <Search className="pointer-events-none w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2" />
+              <Input
+                aria-label="শিক্ষক বা বিষয় খুঁজুন"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={'শিক্ষক বা বিষয় খুঁজুন...'}
+                className="pl-9 h-10 text-sm"
+              />
+            </div>
+
+            {isFiltered && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={resetFilters}
+                className="h-10 px-3 text-sm text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw className="w-4 h-4 mr-1.5" />
+                {'রিসেট'}
+              </Button>
+            )}
           </div>
 
-          {isFiltered && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={resetFilters}
-              className="h-10 px-3 text-sm text-muted-foreground hover:text-foreground"
+          <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+            <Select
+              aria-label="শ্রেণি"
+              value={classFilter}
+              onChange={(e) => {
+                const nextClass = e.target.value;
+                setClassFilter(nextClass);
+                setSectionFilter('ALL');
+                onFilterChange?.(nextClass, 'ALL');
+              }}
+              className="min-w-0 h-10 text-sm sm:w-48"
             >
-              <RotateCcw className="w-4 h-4 mr-1.5" />
-              {'রিসেট'}
+              <option value="ALL">{'সকল শ্রেণি'}</option>
+              {activeClasses.map((cls) => (
+                <option key={cls.id} value={cls.id}>
+                  {classLabel(cls.id) || cls.name}
+                </option>
+              ))}
+            </Select>
+
+            <Select
+              aria-label="শাখা"
+              value={sectionFilter}
+              onChange={(e) => {
+                const nextSec = e.target.value;
+                setSectionFilter(nextSec);
+                onFilterChange?.(classFilter, nextSec);
+              }}
+              className="min-w-0 h-10 text-sm sm:w-40"
+            >
+              <option value="ALL">{'সকল শাখা'}</option>
+              {filterSections.map((sec) => (
+                <option key={sec.id} value={sec.id}>
+                  {classFilter === 'ALL' ? `${classLabel(sec.classId)} — ` : ''}
+                  {formatSectionLabel(sec.name)}
+                </option>
+              ))}
+            </Select>
+
+            <Button type="button" variant="primary" size="sm" onClick={openCreateModal} className="col-span-2 h-10 text-sm px-4">
+              <Plus className="w-4 h-4 mr-1.5" />
+              {'নতুন শিক্ষক বণ্টন'}
             </Button>
-          )}
+          </div>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <Select
-            value={classFilter}
-            onChange={(e) => {
-              setClassFilter(e.target.value);
-              setSectionFilter('ALL');
-            }}
-            className="w-48 h-10 text-sm"
-          >
-            <option value="ALL">{'সকল শ্রেণি'}</option>
-            {activeClasses.map((cls) => (
-              <option key={cls.id} value={cls.id}>
-                {classLabel(cls.id) || cls.name}
-              </option>
-            ))}
-          </Select>
-
-          <Select
-            value={sectionFilter}
-            onChange={(e) => setSectionFilter(e.target.value)}
-            className="w-40 h-10 text-sm"
-          >
-            <option value="ALL">{'সকল শাখা'}</option>
-            {filterSections.map((sec) => (
-              <option key={sec.id} value={sec.id}>
-                {classFilter === 'ALL' ? `${classLabel(sec.classId)} — ` : ''}
-                {sec.name} {'শাখা'}
-              </option>
-            ))}
-          </Select>
-
-          <Button type="button" variant="primary" size="sm" onClick={openCreateModal} className="h-10 text-sm px-4">
-            <Plus className="w-4 h-4 mr-1.5" />
-            {'নতুন শিক্ষক বণ্টন'}
-          </Button>
-        </div>
-      </div>
+      </Card>
 
       {/* 3. Modal for Bulk Matrix Teacher Assignment */}
       <Modal
@@ -973,6 +1151,11 @@ function SubjectTeachers({
                 </Select>
               </FormField>
             </div>
+            {inactiveMatrixSubjectsCount > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {`সক্রিয় বিষয়: ${formatNumber(matrixSubjects.length, 'bn')}টি (${formatNumber(inactiveMatrixSubjectsCount, 'bn')}টি নিষ্ক্রিয় বিষয় বাদে)`}
+              </p>
+            )}
           </div>
 
           {matrixSubjects.length === 0 || matrixSections.length === 0 ? (
@@ -985,24 +1168,24 @@ function SubjectTeachers({
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto max-h-[60vh] border border-border rounded-lg">
-              <table className="w-full text-base">
-                <thead className="bg-surface-muted text-muted-foreground border-b border-border sticky top-0 z-10">
+            <div className="overflow-auto max-h-[50dvh] sm:max-h-[60vh] border border-border rounded-lg">
+              <table role="table" className="w-full max-md:block text-base">
+                <thead role="rowgroup" className="max-md:sr-only bg-surface-muted text-muted-foreground border-b border-border sticky top-0 z-10">
                   <tr>
-                    <th className="p-3.5 text-left font-semibold text-foreground/80 min-w-[200px]">
+                    <th className="p-3.5 text-left font-semibold text-foreground/80 md:min-w-[200px]">
                       {'বিষয় ও গ্রুপ'}
                     </th>
                     {matrixSections.map((sec) => (
-                      <th key={sec.id} className="p-3.5 text-left font-semibold text-foreground/80 min-w-[230px]">
+                      <th key={sec.id} className="p-3.5 text-left font-semibold text-foreground/80 md:min-w-[230px]">
                         {sec.name} {'শাখা'}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody role="rowgroup" className="max-md:block divide-y divide-border">
                   {matrixSubjects.map((cs) => (
-                    <tr key={cs.id} className="hover:bg-surface-muted/30 transition-colors">
-                      <td className="p-3.5 font-medium text-foreground align-top">
+                    <tr role="row" key={cs.id} className="max-md:block hover:bg-surface-muted/30 transition-colors">
+                      <td role="cell" className="max-md:block max-md:bg-surface-muted p-3.5 font-medium text-foreground align-top">
                         {subjectLabel(cs.id)}
                       </td>
                       {matrixSections.map((sec) => {
@@ -1013,9 +1196,11 @@ function SubjectTeachers({
                         const currentCanEnter = draft ? draft.canEnterMarks : (existing?.canEnterMarks ?? true);
 
                         return (
-                          <td key={sec.id} className="p-3 align-top">
+                          <td role="cell" key={sec.id} className="max-md:block p-3 align-top">
                             <div className="space-y-1.5">
+                              <p className="text-sm font-medium md:hidden">{sec.name} শাখা</p>
                               <Select
+                                aria-label={`${subjectLabel(cs.id)} — ${sec.name} শাখার শিক্ষক`}
                                 value={currentStaffId}
                                 disabled={savingMatrix}
                                 onChange={(e) => setMatrixCell(sec.id, cs.id, { staffId: e.target.value })}
@@ -1049,7 +1234,7 @@ function SubjectTeachers({
             </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+          <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-border">
             <Button
               type="button"
               variant="outline"
@@ -1161,10 +1346,10 @@ function SubjectTeachers({
       </Modal>
 
       {/* 5. Main Assignment Table (Grouped by Class & Subject, Sections side-by-side) */}
-      <Card className="overflow-x-auto border-border">
-        <table className="w-full text-base">
-          <thead className="bg-surface-muted text-muted-foreground border-b border-border">
-            <tr>
+      <Card className="min-w-0 overflow-x-auto border-border">
+        <table role="table" className="w-full max-md:block text-base">
+          <thead role="rowgroup" className="max-md:sr-only bg-surface-muted text-muted-foreground border-b border-border">
+            <tr role="row">
               <th className="p-3.5 text-left font-semibold text-foreground/80 min-w-[140px]">
                 {'শ্রেণি'}
               </th>
@@ -1173,7 +1358,7 @@ function SubjectTeachers({
               </th>
               {visibleSectionNames.map((secName) => (
                 <th key={secName} className="p-3.5 text-left font-semibold text-foreground/80 min-w-[200px]">
-                  {secName} {'শাখা'}
+                  {formatSectionLabel(secName)}
                 </th>
               ))}
               <th className="p-3.5 text-right font-semibold text-foreground/80 w-[190px]">
@@ -1181,49 +1366,52 @@ function SubjectTeachers({
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
+          <tbody role="rowgroup" className="max-md:block divide-y divide-border">
             {loadingAssignments ? (
               Array.from({ length: 5 }).map((_, idx) => (
-                <tr key={`ta-skel-${idx}`} className="animate-pulse">
+                <tr key={`ta-skel-${idx}`} aria-hidden="true" className="max-md:block animate-pulse">
                   <td className="p-3.5"><div className="h-5 w-28 rounded bg-surface-muted" /></td>
-                  <td className="p-3.5"><div className="h-5 w-40 rounded bg-surface-muted" /></td>
+                  <td className="p-3.5"><div className="h-5 w-24 rounded bg-surface-muted md:w-40" /></td>
                   {visibleSectionNames.map((secName) => (
-                    <td key={secName} className="p-3.5"><div className="h-5 w-36 rounded bg-surface-muted" /></td>
+                    <td key={secName} className="hidden p-3.5 md:table-cell"><div className="h-5 w-36 rounded bg-surface-muted" /></td>
                   ))}
-                  <td className="p-3.5 text-right"><div className="inline-block h-8 w-20 rounded bg-surface-muted" /></td>
+                  <td className="hidden p-3.5 text-right md:table-cell"><div className="inline-block h-8 w-20 rounded bg-surface-muted" /></td>
                 </tr>
               ))
             ) : pagedGroups.length === 0 ? (
-              <tr>
+              <tr role="row" className="max-md:block">
                 <td
-                  className="p-8 text-center text-muted-foreground"
-                  colSpan={3 + Math.max(1, visibleSectionNames.length)}
+                  role="cell"
+                  className="max-md:block p-6 sm:p-8 text-center text-muted-foreground"
+                  colSpan={3 + visibleSectionNames.length}
                 >
                   <BookOpen className="w-9 h-9 mx-auto mb-2 opacity-40 text-muted-foreground" />
                   <p className="text-base font-semibold text-foreground">
                     {'কোনো বিষয় শিক্ষক বণ্টন পাওয়া যায়নি'}
                   </p>
                   <p className="text-sm mt-1.5 text-muted-foreground">
-                    {isFiltered
-                      ? 'ফিল্টারের সাথে মেলে এমন কোনো রেকর্ড নেই। ফিল্টার রিসেট করে দেখুন।'
-                      : 'এই শিক্ষাবর্ষের জন্য কোনো শিক্ষক বণ্টন করা হয়নি। উপরের বাটনে ক্লিক করে বণ্টন করুন।'}
+                    {debouncedSearch
+                      ? 'অনুসন্ধান শুধু বণ্টন করা বিষয়গুলোতে খোঁজে। নতুন বিষয়ে শিক্ষক বসাতে "নতুন শিক্ষক বণ্টন" বাটনে ক্লিক করুন।'
+                      : isFiltered
+                        ? 'ফিল্টারের সাথে মেলে এমন কোনো রেকর্ড নেই। ফিল্টার রিসেট করে দেখুন।'
+                        : 'এই শিক্ষাবর্ষের জন্য কোনো শিক্ষক বণ্টন করা হয়নি। উপরের বাটনে ক্লিক করে বণ্টন করুন।'}
                   </p>
                 </td>
               </tr>
             ) : (
               pagedGroups.map((group) => (
-                <tr key={group.key} className="hover:bg-surface-muted/40 transition-colors">
-                  <td className="p-3.5 font-semibold text-foreground text-base align-top">
+                <tr role="row" key={group.key} className="max-md:block max-md:p-3.5 hover:bg-surface-muted/40 transition-colors">
+                  <td role="cell" className="max-md:block max-md:text-sm max-md:text-muted-foreground md:p-3.5 font-semibold text-foreground text-base align-top">
                     {group.classTitle}
                   </td>
-                  <td className="p-3.5 font-medium text-foreground text-base align-top">
+                  <td role="cell" className="max-md:block max-md:mt-0.5 wrap-anywhere md:p-3.5 font-medium text-foreground text-base align-top">
                     {group.subjectTitle}
                   </td>
                   {visibleSectionNames.map((secName) => {
                     const row = group.bySectionName.get(secName);
                     if (!row) {
                       return (
-                        <td key={secName} className="p-3.5 text-sm text-muted-foreground align-top">
+                        <td key={secName} className="hidden p-3.5 text-sm text-muted-foreground align-top md:table-cell">
                           —
                         </td>
                       );
@@ -1235,7 +1423,8 @@ function SubjectTeachers({
                     const teacherDept = teacher?.department?.name;
 
                     return (
-                      <td key={secName} className="p-3.5 align-top">
+                      <td role="cell" key={secName} className="max-md:block max-md:mt-2 max-md:rounded-lg max-md:bg-surface-muted max-md:px-3 max-md:py-2 wrap-anywhere md:p-3.5 align-top">
+                        <p className="mb-0.5 text-sm text-muted-foreground md:hidden">{formatSectionLabel(secName)}</p>
                         <p className="font-semibold text-primary text-sm sm:text-base leading-snug">
                           {teacherDisplay}
                         </p>
@@ -1244,11 +1433,20 @@ function SubjectTeachers({
                             {[teacherDept, teacherDesig].filter(Boolean).join(' · ')}
                           </p>
                         )}
+                        <span
+                          className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                            row.canEnterMarks !== false
+                              ? 'bg-success/10 text-success'
+                              : 'bg-destructive/10 text-destructive'
+                          }`}
+                        >
+                          {row.canEnterMarks !== false ? 'নম্বর এন্ট্রি চালু' : 'নম্বর এন্ট্রি বন্ধ'}
+                        </span>
                       </td>
                     );
                   })}
-                  <td className="p-3.5 text-right align-top">
-                    <div className="inline-flex items-center gap-2">
+                  <td role="cell" className="max-md:block max-md:mt-3 md:p-3.5 md:text-right align-top">
+                    <div className="flex flex-wrap items-center gap-2 md:inline-flex md:flex-nowrap">
                       <Button
                         type="button"
                         variant="outline"
@@ -1264,13 +1462,23 @@ function SubjectTeachers({
                         variant="outline"
                         size="sm"
                         disabled={removing}
-                        onClick={() =>
+                        onClick={() => {
+                          const assignmentsArr = Array.from(group.bySectionName.entries());
+                          const sectionDetails = assignmentsArr
+                            .map(([secName, a]) => {
+                              const tObj = teachers.find((item) => item.id === a.staffId);
+                              const tName =
+                                tObj?.nameBn || tObj?.name || a.staff?.name || teacherName(a.staffId);
+                              return `${formatSectionLabel(secName)}: ${tName}`;
+                            })
+                            .join(', ');
                           setRemoveGroupTarget({
                             classTitle: group.classTitle,
                             subjectTitle: group.subjectTitle,
-                            assignments: Array.from(group.bySectionName.values()),
-                          })
-                        }
+                            assignments: assignmentsArr.map(([, a]) => a),
+                            sectionDetails,
+                          });
+                        }}
                         className="text-sm text-destructive hover:bg-destructive/10 hover:border-destructive/30"
                       >
                         <Trash2 className="w-3.5 h-3.5 mr-1" />
@@ -1286,7 +1494,7 @@ function SubjectTeachers({
       </Card>
 
       {totalGrouped > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <div className="flex flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <span>
             {`মোট ${formatNumber(totalGrouped, 'bn')} টি বিষয় · পৃষ্ঠা ${formatNumber(currentPage, 'bn')} / ${formatNumber(totalPages, 'bn')}`}
           </span>
@@ -1320,7 +1528,7 @@ function SubjectTeachers({
         title={'শিক্ষক বণ্টন সরান'}
         description={
           removeGroupTarget
-            ? `আপনি কি নিশ্চিতভাবে "${removeGroupTarget.classTitle} — ${removeGroupTarget.subjectTitle}"-এর শিক্ষক বণ্টন সরাতে চান?`
+            ? `আপনি কি নিশ্চিতভাবে ${removeGroupTarget.classTitle} (${year.name})-এর "${removeGroupTarget.subjectTitle}" বিষয়ের সব শাখার শিক্ষক বণ্টন (${removeGroupTarget.sectionDetails}) সরাতে চান? নির্দিষ্ট একটি শাখা থেকে সরাতে চাইলে 'সম্পাদনা' ব্যবহার করুন।`
             : ''
         }
         confirmLabel={'সরান'}

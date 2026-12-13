@@ -130,7 +130,10 @@ export function AcademicRoutine({
     { skip: !schoolClass?.id }
   );
   const sections: Section[] = useMemo(
-    () => (realSections ?? []).filter((s) => s.isActive),
+    () =>
+      (realSections ?? [])
+        .filter((s) => s.isActive)
+        .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0) || a.name.localeCompare(b.name, 'bn')),
     [realSections]
   );
 
@@ -2038,11 +2041,10 @@ export function AcademicRoutine({
                           return;
                         }
                         const matchAssignment = getAssignedStaffForSubject(nextCsId);
-                        const rankedTeachers = getTeachersForSubject(nextCsId);
                         setForm({
                           ...form,
                           classSubjectId: nextCsId,
-                          staffId: matchAssignment?.staffId || rankedTeachers[0]?.id || '',
+                          staffId: matchAssignment?.staffId || '',
                         });
                       }}
                     >
@@ -2070,6 +2072,10 @@ export function AcademicRoutine({
 
                   {/* Teacher */}
                   {(() => {
+                    const matchAssignment = form.classSubjectId
+                      ? getAssignedStaffForSubject(form.classSubjectId)
+                      : null;
+                    const isUnassignedSubject = Boolean(form.classSubjectId && !matchAssignment);
                     const matchInfo = form.classSubjectId
                       ? getSubjectTeacherMatch(form.classSubjectId)
                       : null;
@@ -2079,15 +2085,22 @@ export function AcademicRoutine({
                         ? 'সংশ্লিষ্ট বিভাগ না থাকায় সকল সক্রিয় শিক্ষক দেখানো হচ্ছে'
                         : undefined;
                     return (
-                      <FormField label={'শিক্ষক'} hint={teacherHint}>
-                        <Select
-                          value={form.staffId}
-                          onChange={(event) => setForm({ ...form, staffId: event.target.value })}
-                        >
-                          <option value="">{'শিক্ষক বাছাই করুন'}</option>
-                          {renderTeacherSelectOptions(form.classSubjectId, form.staffId)}
-                        </Select>
-                      </FormField>
+                      <div className="space-y-1.5">
+                        <FormField label={'শিক্ষক'} hint={teacherHint}>
+                          <Select
+                            value={form.staffId}
+                            onChange={(event) => setForm({ ...form, staffId: event.target.value })}
+                          >
+                            <option value="">{'শিক্ষক বাছাই করুন'}</option>
+                            {renderTeacherSelectOptions(form.classSubjectId, form.staffId)}
+                          </Select>
+                        </FormField>
+                        {isUnassignedSubject && (
+                          <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-800 dark:text-amber-300">
+                            {'সতর্কবার্তা: এই শাখা ও বিষয়ের জন্য এখনো কোনো শিক্ষক বণ্টন করা হয়নি। প্রয়োজনে ম্যানুয়ালি শিক্ষক নির্বাচন করুন।'}
+                          </div>
+                        )}
+                      </div>
                     );
                   })()}
 
@@ -2157,13 +2170,12 @@ export function AcademicRoutine({
                       onChange={(e) => {
                         const nextCs = e.target.value;
                         const matchAssigned = assignments.find((a) => a.classSubjectId === nextCs);
-                        const rankedTeachers = getTeachersForSubject(nextCs);
                         setGroupForm({
                           ...groupForm,
                           science: {
                             ...groupForm.science,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
+                            staffId: matchAssigned?.staffId || '',
                           },
                         });
                       }}
@@ -2180,7 +2192,15 @@ export function AcademicRoutine({
                     </Select>
                   </FormField>
 
-                  <FormField label={'শিক্ষক'}>
+                  <FormField
+                    label={'শিক্ষক'}
+                    hint={
+                      groupForm.science.classSubjectId &&
+                      !assignments.some((a) => a.classSubjectId === groupForm.science.classSubjectId)
+                        ? 'সতর্কবার্তা: এই বিষয়ে এখনো শিক্ষক বণ্টন করা হয়নি। প্রয়োজনে ম্যানুয়ালি নির্বাচন করুন।'
+                        : undefined
+                    }
+                  >
                     <Select
                       value={groupForm.science.staffId}
                       onChange={(e) =>
@@ -2229,13 +2249,12 @@ export function AcademicRoutine({
                       onChange={(e) => {
                         const nextCs = e.target.value;
                         const matchAssigned = assignments.find((a) => a.classSubjectId === nextCs);
-                        const rankedTeachers = getTeachersForSubject(nextCs);
                         setGroupForm({
                           ...groupForm,
                           humanities: {
                             ...groupForm.humanities,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
+                            staffId: matchAssigned?.staffId || '',
                           },
                         });
                       }}
@@ -2252,7 +2271,15 @@ export function AcademicRoutine({
                     </Select>
                   </FormField>
 
-                  <FormField label={'শিক্ষক'}>
+                  <FormField
+                    label={'শিক্ষক'}
+                    hint={
+                      groupForm.humanities.classSubjectId &&
+                      !assignments.some((a) => a.classSubjectId === groupForm.humanities.classSubjectId)
+                        ? 'সতর্কবার্তা: এই বিষয়ে এখনো শিক্ষক বণ্টন করা হয়নি। প্রয়োজনে ম্যানুয়ালি নির্বাচন করুন।'
+                        : undefined
+                    }
+                  >
                     <Select
                       value={groupForm.humanities.staffId}
                       onChange={(e) =>
@@ -2301,13 +2328,12 @@ export function AcademicRoutine({
                       onChange={(e) => {
                         const nextCs = e.target.value;
                         const matchAssigned = assignments.find((a) => a.classSubjectId === nextCs);
-                        const rankedTeachers = getTeachersForSubject(nextCs);
                         setGroupForm({
                           ...groupForm,
                           business: {
                             ...groupForm.business,
                             classSubjectId: nextCs,
-                            staffId: matchAssigned?.staffId || rankedTeachers[0]?.id || '',
+                            staffId: matchAssigned?.staffId || '',
                           },
                         });
                       }}
@@ -2324,7 +2350,15 @@ export function AcademicRoutine({
                     </Select>
                   </FormField>
 
-                  <FormField label={'শিক্ষক'}>
+                  <FormField
+                    label={'শিক্ষক'}
+                    hint={
+                      groupForm.business.classSubjectId &&
+                      !assignments.some((a) => a.classSubjectId === groupForm.business.classSubjectId)
+                        ? 'সতর্কবার্তা: এই বিষয়ে এখনো শিক্ষক বণ্টন করা হয়নি। প্রয়োজনে ম্যানুয়ালি নির্বাচন করুন।'
+                        : undefined
+                    }
+                  >
                     <Select
                       value={groupForm.business.staffId}
                       onChange={(e) =>

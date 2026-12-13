@@ -324,6 +324,8 @@ export function StudentDirectory({
   // Filtered and numerically ordered rows
   const rows = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
+    const rollTerm = q.replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
+    const classRoll = /^[0-9]+$/.test(rollTerm) ? Number(rollTerm) : null;
     return enrolled
       .filter((row) => (classId === 'ALL' ? true : row.classId === classId))
       .filter((row) => (sectionId === 'ALL' ? true : row.sectionId === sectionId))
@@ -336,7 +338,7 @@ export function StudentDirectory({
           row.nameBn.toLowerCase().includes(q) ||
           row.nameEn.toLowerCase().includes(q) ||
           row.studentId.toLowerCase().includes(q) ||
-          String(row.roll).includes(q) ||
+          row.roll === classRoll ||
           row.guardianName.toLowerCase().includes(q) ||
           row.guardianPhone.toLowerCase().includes(q)
         );
@@ -486,12 +488,13 @@ export function StudentDirectory({
       <Card className="overflow-hidden">
         <div className="p-4 space-y-3">
           <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
-            <div className="relative w-full xl:w-56 shrink-0">
+            <div className="relative w-full shrink-0 xl:w-64">
               <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={'নাম, আইডি বা ফোন খুঁজুন...'}
+                placeholder="নাম, আইডি, ক্লাস রোল বা ফোন"
+                aria-label="নাম, আইডি, ক্লাস রোল বা ফোন দিয়ে খুঁজুন"
                 className="pl-9 pr-9 h-10 text-sm"
               />
               {searchQuery && (
@@ -703,6 +706,15 @@ export function StudentDirectory({
                   </span>
                 )}
               </div>
+            ),
+          },
+          {
+            accessorKey: 'roll',
+            header: 'ক্লাস রোল',
+            cell: ({ row }) => (
+              <span className="whitespace-nowrap font-medium tabular-nums">
+                {formatNumber(row.original.roll, 'bn')}
+              </span>
             ),
           },
           {

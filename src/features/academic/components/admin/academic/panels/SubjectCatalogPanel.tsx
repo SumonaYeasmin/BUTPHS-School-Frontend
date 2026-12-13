@@ -170,9 +170,9 @@ export function SubjectCatalogPanel() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[240px]">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="grid grid-cols-1 sm:flex sm:flex-wrap items-center gap-2 flex-1">
+          <div className="relative flex-1 sm:min-w-[200px] sm:max-w-xs">
             <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <Input
               value={searchInput}
@@ -187,7 +187,7 @@ export function SubjectCatalogPanel() {
               setCategoryFilter(e.target.value);
               setPage(1);
             }}
-            className="w-44"
+            className="w-full sm:w-44"
           >
             <option value="all">{'সকল ক্যাটাগরি'}</option>
             {Object.values(SubjectCategory).map((cat) => (
@@ -198,18 +198,18 @@ export function SubjectCatalogPanel() {
           </Select>
         </div>
 
-        <Button type="button" variant="primary" onClick={startCreate}>
+        <Button type="button" variant="primary" onClick={startCreate} className="w-full sm:w-auto justify-center shrink-0">
           <Plus className="w-4 h-4" /> {'নতুন বিষয়'}
         </Button>
       </div>
 
       <Card className="overflow-x-auto">
-        <table className="w-full text-base">
+        <table className="w-full min-w-[680px] text-base">
           <thead className="bg-surface-muted text-sm text-muted-foreground">
             <tr>
               <th className="p-3.5 text-left">{'কোড'}</th>
               <th className="p-3.5 text-left">{'বিষয়'}</th>
-              <th className="p-3.5 text-left">{'ধরন'}</th>
+              <th className="p-3.5 text-left">{'ক্যাটাগরি'}</th>
               <th className="p-3.5 text-left">{'অবস্থা'}</th>
               <th className="p-3.5 text-right">{'কাজ'}</th>
             </tr>
