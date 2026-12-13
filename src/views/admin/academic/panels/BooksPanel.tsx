@@ -20,6 +20,7 @@ import {
   useCreateBookMutation,
   useDeleteBookMutation,
   useGetBooksPaginatedQuery,
+  useGetBooksQuery,
   useGetSchoolClassesQuery,
   useGetSubjectsQuery,
   useUpdateBookMutation,
@@ -50,8 +51,12 @@ const defaultFormValues: BookFormValues = {
 
 export function BooksPanel({
   year,
+  initialClassId,
+  onClassChange,
 }: {
   year?: AcademicYear;
+  initialClassId?: string;
+  onClassChange?: (classId: string) => void;
 }) {
 
   // Queries
@@ -62,7 +67,7 @@ export function BooksPanel({
   const subjectList: Subject[] = realSubjects ?? [];
 
   // Filter States
-  const [selectedClassId, setSelectedClassId] = useState<string>('');
+  const [selectedClassId, setSelectedClassId] = useState<string>(initialClassId || '');
   const [subjectFilter, setSubjectFilter] = useState<string>('all');
   const [typeFilter, setTypeFilter] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
@@ -129,6 +134,12 @@ export function BooksPanel({
     hasPreviousPage: false,
   };
 
+  // Full class books query for accurate class-level KPIs and next displayOrder
+  const { data: allClassBooks = [] } = useGetBooksQuery(
+    { classId: selectedClassId },
+    { skip: !isUuid(selectedClassId) },
+  );
+
   // Mutations
   const [createBook, { isLoading: creating }] = useCreateBookMutation();
   const [updateBook, { isLoading: updating }] = useUpdateBookMutation();
@@ -176,12 +187,17 @@ export function BooksPanel({
   const classHasBoardCode = Boolean(currentClass?.hasBoardCode);
 
   const startCreate = () => {
+    const maxDisplayOrder = allClassBooks.reduce(
+      (max, b) => Math.max(max, b.displayOrder ?? 0),
+      0,
+    );
+    const nextOrder = maxDisplayOrder + 1;
     setEditingId(null);
     reset({
       ...defaultFormValues,
       classId: selectedClassId,
       subjectId: subjectList[0]?.id || '',
-      displayOrder: (rawBooks.length || 0) + 1,
+      displayOrder: nextOrder,
     });
     setModalOpen(true);
   };
@@ -285,14 +301,16 @@ export function BooksPanel({
     };
   };
 
-  // Stats (server-backed total + current page breakdown)
+  // Stats across entire selected class (independent of page or active filters)
   const stats = useMemo(() => {
-    const total = booksMeta.total;
-    const textbooks = rawBooks.filter((b) => b.type === BookType.TEXTBOOK).length;
-    const supplementary = rawBooks.filter((b) => b.type === BookType.SUPPLEMENTARY).length;
-    const grammar = rawBooks.filter((b) => b.type === BookType.GRAMMAR).length;
-    return { total, textbooks, supplementary, grammar };
-  }, [booksMeta.total, rawBooks]);
+    const source = allClassBooks.length > 0 ? allClassBooks : rawBooks;
+    const total = allClassBooks.length > 0 ? allClassBooks.length : booksMeta.total;
+    const textbooks = source.filter((b) => b.type === BookType.TEXTBOOK).length;
+    const supplementary = source.filter((b) => b.type === BookType.SUPPLEMENTARY).length;
+    const grammar = source.filter((b) => b.type === BookType.GRAMMAR).length;
+    const reference = source.filter((b) => b.type === BookType.REFERENCE).length;
+    return { total, textbooks, supplementary, grammar, reference };
+  }, [allClassBooks, booksMeta.total, rawBooks]);
 
   // Backend already filtered, searched, and sorted
   const filteredBooks = rawBooks;
@@ -302,6 +320,17 @@ export function BooksPanel({
     typeFilter !== 'all' ||
     statusFilter !== 'all' ||
     searchQuery.trim().length > 0;
+
+  const handleSelectClass = (classId: string) => {
+    setSelectedClassId(classId);
+    setSubjectFilter('all');
+    setTypeFilter('all');
+    setStatusFilter('all');
+    setSearchQuery('');
+    setDebouncedSearch('');
+    setPage(1);
+    onClassChange?.(classId);
+  };
 
   const handleResetFilters = () => {
     setSubjectFilter('all');
@@ -356,7 +385,7 @@ export function BooksPanel({
               <button
                 key={cls.id}
                 type="button"
-                onClick={() => setSelectedClassId(cls.id)}
+                onClick={() => handleSelectClass(cls.id)}
                 className={`px-3.5 py-1.5 rounded-xl text-sm font-medium transition-all whitespace-nowrap cursor-pointer ${
                   isSelected
                     ? 'bg-primary text-primary-foreground shadow-xs font-semibold'
@@ -371,7 +400,7 @@ export function BooksPanel({
       </Card>
 
       {/* Live Stats Counters */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
         <Card className="p-3.5 bg-surface border-border flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-primary/10 text-primary">
             <Layers className="w-5 h-5" />
@@ -419,6 +448,18 @@ export function BooksPanel({
             </p>
           </div>
         </Card>
+
+        <Card className="p-3.5 bg-surface border-border flex items-center gap-3 col-span-2 sm:col-span-1">
+          <div className="p-2.5 rounded-lg bg-emerald-500/10 text-emerald-600">
+            <BookOpen className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm text-muted-foreground">{'সহায়ক বই'}</p>
+            <p className="text-xl font-bold text-foreground tabular-nums">
+              {formatNumber(stats.reference, 'bn')}
+            </p>
+          </div>
+        </Card>
       </div>
 
       {/* Filter Bar */}
@@ -443,20 +484,22 @@ export function BooksPanel({
             )}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap items-center gap-2">
             {/* Subject Filter */}
-            <Select
-              value={subjectFilter}
-              onChange={(e) => setSubjectFilter(e.target.value)}
-              className="w-full lg:w-44"
-            >
-              <option value="all">{'সকল বিষয়'}</option>
-              {subjectList.map((sub) => (
-                <option key={sub.id} value={sub.id}>
-                  {sub.nameBn || sub.name}
-                </option>
-              ))}
-            </Select>
+            <div className="col-span-2 sm:col-span-1 lg:w-44">
+              <Select
+                value={subjectFilter}
+                onChange={(e) => setSubjectFilter(e.target.value)}
+                className="w-full"
+              >
+                <option value="all">{'সকল বিষয়'}</option>
+                {subjectList.map((sub) => (
+                  <option key={sub.id} value={sub.id}>
+                    {sub.nameBn || sub.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
 
             {/* Type Filter */}
             <Select
@@ -484,7 +527,13 @@ export function BooksPanel({
             </Select>
 
             {hasActiveFilters && (
-              <Button type="button" variant="outline" size="sm" onClick={handleResetFilters}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleResetFilters}
+                className="col-span-2 sm:col-span-3 lg:col-span-1"
+              >
                 <X className="w-4 h-4 mr-1" />
                 {'ফিল্টার রিসেট করুন'}
               </Button>
@@ -495,13 +544,15 @@ export function BooksPanel({
 
       {/* Books Table */}
       <Card className="overflow-x-auto">
-        <table className="w-full text-base">
+        <table className="w-full min-w-[780px] text-base">
           <thead className="bg-surface-muted text-sm text-muted-foreground border-b border-border">
             <tr>
               <th className="p-3.5 text-left w-16">{'ক্রম'}</th>
               <th className="p-3.5 text-left">{'বইয়ের নাম'}</th>
               <th className="p-3.5 text-left">{'বিষয়'}</th>
-              <th className="p-3.5 text-left">{'বিষয় কোড'}</th>
+              {classHasBoardCode && (
+                <th className="p-3.5 text-left">{'বিষয় কোড (বোর্ড)'}</th>
+              )}
               <th className="p-3.5 text-left">{'বইয়ের ধরন'}</th>
               <th className="p-3.5 text-left">{'অবস্থা'}</th>
               <th className="p-3.5 text-right">{'কাজ'}</th>
@@ -510,13 +561,19 @@ export function BooksPanel({
           <tbody className="divide-y divide-border">
             {loadingBooks ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-base text-muted-foreground">
+                <td
+                  colSpan={classHasBoardCode ? 7 : 6}
+                  className="p-8 text-center text-base text-muted-foreground"
+                >
                   {'লোড হচ্ছে...'}
                 </td>
               </tr>
             ) : filteredBooks.length === 0 ? (
               <tr>
-                <td colSpan={7} className="p-8 text-center text-base text-muted-foreground">
+                <td
+                  colSpan={classHasBoardCode ? 7 : 6}
+                  className="p-8 text-center text-base text-muted-foreground"
+                >
                   <p className="font-medium">{'এই শ্রেণির জন্য কোনো পাঠ্যবই পাওয়া যায়নি।'}</p>
                   {hasActiveFilters && (
                     <Button
@@ -561,15 +618,17 @@ export function BooksPanel({
                       <span className="font-medium text-foreground">{sub.displayTitle}</span>
                     </td>
 
-                    <td className="p-3.5 font-mono text-sm text-muted-foreground">
-                      {classHasBoardCode && book.bookCode ? (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold font-mono bg-surface-muted text-foreground border border-border">
-                          {book.bookCode}
-                        </span>
-                      ) : (
-                        <span className="text-muted-foreground text-sm">—</span>
-                      )}
-                    </td>
+                    {classHasBoardCode && (
+                      <td className="p-3.5 font-mono text-sm text-muted-foreground">
+                        {book.bookCode ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-bold font-mono bg-surface-muted text-foreground border border-border">
+                            {book.bookCode}
+                          </span>
+                        ) : (
+                          <span className="text-muted-foreground text-sm">—</span>
+                        )}
+                      </td>
+                    )}
 
                     <td className="p-3">
                       <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium border ${typeColor}`}>

@@ -17,12 +17,16 @@ export function shiftDate(iso: string, days: number) {
 }
 
 /** Empty string means the date is a school day. Bangla text is the office reason it is closed. */
-export function closedDay(db: MockDatabase, date: string, yearId: string) {
+export function closedDay(
+  db: MockDatabase | undefined | null,
+  date: string,
+  yearId: string,
+) {
   if (!date) return '';
   if (date > localToday()) return 'আগামী তারিখে হাজিরা হয় না।';
   const weekday = new Date(`${date}T12:00:00`).getDay();
   if (weekday === 5 || weekday === 6) return 'শুক্র ও শনিবার বিদ্যালয় বন্ধ।';
-  const holiday = db.academicEvents.find(
+  const holiday = db?.academicEvents?.find(
     (event) =>
       event.academicYearId === yearId &&
       event.eventType === AcademicEventType.HOLIDAY &&
@@ -32,7 +36,11 @@ export function closedDay(db: MockDatabase, date: string, yearId: string) {
   return holiday ? `ছুটি: ${holiday.title}` : '';
 }
 
-export function latestOpenDay(db: MockDatabase, yearId: string, from = localToday()) {
+export function latestOpenDay(
+  db: MockDatabase | undefined | null,
+  yearId: string,
+  from = localToday(),
+) {
   let cursor = from;
   for (let i = 0; i < 21; i += 1) {
     if (!closedDay(db, cursor, yearId)) return cursor;
