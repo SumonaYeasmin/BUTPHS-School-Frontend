@@ -1,21 +1,13 @@
+import { Suspense } from 'react';
 import {
-  TeacherAttendancePage,
-  TeacherClassDetailPage,
-  TeacherClassesPage,
-  TeacherDashboardPage,
-  TeacherExaminationsPage,
   TeacherMarksEntryPage,
-  TeacherNoticesPage,
-  TeacherNotificationsPage,
-  TeacherProfilePage,
-  TeacherResourcesPage,
-  TeacherResultsPage,
-  TeacherRoutinesPage,
-  TeacherStudentsPage,
 } from '@/src/views/teacher/TeacherPages';
+import { LoadingSkeleton } from '@/src/components/shared/Feedback';
 
 export default function Page() {
   return (
-    <TeacherMarksEntryPage />
+    <Suspense fallback={<LoadingSkeleton />}>
+      <TeacherMarksEntryPage />
+    </Suspense>
   );
 }

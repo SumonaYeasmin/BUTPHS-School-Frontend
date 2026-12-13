@@ -41,7 +41,7 @@ import {
   useResendOtpMutation,
   type LoginResponseData,
 } from '../api/auth.api';
-import { savePortalSetupSession } from '../utils/portal-setup-session';
+import { getPortalSetupDeadlines, savePortalSetupSession } from '../utils/portal-setup-session';
 import { SCHOOL_LOGO_SRC, SchoolEmblem } from '@/src/components/shared/Feedback';
 import { Button, Card, FormField, Input } from '@/src/components/ui/primitives';
 
@@ -282,16 +282,13 @@ export function LoginPage() {
           : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
-        const now = Date.now();
         savePortalSetupSession({
           identifier: res.identifier,
           name: res.name,
           channel: ch,
           maskedTarget: masked,
           portal: 'portal',
-          otpSentAt: now,
-          otpExpiresAt: now + (res.otpExpiresInSeconds ?? 300) * 1000,
-          resendAvailableAt: now + (res.resendCooldownSeconds ?? 60) * 1000,
+          ...getPortalSetupDeadlines(res),
         });
         router.push('/login/verify-otp');
       } else {
@@ -661,16 +658,13 @@ export function AccountantLoginPage() {
           : (res.maskedPhone || res.maskedEmail || null);
 
       if (res.nextStep === 'SET_PASSWORD') {
-        const now = Date.now();
         savePortalSetupSession({
           identifier: res.identifier,
           name: res.name,
           channel: ch,
           maskedTarget: masked,
           portal: 'accountant',
-          otpSentAt: now,
-          otpExpiresAt: now + (res.otpExpiresInSeconds ?? 300) * 1000,
-          resendAvailableAt: now + (res.resendCooldownSeconds ?? 60) * 1000,
+          ...getPortalSetupDeadlines(res),
         });
         router.push('/login/verify-otp');
       } else {

@@ -484,16 +484,22 @@ export const examinationsApi = baseApi.injectEndpoints({
 
     deleteExam: builder.mutation<
       { deletionMode?: 'HARD' | 'SOFT'; message?: string },
-      string
+      string | { id: string; cascadeMarks?: boolean }
     >({
-      query: (id) => ({
-        url: `/examination/exams/${id}`,
-        method: 'DELETE',
-      }),
+      query: (arg) => {
+        const id = typeof arg === 'string' ? arg : arg.id;
+        const cascadeMarks =
+          typeof arg === 'object' && arg.cascadeMarks ? '?cascadeMarks=true' : '';
+        return {
+          url: `/examination/exams/${id}${cascadeMarks}`,
+          method: 'DELETE',
+        };
+      },
       transformResponse: (res: any) => (res && res.data ? res.data : res),
       invalidatesTags: [
         { type: 'Exams', id: 'LIST' },
         { type: 'Exams', id: 'ROUTINES-LIST' },
+        'Results',
         'Audit',
       ],
     }),
@@ -937,6 +943,25 @@ export const examinationsApi = baseApi.injectEndpoints({
       transformResponse: (res: any) => res?.data ?? res,
       invalidatesTags: ['Results', 'Exams', 'Audit'],
     }),
+    resetExamResults: builder.mutation<any, string>({
+      query: (examId) => ({
+        url: `/examination/results/reset/${examId}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      invalidatesTags: ['Results', 'Exams', 'Audit'],
+    }),
+    deleteMark: builder.mutation<
+      any,
+      { id: string; examSubjectId?: string; cascadeResults?: boolean }
+    >({
+      query: ({ id, cascadeResults }) => ({
+        url: `/examination/marks/${id}${cascadeResults ? '?cascadeResults=true' : ''}`,
+        method: 'DELETE',
+      }),
+      transformResponse: (res: any) => res?.data ?? res,
+      invalidatesTags: ['Exams', 'Results', 'Audit'],
+    }),
     saveMarksBatch: builder.mutation<
       { savedCount: number },
       {
@@ -1237,6 +1262,8 @@ export const {
   useGetStudentTranscriptQuery,
   usePublishExamResultsMutation,
   useWithholdExamResultsMutation,
+  useResetExamResultsMutation,
+  useDeleteMarkMutation,
   useSaveMarksBatchMutation,
   useProcessExamResultsMutation,
   useUpsertExamSubjectMutation,

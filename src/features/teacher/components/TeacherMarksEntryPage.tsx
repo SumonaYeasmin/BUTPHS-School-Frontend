@@ -41,7 +41,7 @@ interface MarkEditDraft {
   isAbsent: boolean;
 }
 
-function sanitizeMarkInput(raw: string, max: number): string {
+function sanitizeMarkInput(raw: string): string {
   const cleaned = raw.replace(/[^0-9.]/g, '');
   if (cleaned === '') return '';
   const parts = cleaned.split('.');
@@ -51,7 +51,6 @@ function sanitizeMarkInput(raw: string, max: number): string {
     parts.length === 2 ? `${parts[0]}.${parts[1].slice(0, 2)}` : normalized;
   const num = Number(limitedDecimals);
   if (Number.isNaN(num)) return '';
-  if (num > max) return String(max);
   return limitedDecimals;
 }
 
@@ -90,7 +89,7 @@ export function TeacherMarksEntryPage() {
 
   const activeAssignments = useMemo(
     () =>
-      myAssignments.filter(
+      (Array.isArray(myAssignments) ? myAssignments : []).filter(
         (a) =>
           a.isActive &&
           (a as { academicYear?: { isActive?: boolean } }).academicYear?.isActive !== false
@@ -99,7 +98,7 @@ export function TeacherMarksEntryPage() {
   );
 
   const allMyExams = useMemo(() => {
-    const allExams = (examsRes?.items ?? []).filter(
+    const allExams = (Array.isArray(examsRes?.items) ? examsRes.items : []).filter(
       (e) => !e.isDeleted && e.examType !== ExamType.CONSOLIDATED
     );
     if (activeAssignments.length === 0) return [];
@@ -267,7 +266,7 @@ export function TeacherMarksEntryPage() {
     );
   }
 
-  const students = gradeSheet?.students ?? [];
+  const students = Array.isArray(gradeSheet?.students) ? gradeSheet.students : [];
   const gsSubject = gradeSheet?.examSubject;
 
   const isDeadlinePassed = Boolean(
@@ -323,6 +322,27 @@ export function TeacherMarksEntryPage() {
         'সংরক্ষণের জন্য অন্তত একজন শিক্ষার্থীর নম্বর লিখুন।'
       );
       return;
+    }
+
+    for (const stu of editedStudents) {
+      const r = getRow(stu);
+      if (r.isAbsent) continue;
+      const w = Number(r.written || 0);
+      const m = Number(r.mcq || 0);
+      const p = Number(r.practical || 0);
+      const c = Number(r.ca || 0);
+      if (w < 0 || m < 0 || p < 0 || c < 0) {
+        toast.error(
+          `রোল ${formatNumber(stu.roll, 'bn')}: ঋণাত্মক নম্বর গ্রহণযোগ্য নয়।`
+        );
+        return;
+      }
+      if (w > wMax || m > mMax || p > pMax || c > caMax) {
+        toast.error(
+          `রোল ${formatNumber(stu.roll, 'bn')}: পূর্ণমানের চেয়ে বেশি নম্বর দেওয়া হয়েছে। লাল চিহ্নিত ঘরগুলো ঠিক করুন।`
+        );
+        return;
+      }
     }
 
     try {
@@ -729,106 +749,146 @@ export function TeacherMarksEntryPage() {
                               className="w-4 h-4 accent-primary cursor-pointer"
                             />
                           </td>
-                          {wMax > 0 && (
-                            <td className="px-3 py-2.5 text-right">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                aria-label="লিখিত নম্বর"
-                                disabled={!rowEditable || row.isAbsent}
-                                value={row.isAbsent ? '' : row.written}
-                                onChange={(e) => {
-                                  const v = sanitizeMarkInput(e.target.value, wMax);
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [stu.studentEnrollmentId]: { ...row, written: v },
-                                  }));
-                                }}
-                                className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                                  row.isAbsent
-                                    ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                    : !isEntryMode
-                                    ? 'border-border/60 bg-surface-muted/30'
-                                    : 'border-border bg-surface'
-                                }`}
-                              />
-                            </td>
-                          )}
-                          {mMax > 0 && (
-                            <td className="px-3 py-2.5 text-right">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                aria-label="MCQ নম্বর"
-                                disabled={!rowEditable || row.isAbsent}
-                                value={row.isAbsent ? '' : row.mcq}
-                                onChange={(e) => {
-                                  const v = sanitizeMarkInput(e.target.value, mMax);
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [stu.studentEnrollmentId]: { ...row, mcq: v },
-                                  }));
-                                }}
-                                className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                                  row.isAbsent
-                                    ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                    : !isEntryMode
-                                    ? 'border-border/60 bg-surface-muted/30'
-                                    : 'border-border bg-surface'
-                                }`}
-                              />
-                            </td>
-                          )}
-                          {pMax > 0 && (
-                            <td className="px-3 py-2.5 text-right">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                aria-label="ব্যবহারিক নম্বর"
-                                disabled={!rowEditable || row.isAbsent}
-                                value={row.isAbsent ? '' : row.practical}
-                                onChange={(e) => {
-                                  const v = sanitizeMarkInput(e.target.value, pMax);
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [stu.studentEnrollmentId]: { ...row, practical: v },
-                                  }));
-                                }}
-                                className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                                  row.isAbsent
-                                    ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                    : !isEntryMode
-                                    ? 'border-border/60 bg-surface-muted/30'
-                                    : 'border-border bg-surface'
-                                }`}
-                              />
-                            </td>
-                          )}
-                          {caMax > 0 && (
-                            <td className="px-3 py-2.5 text-right">
-                              <input
-                                type="text"
-                                inputMode="decimal"
-                                aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
-                                disabled={!rowEditable || row.isAbsent}
-                                value={row.isAbsent ? '' : row.ca}
-                                onChange={(e) => {
-                                  const v = sanitizeMarkInput(e.target.value, caMax);
-                                  setEdits((prev) => ({
-                                    ...prev,
-                                    [stu.studentEnrollmentId]: { ...row, ca: v },
-                                  }));
-                                }}
-                                className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                                  row.isAbsent
-                                    ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                    : !isEntryMode
-                                    ? 'border-border/60 bg-surface-muted/30'
-                                    : 'border-border bg-surface'
-                                }`}
-                              />
-                            </td>
-                          )}
+                          {wMax > 0 && (() => {
+                            const overMax = !row.isAbsent && row.written !== '' && Number(row.written) > wMax;
+                            return (
+                              <td className="px-3 py-2.5 text-right">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label="লিখিত নম্বর"
+                                  disabled={!rowEditable || row.isAbsent}
+                                  value={row.isAbsent ? '' : row.written}
+                                  onChange={(e) => {
+                                    const v = sanitizeMarkInput(e.target.value);
+                                    setEdits((prev) => ({
+                                      ...prev,
+                                      [stu.studentEnrollmentId]: { ...row, written: v },
+                                    }));
+                                  }}
+                                  className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                    row.isAbsent
+                                      ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                      : overMax
+                                        ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                        : !isEntryMode
+                                          ? 'border-border/60 bg-surface-muted/30'
+                                          : 'border-border bg-surface'
+                                  }`}
+                                />
+                                {overMax && (
+                                  <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                    {`সর্বোচ্চ ${formatNumber(wMax, 'bn')}`}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })()}
+                          {mMax > 0 && (() => {
+                            const overMax = !row.isAbsent && row.mcq !== '' && Number(row.mcq) > mMax;
+                            return (
+                              <td className="px-3 py-2.5 text-right">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label="MCQ নম্বর"
+                                  disabled={!rowEditable || row.isAbsent}
+                                  value={row.isAbsent ? '' : row.mcq}
+                                  onChange={(e) => {
+                                    const v = sanitizeMarkInput(e.target.value);
+                                    setEdits((prev) => ({
+                                      ...prev,
+                                      [stu.studentEnrollmentId]: { ...row, mcq: v },
+                                    }));
+                                  }}
+                                  className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                    row.isAbsent
+                                      ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                      : overMax
+                                        ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                        : !isEntryMode
+                                          ? 'border-border/60 bg-surface-muted/30'
+                                          : 'border-border bg-surface'
+                                  }`}
+                                />
+                                {overMax && (
+                                  <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                    {`সর্বোচ্চ ${formatNumber(mMax, 'bn')}`}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })()}
+                          {pMax > 0 && (() => {
+                            const overMax = !row.isAbsent && row.practical !== '' && Number(row.practical) > pMax;
+                            return (
+                              <td className="px-3 py-2.5 text-right">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label="ব্যবহারিক নম্বর"
+                                  disabled={!rowEditable || row.isAbsent}
+                                  value={row.isAbsent ? '' : row.practical}
+                                  onChange={(e) => {
+                                    const v = sanitizeMarkInput(e.target.value);
+                                    setEdits((prev) => ({
+                                      ...prev,
+                                      [stu.studentEnrollmentId]: { ...row, practical: v },
+                                    }));
+                                  }}
+                                  className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                    row.isAbsent
+                                      ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                      : overMax
+                                        ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                        : !isEntryMode
+                                          ? 'border-border/60 bg-surface-muted/30'
+                                          : 'border-border bg-surface'
+                                  }`}
+                                />
+                                {overMax && (
+                                  <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                    {`সর্বোচ্চ ${formatNumber(pMax, 'bn')}`}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })()}
+                          {caMax > 0 && (() => {
+                            const overMax = !row.isAbsent && row.ca !== '' && Number(row.ca) > caMax;
+                            return (
+                              <td className="px-3 py-2.5 text-right">
+                                <input
+                                  type="text"
+                                  inputMode="decimal"
+                                  aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
+                                  disabled={!rowEditable || row.isAbsent}
+                                  value={row.isAbsent ? '' : row.ca}
+                                  onChange={(e) => {
+                                    const v = sanitizeMarkInput(e.target.value);
+                                    setEdits((prev) => ({
+                                      ...prev,
+                                      [stu.studentEnrollmentId]: { ...row, ca: v },
+                                    }));
+                                  }}
+                                  className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                    row.isAbsent
+                                      ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                      : overMax
+                                        ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                        : !isEntryMode
+                                          ? 'border-border/60 bg-surface-muted/30'
+                                          : 'border-border bg-surface'
+                                  }`}
+                                />
+                                {overMax && (
+                                  <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                    {`সর্বোচ্চ ${formatNumber(caMax, 'bn')}`}
+                                  </div>
+                                )}
+                              </td>
+                            );
+                          })()}
                           <td className="px-3 py-2.5 text-right font-bold">
                             {hasEntered ? formatNumber(total, 'bn') : '—'}
                           </td>

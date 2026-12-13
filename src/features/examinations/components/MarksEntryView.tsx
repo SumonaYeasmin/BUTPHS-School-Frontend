@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   Download,
@@ -9,6 +9,7 @@ import {
   Pencil,
   Save,
   Search,
+  Trash2,
   Unlock,
   Upload,
 } from 'lucide-react';
@@ -20,6 +21,7 @@ import {
   useGetGradeSheetQuery,
   useGetGradingScalesQuery,
   useSaveBulkMarksMutation,
+  useDeleteMarkMutation,
   useToggleMarkLockMutation,
   useUpdateExamMutation,
   type GradeSheetStudentRow,
@@ -53,7 +55,7 @@ interface DraftMarkRow {
   isAbsent: boolean;
 }
 
-function sanitizeMarkInput(raw: string, max: number): string {
+function sanitizeMarkInput(raw: string): string {
   const cleaned = raw.replace(/[^0-9.]/g, '');
   if (cleaned === '') return '';
   const parts = cleaned.split('.');
@@ -63,7 +65,6 @@ function sanitizeMarkInput(raw: string, max: number): string {
     parts.length === 2 ? `${parts[0]}.${parts[1].slice(0, 2)}` : normalized;
   const num = Number(limitedDecimals);
   if (Number.isNaN(num)) return '';
-  if (num > max) return String(max);
   return limitedDecimals;
 }
 
@@ -98,9 +99,12 @@ function failReasonLabel(reason: ComponentFailReason, locale: 'bn' | 'en') {
 }
 
 export function MarksEntryView() {
+  const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const urlExamId = searchParams.get('examId') ?? '';
   const urlSubjectId = searchParams.get('subjectId') ?? '';
+  const urlSectionId = searchParams.get('sectionId') ?? 'ALL';
 
   const { data: examsRes, isLoading: loadingExams } = useGetExamsQuery({
     limit: 100,
@@ -111,20 +115,32 @@ export function MarksEntryView() {
   const { data: allSections = [] } = useGetSectionsQuery();
   const { data: scalesRes } = useGetGradingScalesQuery();
   const [saveBulkMarks, { isLoading: saving }] = useSaveBulkMarksMutation();
+  const [deleteMark, { isLoading: deletingMark }] = useDeleteMarkMutation();
   const [updateExam, { isLoading: unlocking }] = useUpdateExamMutation();
   const [toggleMarkLock, { isLoading: togglingLock }] = useToggleMarkLockMutation();
   const [bulkToggleMarkLock, { isLoading: bulkLocking }] = useBulkToggleMarkLockMutation();
+  const [deleteMarkTarget, setDeleteMarkTarget] = useState<{
+    markId: string;
+    studentName: string;
+    roll: number;
+  } | null>(null);
 
   const [selectedYearId, setSelectedYearId] = useState('');
   const [selectedExamName, setSelectedExamName] = useState('');
   const [selectedClassId, setSelectedClassId] = useState('');
   const [selectedSubjectId, setSelectedSubjectId] = useState(urlSubjectId);
-  const [sectionFilter, setSectionFilter] = useState('ALL');
+  const [sectionFilter, setSectionFilter] = useState(urlSectionId);
   const [search, setSearch] = useState('');
   const [isEditMode, setIsEditMode] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [drafts, setDrafts] = useState<Record<string, DraftMarkRow>>({});
+  const [cascadeDeleteMarkTarget, setCascadeDeleteMarkTarget] = useState<{
+    markId: string;
+    studentName: string;
+    roll: number;
+    message: string;
+  } | null>(null);
   const [pendingSwitch, setPendingSwitch] = useState<{
     type: 'year' | 'examName' | 'class' | 'subject';
     value: string;
@@ -233,6 +249,23 @@ export function MarksEntryView() {
     () => gradeSheet?.students ?? [],
     [gradeSheet?.students]
   );
+
+  useEffect(() => {
+    if (!pathname) return;
+    const params = new URLSearchParams(searchParams.toString());
+    if (activeExam?.id) params.set('examId', activeExam.id);
+    if (resolvedSubjectId) params.set('subjectId', resolvedSubjectId);
+    if (sectionFilter && sectionFilter !== 'ALL') {
+      params.set('sectionId', sectionFilter);
+    } else {
+      params.delete('sectionId');
+    }
+    const nextQs = params.toString();
+    const curQs = searchParams.toString();
+    if (nextQs !== curQs) {
+      router.replace(nextQs ? `${pathname}?${nextQs}` : pathname, { scroll: false });
+    }
+  }, [pathname, router, searchParams, activeExam?.id, resolvedSubjectId, sectionFilter]);
 
   const targetStudents = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -491,15 +524,15 @@ export function MarksEntryView() {
         const isAbsent = absRaw === '1' || absRaw === 'true' || absRaw === 'yes' || absRaw === 'absent';
         nextDrafts[stu.studentEnrollmentId] = {
           isAbsent,
-          written: activeExamSubject.hasWritten && wIdx !== -1 ? sanitizeMarkInput(cols[wIdx] ?? '', wMax) : '',
-          mcq: activeExamSubject.hasMcq && mIdx !== -1 ? sanitizeMarkInput(cols[mIdx] ?? '', mMax) : '',
+          written: activeExamSubject.hasWritten && wIdx !== -1 ? sanitizeMarkInput(cols[wIdx] ?? '') : '',
+          mcq: activeExamSubject.hasMcq && mIdx !== -1 ? sanitizeMarkInput(cols[mIdx] ?? '') : '',
           practical:
             activeExamSubject.hasPractical && pIdx !== -1
-              ? sanitizeMarkInput(cols[pIdx] ?? '', pMax)
+              ? sanitizeMarkInput(cols[pIdx] ?? '')
               : '',
           ca:
             activeExamSubject.hasContinuousAssessment && cIdx !== -1
-              ? sanitizeMarkInput(cols[cIdx] ?? '', cMax)
+              ? sanitizeMarkInput(cols[cIdx] ?? '')
               : '',
         };
         matched++;
@@ -1064,7 +1097,7 @@ export function MarksEntryView() {
                   )}
                   <th className="px-3 py-3 text-right w-20">{'মোট'}</th>
                   <th className="px-3 py-3 text-center w-32">{'গ্রেড'}</th>
-                  <th className="px-3 py-3 text-center w-20">{'লক'}</th>
+                  <th className="px-3 py-3 text-center w-24">{'লক / মুছুন'}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -1146,94 +1179,134 @@ export function MarksEntryView() {
                           className="w-4 h-4 accent-primary cursor-pointer"
                         />
                       </td>
-                      {activeExamSubject.hasWritten && (
-                        <td className="px-2.5 py-2 text-right">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label="লিখিত নম্বর"
-                            disabled={rowDisabled || row.isAbsent}
-                            value={row.isAbsent ? '' : row.written}
-                            onChange={(e) => {
-                              const max = activeExamSubject.writtenFullMarks ?? 100;
-                              updateField({ written: sanitizeMarkInput(e.target.value, max) });
-                            }}
-                            className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                              row.isAbsent
-                                ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                : rowDisabled
-                                  ? 'border-border/60 bg-surface-muted/30'
-                                  : 'border-border bg-surface'
-                            }`}
-                          />
-                        </td>
-                      )}
-                      {activeExamSubject.hasMcq && (
-                        <td className="px-2.5 py-2 text-right">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label="MCQ নম্বর"
-                            disabled={rowDisabled || row.isAbsent}
-                            value={row.isAbsent ? '' : row.mcq}
-                            onChange={(e) => {
-                              const max = activeExamSubject.mcqFullMarks ?? 50;
-                              updateField({ mcq: sanitizeMarkInput(e.target.value, max) });
-                            }}
-                            className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                              row.isAbsent
-                                ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                : rowDisabled
-                                  ? 'border-border/60 bg-surface-muted/30'
-                                  : 'border-border bg-surface'
-                            }`}
-                          />
-                        </td>
-                      )}
-                      {activeExamSubject.hasPractical && (
-                        <td className="px-2.5 py-2 text-right">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label="ব্যবহারিক নম্বর"
-                            disabled={rowDisabled || row.isAbsent}
-                            value={row.isAbsent ? '' : row.practical}
-                            onChange={(e) => {
-                              const max = activeExamSubject.practicalFullMarks ?? 50;
-                              updateField({ practical: sanitizeMarkInput(e.target.value, max) });
-                            }}
-                            className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                              row.isAbsent
-                                ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                : rowDisabled
-                                  ? 'border-border/60 bg-surface-muted/30'
-                                  : 'border-border bg-surface'
-                            }`}
-                          />
-                        </td>
-                      )}
-                      {activeExamSubject.hasContinuousAssessment && (
-                        <td className="px-2.5 py-2 text-right">
-                          <input
-                            type="text"
-                            inputMode="decimal"
-                            aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
-                            disabled={rowDisabled || row.isAbsent}
-                            value={row.isAbsent ? '' : row.ca}
-                            onChange={(e) => {
-                              const max = activeExamSubject.continuousAssessmentFullMarks ?? 50;
-                              updateField({ ca: sanitizeMarkInput(e.target.value, max) });
-                            }}
-                            className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
-                              row.isAbsent
-                                ? 'border-border/60 bg-surface-muted/40 opacity-40'
-                                : rowDisabled
-                                  ? 'border-border/60 bg-surface-muted/30'
-                                  : 'border-border bg-surface'
-                            }`}
-                          />
-                        </td>
-                      )}
+                      {activeExamSubject.hasWritten && (() => {
+                        const max = activeExamSubject.writtenFullMarks ?? 100;
+                        const overMax = !row.isAbsent && row.written !== '' && Number(row.written) > max;
+                        return (
+                          <td className="px-2.5 py-2 text-right">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label="লিখিত নম্বর"
+                              disabled={rowDisabled || row.isAbsent}
+                              value={row.isAbsent ? '' : row.written}
+                              onChange={(e) => {
+                                updateField({ written: sanitizeMarkInput(e.target.value) });
+                              }}
+                              className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                row.isAbsent
+                                  ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                  : overMax
+                                    ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                    : rowDisabled
+                                      ? 'border-border/60 bg-surface-muted/30'
+                                      : 'border-border bg-surface'
+                              }`}
+                            />
+                            {overMax && (
+                              <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                {`সর্বোচ্চ ${formatNumber(max, 'bn')}`}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })()}
+                      {activeExamSubject.hasMcq && (() => {
+                        const max = activeExamSubject.mcqFullMarks ?? 50;
+                        const overMax = !row.isAbsent && row.mcq !== '' && Number(row.mcq) > max;
+                        return (
+                          <td className="px-2.5 py-2 text-right">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label="MCQ নম্বর"
+                              disabled={rowDisabled || row.isAbsent}
+                              value={row.isAbsent ? '' : row.mcq}
+                              onChange={(e) => {
+                                updateField({ mcq: sanitizeMarkInput(e.target.value) });
+                              }}
+                              className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                row.isAbsent
+                                  ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                  : overMax
+                                    ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                    : rowDisabled
+                                      ? 'border-border/60 bg-surface-muted/30'
+                                      : 'border-border bg-surface'
+                              }`}
+                            />
+                            {overMax && (
+                              <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                {`সর্বোচ্চ ${formatNumber(max, 'bn')}`}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })()}
+                      {activeExamSubject.hasPractical && (() => {
+                        const max = activeExamSubject.practicalFullMarks ?? 50;
+                        const overMax = !row.isAbsent && row.practical !== '' && Number(row.practical) > max;
+                        return (
+                          <td className="px-2.5 py-2 text-right">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label="ব্যবহারিক নম্বর"
+                              disabled={rowDisabled || row.isAbsent}
+                              value={row.isAbsent ? '' : row.practical}
+                              onChange={(e) => {
+                                updateField({ practical: sanitizeMarkInput(e.target.value) });
+                              }}
+                              className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                row.isAbsent
+                                  ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                  : overMax
+                                    ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                    : rowDisabled
+                                      ? 'border-border/60 bg-surface-muted/30'
+                                      : 'border-border bg-surface'
+                              }`}
+                            />
+                            {overMax && (
+                              <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                {`সর্বোচ্চ ${formatNumber(max, 'bn')}`}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })()}
+                      {activeExamSubject.hasContinuousAssessment && (() => {
+                        const max = activeExamSubject.continuousAssessmentFullMarks ?? 50;
+                        const overMax = !row.isAbsent && row.ca !== '' && Number(row.ca) > max;
+                        return (
+                          <td className="px-2.5 py-2 text-right">
+                            <input
+                              type="text"
+                              inputMode="decimal"
+                              aria-label="ধারাবাহিক মূল্যায়ন নম্বর"
+                              disabled={rowDisabled || row.isAbsent}
+                              value={row.isAbsent ? '' : row.ca}
+                              onChange={(e) => {
+                                updateField({ ca: sanitizeMarkInput(e.target.value) });
+                              }}
+                              className={`w-16 text-right px-2 py-1.5 border rounded font-medium text-foreground ${
+                                row.isAbsent
+                                  ? 'border-border/60 bg-surface-muted/40 opacity-40'
+                                  : overMax
+                                    ? 'border-destructive ring-1 ring-destructive/40 bg-destructive/5'
+                                    : rowDisabled
+                                      ? 'border-border/60 bg-surface-muted/30'
+                                      : 'border-border bg-surface'
+                              }`}
+                            />
+                            {overMax && (
+                              <div className="text-[11px] font-medium text-destructive mt-0.5">
+                                {`সর্বোচ্চ ${formatNumber(max, 'bn')}`}
+                              </div>
+                            )}
+                          </td>
+                        );
+                      })()}
                       <td className="px-3 py-2 text-right font-bold">
                         {!hasEntered
                           ? '—'
@@ -1267,29 +1340,46 @@ export function MarksEntryView() {
                       </td>
                       <td className="px-3 py-2 text-center">
                         {stu.mark?.id ? (
-                          <button
-                            type="button"
-                            disabled={togglingLock || isLocked || (!rowLocked && !canLockMarks)}
-                            onClick={() => handleToggleStudentLock(stu)}
-                            title={
-                              !rowLocked && !canLockMarks && activeExam?.marksEntryDeadline
-                                ? `শেষ তারিখ (${formatDateShort(activeExam.marksEntryDeadline, 'bn')}) পার হলে লক করা যাবে`
-                                : rowLocked
-                                  ? 'আনলক করুন'
-                                  : 'লক করুন'
-                            }
-                            className={`p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-40 ${
-                              rowLocked
-                                ? 'border-amber-500/40 bg-amber-500/10 text-amber-600'
-                                : 'border-border bg-surface hover:bg-surface-muted text-muted-foreground'
-                            }`}
-                          >
-                            {rowLocked ? (
-                              <Lock className="w-3.5 h-3.5" />
-                            ) : (
-                              <Unlock className="w-3.5 h-3.5" />
-                            )}
-                          </button>
+                          <div className="inline-flex items-center justify-center gap-1">
+                            <button
+                              type="button"
+                              disabled={togglingLock || isLocked || (!rowLocked && !canLockMarks)}
+                              onClick={() => handleToggleStudentLock(stu)}
+                              title={
+                                !rowLocked && !canLockMarks && activeExam?.marksEntryDeadline
+                                  ? `শেষ তারিখ (${formatDateShort(activeExam.marksEntryDeadline, 'bn')}) পার হলে লক করা যাবে`
+                                  : rowLocked
+                                    ? 'আনলক করুন'
+                                    : 'লক করুন'
+                              }
+                              className={`p-1.5 rounded border transition-colors cursor-pointer disabled:opacity-40 ${
+                                rowLocked
+                                  ? 'border-amber-500/40 bg-amber-500/10 text-amber-600'
+                                  : 'border-border bg-surface hover:bg-surface-muted text-muted-foreground'
+                              }`}
+                            >
+                              {rowLocked ? (
+                                <Lock className="w-3.5 h-3.5" />
+                              ) : (
+                                <Unlock className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deletingMark || isLocked || rowLocked}
+                              onClick={() =>
+                                setDeleteMarkTarget({
+                                  markId: stu.mark!.id,
+                                  studentName: stu.nameBn || stu.name,
+                                  roll: stu.roll,
+                                })
+                              }
+                              title="নম্বর রেকর্ড মুছে ফেলুন"
+                              className="p-1.5 rounded border border-destructive/30 bg-surface hover:bg-destructive/10 text-destructive transition-colors cursor-pointer disabled:opacity-40"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         ) : (
                           <span className="text-sm text-muted-foreground">—</span>
                         )}
@@ -1302,6 +1392,74 @@ export function MarksEntryView() {
           </div>
         </Card>
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteMarkTarget)}
+        onClose={() => !deletingMark && setDeleteMarkTarget(null)}
+        onConfirm={async () => {
+          if (!deleteMarkTarget) return;
+          try {
+            await deleteMark({
+              id: deleteMarkTarget.markId,
+              examSubjectId: activeExamSubject?.id,
+            }).unwrap();
+            toast.success(
+              `রোল ${formatNumber(deleteMarkTarget.roll, 'bn')} (${deleteMarkTarget.studentName})-এর নম্বর রেকর্ড মুছে ফেলা হয়েছে।`
+            );
+            setDeleteMarkTarget(null);
+          } catch (err) {
+            const msg = getErrorMessage(err, 'নম্বর রেকর্ড মুছে ফেলা যায়নি।');
+            if (msg.includes('আনুষ্ঠানিক বিষয়ভিত্তিক ফলাফল')) {
+              setCascadeDeleteMarkTarget({
+                ...deleteMarkTarget,
+                message: msg,
+              });
+              setDeleteMarkTarget(null);
+              return;
+            }
+            toast.error(msg);
+          }
+        }}
+        loading={deletingMark}
+        title={'নম্বর রেকর্ড মুছে ফেলুন'}
+        description={
+          deleteMarkTarget
+            ? `আপনি কি নিশ্চিত যে রোল ${formatNumber(deleteMarkTarget.roll, 'bn')} (${deleteMarkTarget.studentName})-এর সংরক্ষিত নম্বর রেকর্ডটি স্থায়ীভাবে মুছে ফেলতে চান?`
+            : ''
+        }
+        confirmLabel={'হ্যাঁ, মুছে ফেলুন'}
+        destructive
+      />
+
+      <ConfirmDialog
+        open={Boolean(cascadeDeleteMarkTarget)}
+        onClose={() => !deletingMark && setCascadeDeleteMarkTarget(null)}
+        onConfirm={async () => {
+          if (!cascadeDeleteMarkTarget) return;
+          try {
+            await deleteMark({
+              id: cascadeDeleteMarkTarget.markId,
+              examSubjectId: activeExamSubject?.id,
+              cascadeResults: true,
+            }).unwrap();
+            toast.success(
+              `রোল ${formatNumber(cascadeDeleteMarkTarget.roll, 'bn')} (${cascadeDeleteMarkTarget.studentName})-এর প্রক্রিয়াকৃত ফলাফল ও নম্বর রেকর্ড মুছে ফেলা হয়েছে।`
+            );
+            setCascadeDeleteMarkTarget(null);
+          } catch (err) {
+            toast.error(getErrorMessage(err, 'নম্বর রেকর্ড মুছে ফেলা যায়নি।'));
+          }
+        }}
+        loading={deletingMark}
+        title={'ফলাফলসহ নম্বর রেকর্ড মুছে ফেলুন'}
+        description={
+          cascadeDeleteMarkTarget
+            ? `${cascadeDeleteMarkTarget.message}\n\nআপনি চাইলে এই শিক্ষার্থীর সংশ্লিষ্ট প্রক্রিয়াকৃত ফলাফলসহ নম্বর রেকর্ডটি একসাথে মুছে ফেলতে পারেন।`
+            : ''
+        }
+        confirmLabel={'হ্যাঁ, ফলাফলসহ মুছে ফেলুন'}
+        destructive
+      />
 
       <ConfirmDialog
         open={Boolean(pendingSwitch)}
