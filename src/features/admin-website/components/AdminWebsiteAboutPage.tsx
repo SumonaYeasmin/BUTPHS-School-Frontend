@@ -46,6 +46,7 @@ import {
   SchoolEmblem,
 } from '@/src/components/shared/Feedback';
 import { AdminCmsLoadError } from './AdminCmsLoadError';
+import { AdminWebsiteManpowerTab } from './AdminWebsiteManpowerTab';
 import { StatusBadge } from '@/src/components/shared/StatusBadge';
 import {
   Button,
@@ -124,7 +125,7 @@ const DEFAULT_ADMISSION_DOCUMENTS = [
 export function AdminWebsiteAboutPage({
   defaultTab = 'history',
 }: {
-  defaultTab?: 'history' | 'mission' | 'leadership' | 'administrators' | 'committee' | 'facilities';
+  defaultTab?: 'history' | 'mission' | 'leadership' | 'administrators' | 'committee' | 'manpower' | 'facilities';
 }) {
   const { data: db, isLoading, isError, error, refetch } = useGetAdminCmsBundleQuery();
   const [updateProfile, { isLoading: savingMission }] = useUpdateCmsProfileMutation();
@@ -299,7 +300,7 @@ export function AdminWebsiteAboutPage({
     <div className="space-y-6">
       <PageHeader
         title={'পরিচিতি ও নেতৃত্ব ব্যবস্থাপনা (About CMS)'}
-        description={'বিদ্যালয়ের ইতিহাস, লক্ষ্য ও উদ্দেশ্য, প্রধান শিক্ষক ও সভাপতির বাণী, ম্যানেজিং কমিটি এবং ক্যাম্পাস সুবিধাসমূহ সম্পাদনা করুন।'}
+        description={'বিদ্যালয়ের ইতিহাস, লক্ষ্য ও উদ্দেশ্য, নেতৃত্ব, ম্যানেজিং কমিটি, জনবল কাঠামো এবং ক্যাম্পাস সুবিধাসমূহ পরিচালনা করুন।'}
         actions={
           <Link href="/about" target="_blank" rel="noopener noreferrer">
             <Button variant="outline" size="sm" className="whitespace-nowrap">
@@ -321,10 +322,11 @@ export function AdminWebsiteAboutPage({
               (content) => content.type !== InstitutionContentType.INTRODUCTION
             ).length,
           },
-          { value: 'mission', label: 'লক্ষ্য ও উদ্দেশ্য' },
           { value: 'leadership', label: 'নেতৃত্বের বাণী', count: db.leadershipMessages.length },
           { value: 'administrators', label: 'সহকারী প্রধান শিক্ষক', count: db.administrators.length },
           { value: 'committee', label: 'ম্যানেজিং কমিটি', count: db.managingCommittee.length },
+          { value: 'manpower', label: 'জনবল কাঠামো' },
+          { value: 'mission', label: 'লক্ষ্য ও উদ্দেশ্য' },
           { value: 'facilities', label: 'সুযোগ সুবিধা', count: db.facilities.length },
         ]}
       />
@@ -648,6 +650,8 @@ export function AdminWebsiteAboutPage({
           </Card>
         </div>
       )}
+
+      {tab === 'manpower' && <AdminWebsiteManpowerTab />}
 
       {tab === 'facilities' && (
         <div className="space-y-4">

@@ -280,7 +280,6 @@ export function StaffFormModal({
   const watchedName = watch('name');
   const watchedStaffType = watch('staffType');
   const watchedDesignation = watch('designation');
-  const watchedStructureId = watch('staffStructureId');
 
   const isTypeLocked = !isEdit && lockStaffType;
   const activeStaffType = (
@@ -298,30 +297,24 @@ export function StaffFormModal({
       ? (activeStaffType as StaffType)
       : StaffType.TEACHER;
 
-  const structureOptions = useMemo(() => {
-    return (workspace?.staffStructures ?? []).filter(
-      (st) =>
-        st.staffType === activeTypeKey &&
-        (st.isActive || st.id === member?.staffStructureId)
-    );
-  }, [workspace?.staffStructures, activeTypeKey, member?.staffStructureId]);
-
   const departmentOptions = useMemo(() => {
     return (workspace?.departments ?? []).filter(
       (dept) =>
-        dept.status === 'ACTIVE' || dept.id === member?.departmentId
+        (dept.status === 'ACTIVE' || dept.id === member?.departmentId) &&
+        (dept.staffTypes.includes(activeTypeKey) ||
+          dept.staffTypes.length === 0 ||
+          (member?.staffType === activeTypeKey &&
+            dept.id === member.departmentId))
     );
-  }, [workspace?.departments, member?.departmentId]);
+  }, [
+    workspace?.departments,
+    activeTypeKey,
+    member?.departmentId,
+    member?.staffType,
+  ]);
 
   const designationOptions = useMemo(() => {
     const merged = new Set<string>();
-
-    // Prefer active approved designations configured in DB StaffStructure first
-    for (const st of structureOptions) {
-      if (st.designation?.trim()) {
-        merged.add(st.designation.trim());
-      }
-    }
 
     // Standard High School designations for the selected type
     for (const d of DEFAULT_DESIGNATIONS_BY_TYPE[activeTypeKey]) {
@@ -338,7 +331,7 @@ export function StaffFormModal({
     }
 
     return Array.from(merged);
-  }, [activeTypeKey, structureOptions, member]);
+  }, [activeTypeKey, member]);
 
   useEffect(() => {
     if (!open) return;
@@ -367,14 +360,11 @@ export function StaffFormModal({
 
   const handleStaffTypeChange = (nextType: StaffType) => {
     setValue('staffType', nextType, { shouldValidate: true });
+    setValue('departmentId', '', { shouldValidate: false });
     const currentDesignation = getValues('designation');
-    const nextStructures = (workspace?.staffStructures ?? []).filter(
-      (s) => s.staffType === nextType && (s.isActive || s.id === member?.staffStructureId)
-    );
 
     const validForNext = new Set<string>([
       ...(DEFAULT_DESIGNATIONS_BY_TYPE[nextType] ?? []),
-      ...nextStructures.map((s) => s.designation.trim()),
       ...(member && member.staffType === nextType && member.designation
         ? [member.designation.trim()]
         : []),
@@ -390,13 +380,6 @@ export function StaffFormModal({
     if (currentDesignation && !nextDesignation) {
       setValue('designation', '', { shouldValidate: false });
     }
-
-    const matchingStructure = nextStructures.find(
-      (s) => s.designation.trim() === nextDesignation.trim()
-    );
-    setValue('staffStructureId', matchingStructure?.id ?? '', {
-      shouldValidate: false,
-    });
 
     if (!member) {
       setCreateAccount(
@@ -457,7 +440,6 @@ export function StaffFormModal({
     body.append('status', effectiveStatus);
 
     const optionalFields: Array<[string, string]> = [
-      ['staffStructureId', values.staffStructureId.trim()],
       ['mpoIndexNo', values.isMpo ? values.mpoIndexNo.trim() : ''],
       ['qualification', values.qualification.trim()],
       ['phone', values.phone.trim()],
@@ -731,66 +713,6 @@ export function StaffFormModal({
               )}
             </StaffField>
 
-            {(structureOptions.length > 0 || teacherProfile) && (
-              <StaffField
-                label={'অনুমোদিত পদ (জনবল কাঠামো)'}
-                hint={'অনুমোদিত পদ নির্বাচন করলে পদবি ও সংশ্লিষ্ট বিভাগ স্বয়ংক্রিয়ভাবে যুক্ত হবে।'}
-                error={errors.staffStructureId?.message}
-              >
-                <Controller
-                  name="staffStructureId"
-                  control={control}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value}
-                      onChange={(event) => {
-                        const nextId = event.target.value;
-                        field.onChange(nextId);
-                        const selectedStructure = structureOptions.find(
-                          (st) => st.id === nextId
-                        );
-                        if (selectedStructure) {
-                          setIsCustomDesignation(false);
-                          setValue('designation', selectedStructure.designation, {
-                            shouldValidate: true,
-                          });
-                          if (selectedStructure.departmentId) {
-                            setValue('departmentId', selectedStructure.departmentId, {
-                              shouldValidate: true,
-                            });
-                          }
-                          if (!member) {
-                            setCreateAccount(
-                              shouldDefaultCreatePortalAccount(
-                                activeStaffType,
-                                selectedStructure.designation,
-                                isFormerContext
-                              )
-                            );
-                          }
-                        }
-                      }}
-                      triggerClassName={fieldSelectClass}
-                    >
-                      <option value="">{'স্বাধীন / কাস্টম পদবি (লিংক ছাড়া)'}</option>
-                      {member?.staffStructure && field.value === member.staffStructure.id &&
-                        !structureOptions.some(({ id }) => id === field.value) && (
-                          <option value={field.value}>{member.staffStructure.designation}</option>
-                        )}
-                      {structureOptions.map((st) => (
-                        <option key={st.id} value={st.id}>
-                          {st.designation}
-                          {typeof st.totalPositions === 'number'
-                            ? ` (${st.filledPositions ?? 0}/${st.totalPositions})`
-                            : ''}
-                        </option>
-                      ))}
-                    </Select>
-                  )}
-                />
-              </StaffField>
-            )}
-
             <StaffField
               label={'পদবি'}
               required
@@ -810,38 +732,11 @@ export function StaffFormModal({
                       if (event.target.value === CUSTOM_DESIGNATION_VALUE) {
                         setIsCustomDesignation(true);
                         field.onChange('');
-                        setValue('staffStructureId', '', {
-                          shouldValidate: false,
-                        });
                         return;
                       }
                       setIsCustomDesignation(false);
                       const nextDesignation = event.target.value;
                       field.onChange(nextDesignation);
-
-                      const matchedStructure =
-                        structureOptions.find(
-                          (st) =>
-                            st.id === watchedStructureId &&
-                            st.designation.trim() === nextDesignation.trim()
-                        ) ??
-                        structureOptions.find(
-                          (st) =>
-                            st.designation.trim() === nextDesignation.trim() &&
-                            st.isActive
-                        );
-
-                      setValue('staffStructureId', matchedStructure?.id ?? '', {
-                        shouldValidate: false,
-                      });
-                      if (
-                        matchedStructure?.departmentId &&
-                        !getValues('departmentId')
-                      ) {
-                        setValue('departmentId', matchedStructure.departmentId, {
-                          shouldValidate: true,
-                        });
-                      }
 
                       if (!member) {
                         setCreateAccount(

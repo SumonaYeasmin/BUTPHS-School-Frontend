@@ -24,7 +24,6 @@ import {
 import {
   useGetExamRoutinesByExamQuery,
   useGetAllExamsQuery,
-  type ExamRoutineSlotResponse,
 } from '@/src/features/examinations/api/examinations.api';
 import {
   EmptyState,
@@ -60,25 +59,6 @@ function getDayLabelBn(dayOfWeek: string, examDate: string): string {
     }
   }
   return dayOfWeek || '—';
-}
-
-function formatMarksBreakdown(slot: ExamRoutineSlotResponse): string {
-  const md = slot.marksDistribution;
-  if (!md) return '—';
-  const parts: string[] = [];
-  if (md.hasWritten && md.writtenFullMarks != null) {
-    parts.push(`লিখিত ${formatNumber(md.writtenFullMarks, 'bn')}`);
-  }
-  if (md.hasMcq && md.mcqFullMarks != null) {
-    parts.push(`বহুনির্বাচনি ${formatNumber(md.mcqFullMarks, 'bn')}`);
-  }
-  if (md.hasPractical && md.practicalFullMarks != null) {
-    parts.push(`ব্যবহারিক ${formatNumber(md.practicalFullMarks, 'bn')}`);
-  }
-  if (md.hasContinuousAssessment && md.continuousAssessmentFullMarks != null) {
-    parts.push(`ধারাবাহিক ${formatNumber(md.continuousAssessmentFullMarks, 'bn')}`);
-  }
-  return parts.join(' · ');
 }
 
 export function TeacherExaminationsPage() {
@@ -270,7 +250,7 @@ export function TeacherExaminationsPage() {
       />
 
       {/* Summary KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label={'মোট পরীক্ষা'}
           value={formatNumber(stats.totalExams, 'bn')}
@@ -481,17 +461,15 @@ export function TeacherExaminationsPage() {
                       <thead>
                         <tr className="border-b border-border bg-muted/40 text-xs font-semibold text-muted-foreground">
                           <th className="py-3 px-4 text-left whitespace-nowrap">{'তারিখ ও বার'}</th>
-                          <th className="py-3 px-4 text-left whitespace-nowrap">{'সময়'}</th>
-                          <th className="py-3 px-4 text-left">{'বিষয়'}</th>
+                          <th className="py-3 px-4 text-left w-[38%]">{'বিষয়'}</th>
                           <th className="py-3 px-4 text-left whitespace-nowrap">{'কক্ষ নম্বর'}</th>
-                          <th className="py-3 px-4 text-left whitespace-nowrap">{'পূর্ণমান / পাস'}</th>
+                          <th className="py-3 px-4 text-left whitespace-nowrap">{'সময়'}</th>
                           <th className="py-3 px-4 text-left whitespace-nowrap">{'অবস্থা'}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-border">
                         {activeSchedule.map((slot) => {
                           const isMySubject = myAssignedSubjectsForActiveExam.has(slot.subject.id);
-                          const breakdown = formatMarksBreakdown(slot);
                           const timeText =
                             slot.displayTime ||
                             `${formatTime12h(slot.startTime)} – ${formatTime12h(slot.endTime)}`;
@@ -510,13 +488,6 @@ export function TeacherExaminationsPage() {
                                 </div>
                                 <div className="text-xs text-muted-foreground">
                                   {getDayLabelBn(slot.dayOfWeek, slot.examDate)}
-                                </div>
-                              </td>
-
-                              <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                                <div className="inline-flex items-center gap-1.5 text-foreground font-medium">
-                                  <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                                  <span>{timeText}</span>
                                 </div>
                               </td>
 
@@ -563,15 +534,10 @@ export function TeacherExaminationsPage() {
                               </td>
 
                               <td className="py-3.5 px-4 align-top whitespace-nowrap">
-                                <div className="font-semibold text-foreground">
-                                  {formatNumber(slot.marksDistribution?.fullMarks ?? 0, 'bn')} /{' '}
-                                  {formatNumber(slot.marksDistribution?.passMarks ?? 0, 'bn')}
+                                <div className="inline-flex items-center gap-1.5 text-foreground font-medium">
+                                  <Clock className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                                  <span>{timeText}</span>
                                 </div>
-                                {breakdown && (
-                                  <div className="text-[11px] text-muted-foreground mt-0.5">
-                                    {breakdown}
-                                  </div>
-                                )}
                               </td>
 
                               <td className="py-3.5 px-4 align-top whitespace-nowrap">
@@ -657,10 +623,9 @@ export function TeacherExaminationsPage() {
                     <tr className="bg-[#F4F4F5] text-[#111111]">
                       <th className="border border-[#52525B] px-2.5 py-2 text-center w-10">{'ক্রম'}</th>
                       <th className="border border-[#52525B] px-2.5 py-2 text-left">{'তারিখ ও বার'}</th>
-                      <th className="border border-[#52525B] px-2.5 py-2 text-left">{'সময়'}</th>
-                      <th className="border border-[#52525B] px-2.5 py-2 text-left">{'বিষয়'}</th>
+                      <th className="border border-[#52525B] px-2.5 py-2 text-left w-[38%]">{'বিষয়'}</th>
                       <th className="border border-[#52525B] px-2.5 py-2 text-center">{'কক্ষ'}</th>
-                      <th className="border border-[#52525B] px-2.5 py-2 text-center">{'পূর্ণমান / পাস'}</th>
+                      <th className="border border-[#52525B] px-2.5 py-2 text-left">{'সময়'}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -679,9 +644,6 @@ export function TeacherExaminationsPage() {
                               {getDayLabelBn(slot.dayOfWeek, slot.examDate)}
                             </div>
                           </td>
-                          <td className="border border-[#52525B] px-2.5 py-2 whitespace-nowrap">
-                            {timeText}
-                          </td>
                           <td className="border border-[#52525B] px-2.5 py-2 font-semibold">
                             {slot.subject.nameBn || slot.subject.name}
                             {slot.marksDistribution?.isOptional ? ' (ঐচ্ছিক)' : ''}
@@ -689,9 +651,8 @@ export function TeacherExaminationsPage() {
                           <td className="border border-[#52525B] px-2.5 py-2 text-center">
                             {slot.roomNo && slot.roomNo !== 'নির্ধারিত নয়' ? slot.roomNo : '—'}
                           </td>
-                          <td className="border border-[#52525B] px-2.5 py-2 text-center whitespace-nowrap">
-                            {formatNumber(slot.marksDistribution?.fullMarks ?? 0, 'bn')} /{' '}
-                            {formatNumber(slot.marksDistribution?.passMarks ?? 0, 'bn')}
+                          <td className="border border-[#52525B] px-2.5 py-2 whitespace-nowrap">
+                            {timeText}
                           </td>
                         </tr>
                       );

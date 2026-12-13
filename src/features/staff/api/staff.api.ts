@@ -2,7 +2,7 @@ import { baseApi } from '@/src/lib/api/base-api';
 import { env } from '@/src/lib/env';
 import { setCredentials } from '@/src/store/slices/authSlice';
 import type { RootState } from '@/src/store/store';
-import type { CardStatus } from '@/src/types/enums';
+import type { CardStatus, StaffType } from '@/src/types/enums';
 import type {
   Department,
   Staff,
@@ -25,9 +25,13 @@ export interface StaffProfileData extends Staff {
 }
 
 export interface StaffWorkspace {
-  departments: Pick<Department, 'id' | 'name' | 'status'>[];
+  departments: (Pick<Department, 'id' | 'name' | 'status'> & {
+    staffTypes: StaffType[];
+  })[];
   /** Post hierarchy per staff type, highest post first (rank 1). */
   designationRanks?: Partial<Record<string, { rank: number; label: string }[]>>;
+  /** Deduplicated rank + DB designations per staff type. */
+  designationsByType?: Partial<Record<StaffType, string[]>>;
   staffStructures: (Pick<
     StaffStructure,
     'id' | 'designation' | 'staffType' | 'departmentId' | 'isActive'
@@ -106,7 +110,7 @@ export const staffApi = baseApi.injectEndpoints({
     }),
     archiveStaffStructure: builder.mutation<void, string>({
       query: (id) => ({ url: `/staff/structures/${id}`, method: 'DELETE' }),
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
     getStaffPage: builder.query<StaffPageResult, StaffQueryParams | void>({
       query: (params) => ({
@@ -217,7 +221,7 @@ export const staffApi = baseApi.injectEndpoints({
         method: id ? 'PATCH' : 'POST',
         body,
       }),
-      invalidatesTags: ['Staff', 'Audit'],
+      invalidatesTags: ['Staff', 'Institution', 'Audit'],
     }),
   }),
 });

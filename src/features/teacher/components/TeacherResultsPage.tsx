@@ -386,7 +386,7 @@ export function TeacherResultsPage() {
       />
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           label={'মোট পরীক্ষার্থী'}
           value={formatNumber(summary?.totalStudents ?? 0, 'bn')}

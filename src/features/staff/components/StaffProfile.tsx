@@ -250,11 +250,6 @@ export function StaffProfileView({
                 value={staff.department?.name}
               />
               <DetailItem
-                icon={Briefcase}
-                label="অনুমোদিত পদ"
-                value={staff.staffStructure?.designation}
-              />
-              <DetailItem
                 icon={Hash}
                 label="ওয়েবসাইট প্রদর্শন ক্রম"
                 value={formatNumber(staff.displayOrder, numLocale)}
